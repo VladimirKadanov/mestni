@@ -1,0 +1,28 @@
+{
+  "name": "@mestni/api-contract",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OpenAPI contract for the Mestni API, plus generated TypeScript types for clients.",
+  "type": "module",
+  "types": "./src/schema.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/schema.d.ts"
+    },
+    "./openapi.yaml": "./openapi.yaml"
+  },
+  "files": [
+    "openapi.yaml",
+    "src"
+  ],
+  "scripts": {
+    "generate": "openapi-typescript openapi.yaml -o src/schema.d.ts",
+    "lint": "redocly lint openapi.yaml",
+    "check": "openapi-typescript openapi.yaml -o /tmp/mestni-schema.d.ts && diff -q /tmp/mestni-schema.d.ts src/schema.d.ts"
+  },
+  "devDependencies": {
+    "@redocly/cli": "^2.91.0",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "~5.9.3"
+  }
+}
