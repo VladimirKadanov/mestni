@@ -126,6 +126,22 @@ describe('paging when reviews share a timestamp', () => {
 });
 
 describe('weighted score', () => {
+  it('stays hidden below the minimum number of reviews', async () => {
+    // Alice 5, Bob 2: two reviews, minimum is 3.
+    const v = await ctx.app.inject({ method: 'GET', url: `/v1/venues/${venueId}` });
+    expectContract(v, 'GET', '/v1/venues/{venueId}', 200);
+    expect(v.json().score).toEqual({ value: null, reviewCount: 2 });
+    const list = await ctx.app.inject({ method: 'GET', url: '/v1/venues?q=restorant' });
+    expect(list.json().items[0].score).toEqual({ value: null, reviewCount: 2 });
+
+    await post(await signIn(ctx, 'third@example.com', 'Third'), { rating: 5, visitedOn: '2026-12-01' });
+    const shown = await ctx.app.inject({ method: 'GET', url: `/v1/venues/${venueId}` });
+    expect(shown.json().score).toEqual({ value: 4, reviewCount: 3 }); // (5 + 2 + 5) / 3
+    await ctx.db.query(`delete from reviews where profile_id = (select id from profiles where email = 'third@example.com')`);
+    // The rest of this block checks the formula on two reviews.
+    await ctx.db.query(`update app_settings set value = 1 where key = 'min_reviews_for_score'`);
+  });
+
   it('is the plain average when all weights are 1', async () => {
     // Alice 5, Bob 2
     const v = await ctx.app.inject({ method: 'GET', url: `/v1/venues/${venueId}` });

@@ -21,6 +21,8 @@ const reviewers = [
   { email: 'demo.reviewer1@example.com', name: 'Мария' },
   { email: 'demo.reviewer2@example.com', name: 'Georgi' },
   { email: 'demo.reviewer3@example.com', name: 'Елена' },
+  { email: 'demo.reviewer4@example.com', name: 'Ivan' },
+  { email: 'demo.reviewer5@example.com', name: 'Петя' },
 ];
 
 const db = createPool(cfg.DATABASE_URL);
@@ -50,7 +52,9 @@ await withTransaction(db, async (tx) => {
       [venueId, v.cuisines],
     );
     for (const [j, profileId] of profileIds.entries()) {
-      if ((i + j) % 3 === 2) continue; // not everyone reviews everything
+      // Not everyone reviews everything; the last venue stays below the
+      // minimum review count, so the app can show "too few reviews".
+      if ((i + j) % 3 === 2 || (i === venues.length - 1 && j > 1)) continue;
       await tx.query(
         `insert into reviews (restaurant_id, profile_id, rating, body, visited_on)
          values ($1, $2, $3, $4, current_date - $5::int) on conflict do nothing`,

@@ -351,9 +351,10 @@ export interface components {
             nameEn: string;
         };
         /**
-         * @description `value` is the trust-weighted average rating (1.00 to 5.00), or null
-         *     when the venue has no reviews yet. Show it with two decimals, Tabelog
-         *     style (e.g. 3.58).
+         * @description `value` is the trust-weighted average rating (1.00 to 5.00). It is
+         *     null until the venue has enough reviews (currently 3, set on the
+         *     server); show "too few reviews" then, with `reviewCount`. Show the
+         *     value with two decimals, Tabelog style (e.g. 3.58).
          */
         Score: {
             value: number | null;

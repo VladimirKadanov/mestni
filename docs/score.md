@@ -11,6 +11,10 @@ score = Σ(r · w · v) / Σ(w · v)
 - `w` — the reviewer's `trust_weight` (0.10 to 3.00, default 1.00)
 - `v` — 1.5 for a verified visit, otherwise 1 (`app_settings.verified_visit_multiplier`)
 
+The score is only shown once a venue has `app_settings.min_reviews_for_score`
+published reviews (3); below that the API returns `score.value = null` with the
+real `reviewCount`, and the app shows "too few reviews".
+
 In stage 1 every weight is 1.00 and nothing is verified, so the score is the
 plain average. `trust_weight` and `is_verified_visit` are server-only: no API
 endpoint lets a client set them.

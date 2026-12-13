@@ -107,7 +107,10 @@ insert into app_settings (key, value) values
   -- Open question in the plan; 5 is a starting point.
   ('score_prior_weight', 5),
   -- Verified visits count this many times more.
-  ('verified_visit_multiplier', 1.5);
+  ('verified_visit_multiplier', 1.5),
+  -- Below this many published reviews the displayed score is null
+  -- ("too few reviews"). Decided by ch0k0 on 2026-12-13.
+  ('min_reviews_for_score', 3);
 
 -- ---------------------------------------------------------------------------
 -- People and sign-in
@@ -303,7 +306,8 @@ create trigger profiles_default_lists after insert on profiles
 -- ---------------------------------------------------------------------------
 -- Scores
 -- ---------------------------------------------------------------------------
--- score         = sum(r * w * v) / sum(w * v)            (shown to users)
+-- score         = sum(r * w * v) / sum(w * v)            (shown to users;
+--                 null below min_reviews_for_score reviews)
 -- ranking_score = (sum(r * w * v) + C * m) / (sum(w * v) + C)
 --   r = rating, w = reviewer trust_weight, v = 1.5 if verified visit else 1,
 --   C = score_prior_weight, m = the city's average score.
@@ -313,7 +317,8 @@ create view restaurant_scores as
 with settings as (
   select
     (select value from app_settings where key = 'score_prior_weight') as prior_weight,
-    (select value from app_settings where key = 'verified_visit_multiplier') as verified_mult
+    (select value from app_settings where key = 'verified_visit_multiplier') as verified_mult,
+    (select value from app_settings where key = 'min_reviews_for_score') as min_reviews
 ),
 weighted as (
   select
@@ -338,7 +343,8 @@ select
   w.review_count,
   w.weight_sum,
   w.weighted_sum,
-  round(w.weighted_sum / nullif(w.weight_sum, 0), 2) as score,
+  case when w.review_count >= s.min_reviews
+       then round(w.weighted_sum / nullif(w.weight_sum, 0), 2) end as score,
   round(
     (w.weighted_sum + s.prior_weight * coalesce(c.avg_score, 3))
     / (w.weight_sum + s.prior_weight),

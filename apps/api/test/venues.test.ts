@@ -108,7 +108,8 @@ describe('venue page', () => {
     const mine = await ctx.app.inject({ method: 'GET', url: `/v1/venues/${ids.house}`, headers: bearer(token) });
     expectContract(mine, 'GET', '/v1/venues/{venueId}', 200);
     expect(mine.json().myReview.rating).toBe(5);
-    expect(mine.json().score).toEqual({ value: 5, reviewCount: 1 });
+    // One review is below the minimum, so no score is shown yet.
+    expect(mine.json().score).toEqual({ value: null, reviewCount: 1 });
   });
 
   it('closed venues still open by id; hidden ones are 404', async () => {
