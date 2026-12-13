@@ -68,8 +68,10 @@ Skipped: objects with no name, `opening_hours=closed`, `disused=yes`, or an
 The same place is often in OSM twice (entrance point plus building outline).
 Two objects with the same name, compared after folding Cyrillic/Latin spelling
 and dropping words like "ресторант" or "механа", within 75 m are one venue.
-The more detailed one is kept and gaps are filled from the other. Merges are
-listed in the report.
+The kept record is the one with the most reviews, then one already in the
+database, then the more detailed one, so the choice does not flip between
+runs and strand reviews on a closed twin. Gaps are filled from the other.
+Merges are listed in the report.
 
 A name found at 4 or more places, or carrying a `brand` tag, is a chain.
 Chains are imported but never shortlisted.
@@ -80,8 +82,9 @@ Venues are matched by OSM id, so re-running is safe:
 
 - OSM-owned fields and cuisines are refreshed, unless a person has edited the
   venue (`osm_sync = false`), in which case only `osm_last_seen_at` moves.
-- Venues no longer in OSM become `status = 'closed'` (and come back to
-  `active` if they reappear). If the snapshot has under 80% of the venues
+- Venues no longer in OSM become `status = 'closed'` with
+  `closed_by_import = true`. If they reappear they come back to `active`,
+  unless a person rejected them. A venue a person closed stays closed. If the snapshot has under 80% of the venues
   already active, nothing is closed, in case the download was cut short.
 - Reviews, photos and lists are never touched.
 - Each run is logged in `osm_import_runs` with its stats.
@@ -103,7 +106,14 @@ ranks but never undo a `verified` or `rejected` call.
 
 All imported venues are `active` (searchable) by default, not only the
 shortlist. Whether the app should show only verified venues at launch is a
-product decision still open.
+product decision still open, so it is one switch, with no deploy:
+
+```sql
+update app_settings set value = 1 where key = 'venues_verified_only';  -- 0 = list everything
+```
+
+When on, the venue list, venue page and reviews only see venues with
+`verification_status = 'verified'` (SQL function `venue_is_listed`).
 
 ## Licence and attribution (ODbL)
 

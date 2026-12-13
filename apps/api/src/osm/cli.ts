@@ -14,7 +14,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { getOsmCity } from './cities.js';
-import { prepareImport, writeImport } from './import.js';
+import { loadExistingVenues, type PreparedImport, prepareImport, writeImport } from './import.js';
 import { compactSnapshot, DEFAULT_OVERPASS_URL, fetchOverpass, type OverpassResult } from './overpass.js';
 import { importReport, shortlistCsv } from './report.js';
 
@@ -47,16 +47,18 @@ if (command === 'fetch') {
   console.log(`wrote ${snap.elements.length} elements (OSM data as of ${snap.osm3s?.timestamp_osm_base}) to ${snapshotPath}`);
 } else if (command === 'import') {
   const snapshot = JSON.parse(readFileSync(snapshotPath, 'utf8')) as OverpassResult;
-  const prepared = prepareImport(snapshot, city, {
-    shortlistSize: opts.shortlist ? Number(opts.shortlist) : undefined,
-  });
+  const shortlistSize = opts.shortlist ? Number(opts.shortlist) : undefined;
   const outDir = dirname(snapshotPath);
-  writeFileSync(`${outDir}/${city.slug}-shortlist.csv`, shortlistCsv(prepared.shortlist));
-  writeFileSync(`${outDir}/${city.slug}-report.json`, `${JSON.stringify(importReport(prepared), null, 2)}\n`);
-  console.log(JSON.stringify(prepared.stats, null, 2));
-  console.log(`shortlist: ${prepared.shortlist.length} venues -> ${outDir}/${city.slug}-shortlist.csv`);
+  const writeFiles = (prepared: PreparedImport) => {
+    writeFileSync(`${outDir}/${city.slug}-shortlist.csv`, shortlistCsv(prepared.shortlist));
+    writeFileSync(`${outDir}/${city.slug}-report.json`, `${JSON.stringify(importReport(prepared), null, 2)}\n`);
+    console.log(JSON.stringify(prepared.stats, null, 2));
+    console.log(`shortlist: ${prepared.shortlist.length} venues -> ${outDir}/${city.slug}-shortlist.csv`);
+  };
 
-  if (!opts['dry-run']) {
+  if (opts['dry-run']) {
+    writeFiles(prepareImport(snapshot, city, { shortlistSize }));
+  } else {
     const { loadConfig } = await import('../config.js');
     const { createPool, withTransaction } = await import('../db.js');
     const { runMigrations } = await import('../migrate.js');
@@ -64,9 +66,12 @@ if (command === 'fetch') {
     const db = createPool(cfg.DATABASE_URL);
     try {
       await runMigrations(db);
-      const result = await withTransaction(db, (tx) =>
-        writeImport(tx, prepared, city, { source: snapshotPath.replace(REPO_ROOT, ''), closeMissing: !opts['keep-missing'] }),
-      );
+      const result = await withTransaction(db, async (tx) => {
+        const existing = await loadExistingVenues(tx, city);
+        const prepared = prepareImport(snapshot, city, { shortlistSize, existing });
+        writeFiles(prepared);
+        return writeImport(tx, prepared, city, { source: snapshotPath.replace(REPO_ROOT, ''), closeMissing: !opts['keep-missing'] });
+      });
       console.log(JSON.stringify(result, null, 2));
     } finally {
       await db.end();

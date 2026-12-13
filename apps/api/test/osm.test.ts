@@ -5,11 +5,11 @@ import { runMigrations } from '../src/migrate.js';
 import { getOsmCity } from '../src/osm/cities.js';
 import { mapCuisines } from '../src/osm/cuisines.js';
 import { dedupe, nameKey, searchKey } from '../src/osm/dedup.js';
-import { prepareImport, writeImport } from '../src/osm/import.js';
+import { loadExistingVenues, prepareImport, writeImport } from '../src/osm/import.js';
 import { normalizeElement } from '../src/osm/normalize.js';
 import { buildOverpassQuery, compactSnapshot, type OverpassResult } from '../src/osm/overpass.js';
 import { shortlistCsv } from '../src/osm/report.js';
-import { TEST_DATABASE_URL } from './helpers.js';
+import { insertVenue, setup, type TestContext, teardown, TEST_DATABASE_URL } from './helpers.js';
 
 const sofia = getOsmCity('sofia');
 const NOW = new Date('2026-12-13T00:00:00Z');
@@ -190,5 +190,102 @@ describe('OSM import into the database', () => {
     expect(s.closeSkippedReason).toMatch(/not closing/);
     const runs = await db.query(`select count(*)::int as n from osm_import_runs where finished_at is not null`);
     expect(runs.rows[0].n).toBe(5);
+  });
+});
+
+describe('OSM re-import edge cases', () => {
+  let db: Db;
+  beforeAll(async () => {
+    db = createPool(TEST_DATABASE_URL);
+  });
+  afterAll(async () => {
+    await db.end();
+  });
+  const reset = async () => {
+    await db.query('drop schema if exists public cascade; create schema public;');
+    await runMigrations(db, () => {});
+  };
+  // Like the CLI: read what is in the database, then prepare and write.
+  const run = (snap: OverpassResult) =>
+    withTransaction(db, async (tx) => {
+      const existing = await loadExistingVenues(tx, sofia);
+      return writeImport(tx, prepareImport(snap, sofia, { shortlistSize: 3, now: NOW, existing }), sofia, { source: 'test' });
+    });
+  const status = async (osmId: number) =>
+    (await db.query(`select status from restaurants where osm_id = $1`, [osmId])).rows[0]?.status;
+
+  it('keeps the reviewed record when a richer duplicate appears', async () => {
+    await reset();
+    // First run only has the building (way/202); people review it.
+    const first = fixture();
+    first.elements = first.elements.filter((e) => e.id !== 101);
+    await run(first);
+    const venueId = (await db.query(`select id from restaurants where osm_type = 'way' and osm_id = 202`)).rows[0].id;
+    const profile = (await db.query(`insert into profiles (email, display_name) values ('a@b.c', 'A') returning id`)).rows[0].id;
+    await db.query(`insert into reviews (restaurant_id, profile_id, rating, visited_on) values ($1, $2, 5, current_date)`, [venueId, profile]);
+
+    // Then the richer point (node/101) is mapped. Without stickiness it would
+    // win, way/202 would be closed and its review stranded.
+    await run(fixture());
+    expect(await status(202)).toBe('active');
+    expect(await status(101)).toBeUndefined();
+    const kept = (await db.query(`select name_latin, website from restaurants where osm_id = 202`)).rows[0];
+    expect(kept).toEqual({ name_latin: 'Mehana Chuchura', website: 'https://chuchura.bg/' }); // gaps filled from the twin
+  });
+
+  it('prefers the duplicate with reviews when both are already in the database', async () => {
+    const existing = new Map([['node/101', 0], ['way/202', 3]]);
+    const p = prepareImport(fixture(), sofia, { now: NOW, existing });
+    expect(p.merged).toEqual([{ dropped: 'node/101', keptAs: 'way/202', name: 'Механа Чучура' }]);
+  });
+
+  it('does not reopen a venue a person closed', async () => {
+    await reset();
+    await run(fixture());
+    await db.query(`update restaurants set status = 'closed' where osm_id = 103`);
+    await run(fixture());
+    expect(await status(103)).toBe('closed');
+  });
+
+  it('does not reopen a rejected venue the import had closed', async () => {
+    await reset();
+    await run(fixture());
+    const without = fixture();
+    without.elements = without.elements.filter((e) => e.id !== 110);
+    await run(without);
+    expect(await status(110)).toBe('closed');
+    await db.query(`update restaurants set verification_status = 'rejected' where osm_id = 110`);
+    await run(fixture());
+    expect(await status(110)).toBe('closed');
+  });
+});
+
+describe('show only verified venues switch', () => {
+  let ctx: TestContext;
+  let verified: string;
+  let unverified: string;
+  beforeAll(async () => {
+    ctx = await setup();
+    verified = await insertVenue(ctx.db, { name: 'Проверено' });
+    unverified = await insertVenue(ctx.db, { name: 'Непроверено' });
+    await ctx.db.query(`update restaurants set verification_status = 'verified' where id = $1`, [verified]);
+  });
+  afterAll(() => teardown(ctx));
+
+  const list = async () =>
+    (await ctx.app.inject({ url: '/v1/venues?city=sofia' })).json().items.map((v: { name: string }) => v.name).sort();
+
+  it('is off by default: every active venue is listed', async () => {
+    expect(await list()).toEqual(['Непроверено', 'Проверено']);
+    expect((await ctx.app.inject({ url: `/v1/venues/${unverified}` })).statusCode).toBe(200);
+  });
+
+  it('when on, hides unverified venues from the list, venue page and reviews', async () => {
+    await ctx.db.query(`update app_settings set value = 1 where key = 'venues_verified_only'`);
+    expect(await list()).toEqual(['Проверено']);
+    expect((await ctx.app.inject({ url: `/v1/venues/${unverified}` })).statusCode).toBe(404);
+    expect((await ctx.app.inject({ url: `/v1/venues/${unverified}/reviews` })).statusCode).toBe(404);
+    expect((await ctx.app.inject({ url: `/v1/venues/${verified}` })).statusCode).toBe(200);
+    await ctx.db.query(`update app_settings set value = 0 where key = 'venues_verified_only'`);
   });
 });

@@ -3,8 +3,9 @@
 // never touched.
 
 import type { PoolClient } from 'pg';
+import type { Queryable } from '../db.js';
 import type { OsmCity } from './cities.js';
-import { dedupe, ref } from './dedup.js';
+import { dedupe, type ExistingVenues, ref } from './dedup.js';
 import { normalizeElement, type SkipReason, type VenueCandidate } from './normalize.js';
 import type { OverpassResult } from './overpass.js';
 import { type RankedVenue, shortlist } from './rank.js';
@@ -34,7 +35,11 @@ export interface PreparedImport {
 export function prepareImport(
   snapshot: OverpassResult,
   city: OsmCity,
-  { shortlistSize, now = new Date() }: { shortlistSize?: number; now?: Date } = {},
+  {
+    shortlistSize,
+    now = new Date(),
+    existing,
+  }: { shortlistSize?: number; now?: Date; existing?: ExistingVenues } = {},
 ): PreparedImport {
   const skipped: Partial<Record<SkipReason, number>> = {};
   const candidates: VenueCandidate[] = [];
@@ -43,7 +48,7 @@ export function prepareImport(
     if ('skip' in r) skipped[r.skip] = (skipped[r.skip] ?? 0) + 1;
     else candidates.push(r.venue);
   }
-  const { venues, merged } = dedupe(candidates);
+  const { venues, merged } = dedupe(candidates, existing);
 
   const byType: Record<string, number> = {};
   const unmapped: Record<string, number> = {};
@@ -77,6 +82,24 @@ export interface DbImportStats {
   closedMissing: number;
   closeSkippedReason: string | null;
   shortlisted: number;
+}
+
+/**
+ * OSM objects this city already has in the database, with their review
+ * counts, so duplicate merging keeps the record people already reviewed
+ * instead of flipping to its twin when OSM details change.
+ */
+export async function loadExistingVenues(db: Queryable, city: OsmCity): Promise<ExistingVenues> {
+  // Same lock writeImport takes, so nothing changes between reading and writing.
+  await db.query(`select pg_advisory_xact_lock(727275, id) from cities where slug = $1`, [city.slug]);
+  const { rows } = await db.query<{ ref: string; reviews: number }>(
+    `select r.osm_type || '/' || r.osm_id as ref,
+            (select count(*)::int from reviews rv where rv.restaurant_id = r.id) as reviews
+       from restaurants r join cities c on c.id = r.city_id
+      where c.slug = $1 and r.osm_id > 0`,
+    [city.slug],
+  );
+  return new Map(rows.map((r) => [r.ref, r.reviews]));
 }
 
 /** Writes a prepared import inside the caller's transaction. */
@@ -121,7 +144,13 @@ export async function writeImport(
        values ($1, $2, $3, $4, $5, $6, $7, st_makepoint($8, $9)::geography, $10, $11, $12, $13)
        on conflict (osm_type, osm_id) do update set
          ${['name', 'name_latin', 'address', 'phone', 'website', 'opening_hours', 'location', 'venue_type'].map(synced).join(',\n         ')},
-         status = case when restaurants.osm_sync and restaurants.status = 'closed' then 'active' else restaurants.status end,
+         -- Reopen only what the import closed itself, and never a rejected venue.
+         status = case when restaurants.closed_by_import and restaurants.status = 'closed'
+                            and restaurants.verification_status <> 'rejected'
+                       then 'active' else restaurants.status end,
+         closed_by_import = case when restaurants.closed_by_import and restaurants.status = 'closed'
+                                      and restaurants.verification_status <> 'rejected'
+                                 then false else restaurants.closed_by_import end,
          osm_last_seen_at = excluded.osm_last_seen_at
        returning id, (xmax = 0) as inserted, osm_sync`,
       [cityId, v.name, v.nameLatin, v.address, v.phone, v.website, v.openingHours, v.lng, v.lat, v.type, v.osmType, v.osmId, seenAt],
@@ -157,7 +186,7 @@ export async function writeImport(
       stats.closeSkippedReason = `snapshot has ${prepared.venues.length} venues, database had ${before} active; not closing anything`;
     } else {
       const { rowCount } = await tx.query(
-        `update restaurants set status = 'closed'
+        `update restaurants set status = 'closed', closed_by_import = true
          where city_id = $1 and osm_id > 0 and osm_sync and status = 'active'
            and (osm_last_seen_at is null or osm_last_seen_at < $2)`,
         [cityId, seenAt],

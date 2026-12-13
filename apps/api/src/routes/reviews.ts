@@ -60,7 +60,7 @@ async function loadReview(db: Db, id: string) {
 }
 
 async function assertVenueExists(db: Db, venueId: string) {
-  const { rowCount } = await db.query(`select 1 from restaurants where id = $1 and status <> 'hidden'`, [venueId]);
+  const { rowCount } = await db.query(`select 1 from restaurants where id = $1 and status <> 'hidden' and venue_is_listed(verification_status)`, [venueId]);
   if (!rowCount) throw notFound('Venue');
 }
 

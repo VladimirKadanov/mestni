@@ -66,7 +66,17 @@ export interface DedupResult {
   merged: { dropped: string; keptAs: string; name: string }[];
 }
 
-export function dedupe(candidates: VenueCandidate[]): DedupResult {
+/** OSM ref ("node/123") -> review count, for venues already in the database. */
+export type ExistingVenues = Map<string, number>;
+
+export function dedupe(candidates: VenueCandidate[], existing: ExistingVenues = new Map()): DedupResult {
+  // Keeper order: the record with the most reviews, then one already in the
+  // database, then the richest. Sticky across runs, so a venue's reviews never
+  // end up on a closed twin.
+  const priority = (v: VenueCandidate) => {
+    const reviews = existing.get(ref(v));
+    return reviews === undefined ? -1 : reviews;
+  };
   const byKey = new Map<string, VenueCandidate[]>();
   for (const c of candidates) {
     const k = nameKey(c.name);
@@ -78,8 +88,9 @@ export function dedupe(candidates: VenueCandidate[]): DedupResult {
   const venues: VenueCandidate[] = [];
   const merged: DedupResult['merged'] = [];
   for (const group of byKey.values()) {
-    // Richest record first, so it is the one kept.
-    const sorted = [...group].sort((a, b) => richness(b) - richness(a) || ref(a).localeCompare(ref(b)));
+    const sorted = [...group].sort(
+      (a, b) => priority(b) - priority(a) || richness(b) - richness(a) || ref(a).localeCompare(ref(b)),
+    );
     const kept: VenueCandidate[] = [];
     for (const c of sorted) {
       const twin = kept.find((k) => distanceM(k, c) <= DUPLICATE_RADIUS_M);

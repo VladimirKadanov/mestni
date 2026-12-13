@@ -14,7 +14,10 @@ alter table restaurants
   -- false once a person has edited the venue: re-imports then leave its
   -- fields alone and only record that OSM still has it.
   add column osm_sync boolean not null default true,
-  add column osm_last_seen_at timestamptz;
+  add column osm_last_seen_at timestamptz,
+  -- true when the import closed the venue because it left OSM. Only those are
+  -- reopened if the venue comes back; a venue a person closed stays closed.
+  add column closed_by_import boolean not null default false;
 
 create index restaurants_verification_idx on restaurants (verification_status, shortlist_rank)
   where verification_status in ('shortlisted', 'verified');
@@ -29,3 +32,23 @@ create table osm_import_runs (
   started_at    timestamptz not null default now(),
   finished_at   timestamptz
 );
+
+-- "Show only verified venues" switch, off by default (every active imported
+-- venue is listed). Set to 1 and the venue list, venue page and new reviews
+-- only see venues with verification_status = 'verified'. No deploy needed:
+--   update app_settings set value = 1 where key = 'venues_verified_only';
+insert into app_settings (key, value) values ('venues_verified_only', 0);
+
+create or replace function venue_is_listed(verification_status text) returns boolean
+language sql stable parallel safe as $$
+  select verification_status = 'verified'
+      or coalesce((select value from app_settings where key = 'venues_verified_only'), 0) = 0
+$$;
+
+-- `select r.*` in a view is fixed when the view is created, so rebuild it to
+-- pick up the new columns.
+drop view restaurants_with_scores;
+create view restaurants_with_scores as
+select r.*, s.review_count, s.score, s.ranking_score
+from restaurants r
+join restaurant_scores s on s.restaurant_id = r.id;
