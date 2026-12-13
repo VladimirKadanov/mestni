@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "Местни",
+    "slug": "mestni",
+    "scheme": "mestni",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FAF5EE",
+    "ios": {
+      "bundleIdentifier": "bg.mestni.app",
+      "supportsTablet": true,
+      "config": { "usesNonExemptEncryption": false }
+    },
+    "android": {
+      "package": "bg.mestni.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#FAF5EE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-localization",
+        { "supportedLocales": { "ios": ["bg", "en"], "android": ["bg", "en"] } }
+      ],
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        { "image": "./assets/splash-icon.png", "imageWidth": 160, "backgroundColor": "#FAF5EE" }
+      ],
+      "expo-font",
+      "expo-status-bar"
+    ]
+  }
+}

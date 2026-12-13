@@ -1,0 +1,98 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useI18n } from '@/i18n/I18nProvider';
+import { api, call, setApiToken, setUnauthorizedHandler } from './api';
+import { readValue, writeValue } from './storage';
+import type { Me, Session } from './types';
+
+interface Auth {
+  token: string | null;
+  isSignedIn: boolean;
+  /** The profile, once loaded. Null when signed out or still loading. */
+  me: Me | null;
+  /** Save the session from POST /v1/auth/email/verify. */
+  signIn: (session: Session) => Promise<void>;
+  /** End the session on the server (best effort) and forget it here. */
+  signOut: () => Promise<void>;
+}
+
+const AuthContext = createContext<Auth | null>(null);
+
+export const meQueryKey = ['me'] as const;
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
+  const { locale, chosen, setLocale } = useI18n();
+  const [token, setToken] = useState<string | null>(() => {
+    const saved = readValue('token');
+    setApiToken(saved);
+    return saved;
+  });
+
+  const forget = useCallback(() => {
+    setApiToken(null);
+    setToken(null);
+    void writeValue('token', null);
+    queryClient.removeQueries({ queryKey: meQueryKey });
+    // Venue pages carry `myReview`; refetch them as a signed-out visitor.
+    void queryClient.invalidateQueries({ queryKey: ['venue'] });
+  }, [queryClient]);
+
+  useEffect(() => {
+    setUnauthorizedHandler(forget);
+    return () => setUnauthorizedHandler(null);
+  }, [forget]);
+
+  const meQuery = useQuery({
+    queryKey: meQueryKey,
+    queryFn: () => call(api.GET('/v1/me')),
+    enabled: token != null,
+    staleTime: 60_000,
+  });
+  const me = token ? (meQuery.data ?? null) : null;
+
+  // Keep the account's language (used for emails) in step with the app's.
+  // A language picked in the app wins; otherwise adopt the account's.
+  useEffect(() => {
+    if (!me || me.locale === locale) return;
+    if (chosen) {
+      void call(api.PATCH('/v1/me', { body: { locale } }))
+        .then((updated) => queryClient.setQueryData(meQueryKey, updated))
+        .catch(() => {});
+    } else {
+      setLocale(me.locale);
+    }
+  }, [me, locale, chosen, setLocale, queryClient]);
+
+  const signIn = useCallback(
+    async (session: Session) => {
+      setApiToken(session.token);
+      setToken(session.token);
+      queryClient.setQueryData(meQueryKey, session.user);
+      await writeValue('token', session.token);
+      void queryClient.invalidateQueries({ queryKey: ['venue'] });
+    },
+    [queryClient],
+  );
+
+  const signOut = useCallback(async () => {
+    try {
+      await call(api.POST('/v1/auth/logout'));
+    } catch {
+      // Signed out locally either way.
+    }
+    forget();
+  }, [forget]);
+
+  const value = useMemo<Auth>(
+    () => ({ token, isSignedIn: token != null, me, signIn, signOut }),
+    [token, me, signIn, signOut],
+  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): Auth {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
+  return ctx;
+}

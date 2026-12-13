@@ -1,0 +1,15 @@
+import type { components } from '@mestni/api-contract';
+
+type S = components['schemas'];
+
+export type City = S['City'];
+export type Cuisine = S['Cuisine'];
+export type Score = S['Score'];
+export type VenueSummary = S['VenueSummary'];
+export type VenueDetail = S['VenueDetail'];
+export type Review = S['Review'];
+export type MyReview = S['MyReview'];
+export type Me = S['Me'];
+export type Session = S['Session'];
+export type ReportReason = S['ReportReason'];
+export type ApiLocale = S['Locale'];

@@ -55,3 +55,23 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker build -f apps/api/Dockerfile -t mestni-api .
       - run: docker build -t mestni-backup infra/backup
+
+  mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @mestni/mobile... --filter @mestni/ui
+      - run: pnpm --filter @mestni/ui typecheck
+      - run: pnpm --filter @mestni/ui test
+      - run: pnpm --filter @mestni/mobile typecheck
+      - run: pnpm --filter @mestni/mobile test
+      - name: Bundle for iOS and Android
+        run: pnpm --filter @mestni/mobile exec expo export --platform ios --platform android --output-dir /tmp/mestni-export
+        env:
+          EXPO_OFFLINE: '1'
+          CI: '1'
