@@ -1,0 +1,60 @@
+import { z } from 'zod';
+
+const bool = z
+  .enum(['true', 'false', '1', '0'])
+  .transform((v) => v === 'true' || v === '1');
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  HOST: z.string().default('0.0.0.0'),
+  PORT: z.coerce.number().int().default(3000),
+  LOG_LEVEL: z.string().default('info'),
+  DATABASE_URL: z.string().min(1),
+  // Secret used to hash sign-in codes. Any long random string.
+  AUTH_CODE_SECRET: z.string().min(16),
+  SESSION_TTL_DAYS: z.coerce.number().int().positive().default(180),
+  // Comma-separated "email:code" pairs that always sign in with a fixed code,
+  // e.g. for the App Store / Play review account. Leave empty normally.
+  AUTH_TEST_ACCOUNTS: z.string().default(''),
+  // console = print codes to the log (development); smtp = send real mail.
+  EMAIL_TRANSPORT: z.enum(['console', 'smtp']).default('console'),
+  SMTP_URL: z.string().optional(),
+  EMAIL_FROM: z.string().default('Mestni <no-reply@mestni.app>'),
+  CORS_ORIGINS: z.string().default(''),
+  TRUST_PROXY: bool.default(false),
+  // Per-IP request limits. Only turn off in tests.
+  RATE_LIMIT_ENABLED: bool.default(true),
+  // S3-compatible storage for photos (stage 2). Optional in stage 1.
+  S3_ENDPOINT: z.string().optional(),
+  S3_REGION: z.string().default('eu-central-1'),
+  S3_BUCKET: z.string().default('mestni-photos'),
+  S3_ACCESS_KEY: z.string().optional(),
+  S3_SECRET_KEY: z.string().optional(),
+});
+
+export type Config = z.infer<typeof schema> & {
+  testAccounts: Map<string, string>;
+};
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const parsed = schema.safeParse(env);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('\n  ');
+    throw new Error(`Invalid configuration:\n  ${issues}`);
+  }
+  const cfg = parsed.data;
+  if (cfg.EMAIL_TRANSPORT === 'smtp' && !cfg.SMTP_URL) {
+    throw new Error('Invalid configuration: SMTP_URL is required when EMAIL_TRANSPORT=smtp');
+  }
+  const testAccounts = new Map<string, string>();
+  for (const pair of cfg.AUTH_TEST_ACCOUNTS.split(',').map((s) => s.trim()).filter(Boolean)) {
+    const idx = pair.lastIndexOf(':');
+    const email = pair.slice(0, idx).toLowerCase();
+    const code = pair.slice(idx + 1);
+    if (idx <= 0 || !/^\d{6}$/.test(code)) {
+      throw new Error(`Invalid AUTH_TEST_ACCOUNTS entry: ${pair}`);
+    }
+    testAccounts.set(email, code);
+  }
+  return { ...cfg, testAccounts };
+}

@@ -1,0 +1,95 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import type { Db } from '../db.js';
+import { decodeCursor, encodeCursor } from '../lib/cursor.js';
+import { notFound, parse } from '../lib/errors.js';
+import {
+  PROFILE_COLUMNS,
+  REVIEW_SELECT,
+  serializeMe,
+  serializeReview,
+  type ProfileRow,
+  type ReviewRow,
+} from '../lib/serialize.js';
+import { requireAuth } from '../plugins/auth.js';
+import { isTimeCursor, pageQuery } from './reviews.js';
+
+const patchBody = z
+  .strictObject({
+    displayName: z.string().trim().min(1).max(50).optional(),
+    avatarUrl: z.url().max(2048).nullable().optional(),
+    locale: z.enum(['bg', 'en']).optional(),
+  })
+  .refine((b) => Object.keys(b).length > 0, { message: 'Nothing to update' });
+
+export function meRoutes(app: FastifyInstance, { db }: { db: Db }) {
+  app.get('/v1/me', async (req) => {
+    const auth = requireAuth(req);
+    const { rows } = await db.query<ProfileRow>(`select ${PROFILE_COLUMNS} from profiles where id = $1`, [
+      auth.profileId,
+    ]);
+    if (!rows[0]) throw notFound('Profile');
+    return serializeMe(rows[0]);
+  });
+
+  app.patch('/v1/me', async (req) => {
+    const auth = requireAuth(req);
+    const body = parse(patchBody, req.body);
+    // Only these three columns are client-writable.
+    const { rows } = await db.query<ProfileRow>(
+      `update profiles set
+         display_name = case when $2 then $3 else display_name end,
+         avatar_url   = case when $4 then $5 else avatar_url end,
+         locale       = coalesce($6, locale)
+       where id = $1
+       returning ${PROFILE_COLUMNS}`,
+      [
+        auth.profileId,
+        body.displayName !== undefined,
+        body.displayName ?? null,
+        body.avatarUrl !== undefined,
+        body.avatarUrl ?? null,
+        body.locale ?? null,
+      ],
+    );
+    if (!rows[0]) throw notFound('Profile');
+    return serializeMe(rows[0]);
+  });
+
+  app.delete('/v1/me', async (req, reply) => {
+    const auth = requireAuth(req);
+    // Cascades to sessions, reviews (and their photos and reports), reports and lists.
+    await db.query(`delete from profiles where id = $1`, [auth.profileId]);
+    return reply.code(204).send();
+  });
+
+  app.get('/v1/me/reviews', async (req) => {
+    const auth = requireAuth(req);
+    const q = parse(pageQuery, req.query);
+    const cursor = decodeCursor(q.cursor, isTimeCursor);
+    const { rows } = await db.query<
+      ReviewRow & { venue_name: string; venue_name_latin: string | null; venue_city_slug: string }
+    >(
+      `select ${REVIEW_SELECT},
+              r.name as venue_name, r.name_latin as venue_name_latin, c.slug as venue_city_slug
+         from reviews rv
+         join profiles p on p.id = rv.profile_id
+         join restaurants r on r.id = rv.restaurant_id
+         join cities c on c.id = r.city_id
+        where rv.profile_id = $1
+          and ($2::timestamptz is null or (rv.created_at, rv.id) < ($2::timestamptz, $3::uuid))
+        order by rv.created_at desc, rv.id desc
+        limit $4`,
+      [auth.profileId, cursor?.t ?? null, cursor?.id ?? null, q.limit + 1],
+    );
+    const page = rows.slice(0, q.limit);
+    const last = page.at(-1);
+    return {
+      items: page.map((r) => ({
+        ...serializeReview(r),
+        venue: { id: r.restaurant_id, name: r.venue_name, nameLatin: r.venue_name_latin, citySlug: r.venue_city_slug },
+      })),
+      nextCursor: rows.length > q.limit && last ? encodeCursor({ t: last.created_at.toISOString(), id: last.id }) : null,
+    };
+  });
+}
