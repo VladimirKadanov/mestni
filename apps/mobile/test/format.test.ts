@@ -1,0 +1,133 @@
+import { describe, expect, it } from 'vitest';
+import { strings } from '@/i18n/strings';
+import {
+  daysBetween,
+  distanceLabel,
+  localISODate,
+  longDate,
+  looksLikeEmail,
+  phoneHref,
+  priceLabel,
+  relativeDate,
+  reviewCountLabel,
+  scoreLabel,
+  shiftISODate,
+  venueAltName,
+  venueMeta,
+  venueName,
+  websiteHref,
+  websiteLabel,
+} from '@/lib/format';
+import type { VenueSummary } from '@/lib/types';
+
+const bg = strings.bg;
+const en = strings.en;
+
+const venue: VenueSummary = {
+  id: '00000000-0000-0000-0000-000000000001',
+  name: 'Щастливеца',
+  nameLatin: 'Shtastlivetsa',
+  citySlug: 'sofia',
+  address: 'бул. Витоша 27',
+  priceLevel: 2,
+  location: { lat: 42.69, lng: 23.32 },
+  cuisines: [
+    { slug: 'bulgarian', nameBg: 'Българска', nameEn: 'Bulgarian' },
+    { slug: 'grill', nameBg: 'Скара', nameEn: 'Grill' },
+    { slug: 'wine', nameBg: 'Вино', nameEn: 'Wine' },
+  ],
+  score: { value: 4.314, reviewCount: 128 },
+};
+
+describe('score', () => {
+  it('speaks the score with the right decimal separator', () => {
+    expect(scoreLabel(venue.score, bg, 'bg')).toBe('Оценка 4,31 от 5');
+    expect(scoreLabel(venue.score, en, 'en')).toBe('Score 4.31 out of 5');
+  });
+
+  it('says there are too few reviews when the server hides the score', () => {
+    expect(scoreLabel({ value: null, reviewCount: 2 }, bg, 'bg')).toBe('Все още няма достатъчно ревюта');
+    expect(scoreLabel({ value: null, reviewCount: 0 }, en, 'en')).toBe('Not enough reviews yet');
+  });
+});
+
+describe('review counts', () => {
+  it('uses Bulgarian plural forms', () => {
+    expect(reviewCountLabel(1, bg, 'bg')).toBe('1 ревю');
+    expect(reviewCountLabel(0, bg, 'bg')).toBe('0 ревюта');
+    expect(reviewCountLabel(2, bg, 'bg')).toBe('2 ревюта');
+    expect(reviewCountLabel(12345, bg, 'bg')).toBe('12 345 ревюта');
+  });
+
+  it('uses English plural forms and thousands commas', () => {
+    expect(reviewCountLabel(1, en, 'en')).toBe('1 review');
+    expect(reviewCountLabel(1234, en, 'en')).toBe('1,234 reviews');
+  });
+});
+
+describe('venue names and meta', () => {
+  it('shows the Latin name in English and the local one in Bulgarian', () => {
+    expect(venueName(venue, 'bg')).toBe('Щастливеца');
+    expect(venueName(venue, 'en')).toBe('Shtastlivetsa');
+    expect(venueName({ ...venue, nameLatin: null }, 'en')).toBe('Щастливеца');
+    expect(venueAltName(venue, 'bg')).toBe('Shtastlivetsa');
+    expect(venueAltName(venue, 'en')).toBe('Щастливеца');
+    expect(venueAltName({ ...venue, nameLatin: null }, 'bg')).toBeNull();
+  });
+
+  it('lists two cuisines, the price and the distance', () => {
+    expect(venueMeta(venue, 'bg')).toBe('Българска, Скара · €€');
+    expect(venueMeta({ ...venue, distanceM: 1234 }, 'en')).toBe('Bulgarian, Grill · €€ · 1.2 km');
+    expect(venueMeta({ ...venue, cuisines: [], priceLevel: null }, 'bg')).toBe('бул. Витоша 27');
+  });
+
+  it('formats price levels and distances', () => {
+    expect(priceLabel(1)).toBe('€');
+    expect(priceLabel(4)).toBe('€€€€');
+    expect(priceLabel(null)).toBeNull();
+    expect(distanceLabel(347, 'bg')).toBe('350 м');
+    expect(distanceLabel(1250, 'bg')).toBe('1,3 км');
+    expect(distanceLabel(15_400, 'en')).toBe('15 km');
+  });
+});
+
+describe('dates', () => {
+  const now = new Date(2026, 11, 13, 10, 0);
+
+  it('writes relative dates in both languages', () => {
+    expect(relativeDate(new Date(2026, 11, 13, 8).toISOString(), bg, 'bg', now)).toBe('днес');
+    expect(relativeDate(new Date(2026, 11, 12, 23).toISOString(), bg, 'bg', now)).toBe('вчера');
+    expect(relativeDate(new Date(2026, 11, 10).toISOString(), bg, 'bg', now)).toBe('преди 3 дни');
+    expect(relativeDate(new Date(2026, 11, 6).toISOString(), bg, 'bg', now)).toBe('преди 1 седмица');
+    expect(relativeDate(new Date(2026, 9, 1).toISOString(), en, 'en', now)).toBe('2 months ago');
+    expect(relativeDate(new Date(2024, 11, 1).toISOString(), bg, 'bg', now)).toBe('преди 2 години');
+  });
+
+  it('steps calendar days across months and DST', () => {
+    expect(shiftISODate('2026-03-01', -1)).toBe('2026-02-28');
+    expect(shiftISODate('2026-03-28', 2)).toBe('2026-03-30');
+    expect(shiftISODate('2026-10-25', 1)).toBe('2026-10-26');
+    expect(daysBetween('2026-12-10', '2026-12-13')).toBe(3);
+    expect(localISODate(new Date(2026, 0, 5, 0, 30))).toBe('2026-01-05');
+  });
+
+  it('writes long dates with month names', () => {
+    expect(longDate('2026-12-13', bg)).toBe('13 декември 2026');
+    expect(longDate('2026-12-13', en)).toBe('13 December 2026');
+  });
+});
+
+describe('input and links', () => {
+  it('checks emails loosely', () => {
+    expect(looksLikeEmail(' maria@abv.bg ')).toBe(true);
+    expect(looksLikeEmail('maria@abv')).toBe(false);
+    expect(looksLikeEmail('maria abv.bg')).toBe(false);
+  });
+
+  it('builds tappable links', () => {
+    expect(websiteHref('bistro.bg')).toBe('https://bistro.bg');
+    expect(websiteHref('http://bistro.bg')).toBe('http://bistro.bg');
+    expect(websiteLabel('https://www.bistro.bg/')).toBe('bistro.bg');
+    expect(phoneHref('+359 88 123 4567')).toBe('tel:+359881234567');
+  });
+});

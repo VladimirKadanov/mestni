@@ -1,0 +1,102 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ShevitsaMark, Text, colors, radius, space, touch } from '@mestni/ui';
+import { ChipRow } from '@/components/ChipRow';
+import { VenueList } from '@/components/VenueList';
+import { useI18n } from '@/i18n/I18nProvider';
+import { cityName, cuisineName } from '@/lib/format';
+import { usePrefs } from '@/lib/prefs';
+import { useCities, useCuisines, useVenueSearch } from '@/lib/queries';
+
+/** Discovery: the best places in the chosen city, filterable by cuisine. */
+export default function DiscoverScreen() {
+  const { t, locale, fill } = useI18n();
+  const router = useRouter();
+  const { city, setCity } = usePrefs();
+  const [cuisine, setCuisine] = useState<string | null>(null);
+
+  const cities = useCities();
+  const cuisines = useCuisines();
+  const venues = useVenueSearch({ city, sort: 'top', ...(cuisine ? { cuisine } : {}) });
+
+  const currentCity = cities.data?.find((c) => c.slug === city);
+  const header = (
+    <View style={styles.header}>
+      <View style={styles.brand}>
+        <ShevitsaMark size={21} />
+        <Text variant="overline" tone="primary">
+          {t.appName}
+        </Text>
+      </View>
+      <Text variant="display" accessibilityRole="header">
+        {t.discover.title}
+      </Text>
+
+      <Pressable
+        accessibilityRole="search"
+        accessibilityLabel={t.search.fieldLabel}
+        onPress={() => router.navigate('/search')}
+        style={({ pressed }) => [styles.searchPill, pressed && { opacity: 0.8 }]}
+      >
+        <Ionicons name="search" size={20} color={colors.textSecondary} />
+        <Text variant="body" tone="secondary">
+          {t.discover.searchPlaceholder}
+        </Text>
+      </Pressable>
+
+      {cities.data && cities.data.length > 1 ? (
+        <ChipRow
+          label={t.discover.cityLabel}
+          options={cities.data.map((c) => ({ value: c.slug, label: cityName(c, locale) }))}
+          selected={city}
+          onSelect={(slug) => {
+            if (slug) setCity(slug);
+          }}
+        />
+      ) : null}
+
+      {cuisines.data?.length ? (
+        <ChipRow
+          label={t.discover.cuisineLabel}
+          options={[
+            { value: null, label: t.common.all },
+            ...cuisines.data.map((c) => ({ value: c.slug, label: cuisineName(c, locale) })),
+          ]}
+          selected={cuisine}
+          onSelect={setCuisine}
+        />
+      ) : null}
+
+      {currentCity ? (
+        <Text variant="overline" tone="secondary" style={styles.section}>
+          {fill(t.discover.topIn, { city: cityName(currentCity, locale) })}
+        </Text>
+      ) : null}
+    </View>
+  );
+
+  return (
+    <SafeAreaView edges={['top']} style={styles.root}>
+      <VenueList query={venues} header={header} emptyMessage={t.discover.empty} />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.background },
+  header: { gap: space.md, paddingBottom: space.sm },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  searchPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    minHeight: touch.control,
+    paddingHorizontal: space.md,
+    borderRadius: radius.control,
+    backgroundColor: colors.field,
+  },
+  section: { marginTop: space.xs },
+});

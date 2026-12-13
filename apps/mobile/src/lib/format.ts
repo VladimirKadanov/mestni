@@ -1,0 +1,138 @@
+/**
+ * Turning API data into the words and numbers the screens show.
+ * Plain TypeScript (no React Native) so it is unit-tested in Node.
+ */
+import { formatScore } from '@mestni/ui/src/theme/tokens';
+import type { Locale, Strings } from '@/i18n/strings';
+import { fill, formatInteger, plural } from '@/i18n/translate';
+import type { Cuisine, Score, VenueSummary } from './types';
+
+/** The venue's name for this language: the Latin-script name in English when there is one. */
+export function venueName(v: Pick<VenueSummary, 'name' | 'nameLatin'>, locale: Locale): string {
+  return locale === 'en' && v.nameLatin ? v.nameLatin : v.name;
+}
+
+/** The name in the other script, shown small under the main name, or null. */
+export function venueAltName(v: Pick<VenueSummary, 'name' | 'nameLatin'>, locale: Locale): string | null {
+  if (!v.nameLatin || v.nameLatin === v.name) return null;
+  return locale === 'en' ? v.name : v.nameLatin;
+}
+
+export function cuisineName(c: Cuisine, locale: Locale): string {
+  return locale === 'en' ? c.nameEn : c.nameBg;
+}
+
+export function cityName(c: { nameBg: string; nameEn: string }, locale: Locale): string {
+  return locale === 'en' ? c.nameEn : c.nameBg;
+}
+
+/** €, €€, €€€ or €€€€ (Bulgaria uses the euro since 2026). */
+export function priceLabel(level: number | null | undefined): string | null {
+  if (level == null || level < 1) return null;
+  return '€'.repeat(Math.min(4, Math.round(level)));
+}
+
+/** 350 м / 1,2 км in Bulgarian; 350 m / 1.2 km in English. */
+export function distanceLabel(meters: number, locale: Locale): string {
+  if (meters < 1000) {
+    const rounded = Math.max(10, Math.round(meters / 10) * 10);
+    return `${rounded} ${locale === 'bg' ? 'м' : 'm'}`;
+  }
+  const km = meters < 10_000 ? (meters / 1000).toFixed(1) : String(Math.round(meters / 1000));
+  return `${locale === 'bg' ? km.replace('.', ',') : km} ${locale === 'bg' ? 'км' : 'km'}`;
+}
+
+/** "Българска, Скара · €€ · 1,2 км": cuisines (two at most), price, distance. */
+export function venueMeta(v: VenueSummary, locale: Locale): string {
+  const parts: string[] = [];
+  const cuisines = v.cuisines.slice(0, 2).map((c) => cuisineName(c, locale));
+  if (cuisines.length) parts.push(cuisines.join(', '));
+  const price = priceLabel(v.priceLevel);
+  if (price) parts.push(price);
+  if (v.distanceM != null) parts.push(distanceLabel(v.distanceM, locale));
+  else if (!cuisines.length && v.address) parts.push(v.address);
+  return parts.join(' · ');
+}
+
+export function reviewCountLabel(count: number, t: Strings, locale: Locale): string {
+  return plural(t.venue.reviews, count, locale);
+}
+
+/** What a screen reader says for the score tile, and the caption beside it. */
+export function scoreLabel(score: Score, t: Strings, locale: Locale): string {
+  if (score.value == null) return t.venue.noScore;
+  return fill(t.venue.score, { score: formatScore(score.value, locale) });
+}
+
+export { formatScore, formatInteger };
+
+/* ------------------------------------------------------------------ */
+/* Dates                                                               */
+/* ------------------------------------------------------------------ */
+
+/** Today's date on the phone's clock as YYYY-MM-DD (not UTC: a review at 00:30 is "today"). */
+export function localISODate(d: Date = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/** Parse YYYY-MM-DD as a local calendar date (midday, so DST never shifts the day). */
+export function parseISODate(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1, 12);
+}
+
+export function shiftISODate(iso: string, days: number): string {
+  const d = parseISODate(iso);
+  d.setDate(d.getDate() + days);
+  return localISODate(d);
+}
+
+/** Whole calendar days from `iso` to `today` (both YYYY-MM-DD). */
+export function daysBetween(iso: string, today: string): number {
+  return Math.round((parseISODate(today).getTime() - parseISODate(iso).getTime()) / 86_400_000);
+}
+
+/** "13 декември 2026" / "13 December 2026". */
+export function longDate(iso: string, t: Strings): string {
+  const d = parseISODate(iso);
+  return `${d.getDate()} ${t.dates.months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+/** "днес", "вчера", "преди 3 дни", "преди 2 седмици", "преди 5 месеца", "преди 1 година". */
+export function relativeDate(isoDateTime: string, t: Strings, locale: Locale, now: Date = new Date()): string {
+  const days = Math.max(0, daysBetween(localISODate(new Date(isoDateTime)), localISODate(now)));
+  if (days === 0) return t.dates.today;
+  if (days === 1) return t.dates.yesterday;
+  if (days < 7) return plural(t.dates.daysAgo, days, locale);
+  if (days < 30) return plural(t.dates.weeksAgo, Math.floor(days / 7), locale);
+  if (days < 365) return plural(t.dates.monthsAgo, Math.floor(days / 30), locale);
+  return plural(t.dates.yearsAgo, Math.floor(days / 365), locale);
+}
+
+/* ------------------------------------------------------------------ */
+/* Input                                                               */
+/* ------------------------------------------------------------------ */
+
+/** Loose check before we ask the server: something@something.tld, no spaces. */
+export function looksLikeEmail(value: string): boolean {
+  const v = value.trim();
+  return v.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+}
+
+/** Make a website URL tappable: add https:// when the data has none. */
+export function websiteHref(raw: string): string {
+  return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+}
+
+/** Show a website without the scheme and trailing slash: "bistro.bg". */
+export function websiteLabel(raw: string): string {
+  return raw.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/$/, '');
+}
+
+/** tel: link with only the characters a dialer accepts. */
+export function phoneHref(raw: string): string {
+  return `tel:${raw.replace(/[^\d+]/g, '')}`;
+}
