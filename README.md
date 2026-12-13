@@ -11,7 +11,8 @@ visitors. Inspired by Japan's Tabelog; our own name, look and code.
 | `apps/mobile` | Expo app (coming) |
 | `packages/api-contract` | OpenAPI contract and generated TypeScript types: the source of truth between app and API |
 | `infra/` | Docker pieces: backups, photo storage |
-| `docs/` | How the score works, how to run and back up the backend |
+| `data/osm/` | OpenStreetMap venue snapshots and the launch shortlist (ODbL) |
+| `docs/` | How the score works, how to run and back up the backend, the [OSM venue import](docs/osm-import.md) |
 
 pnpm workspaces; Node 24.
 
@@ -26,3 +27,5 @@ curl localhost:3000/v1/health
 ```
 
 API explorer: http://localhost:3000/docs. Details in [docs/operations.md](docs/operations.md).
+
+Load real Sofia venues from OpenStreetMap: `pnpm --filter @mestni/api osm:import -- --city sofia` (see [docs/osm-import.md](docs/osm-import.md)).
