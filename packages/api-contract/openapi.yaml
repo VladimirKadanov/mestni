@@ -1,0 +1,719 @@
+openapi: 3.1.0
+info:
+  title: Mestni API
+  version: 0.1.0
+  description: |
+    Backend for Mestni, a Bulgarian restaurant guide where scores come from real visitors.
+
+    **Conventions**
+    - All paths are under `/v1`. JSON in and out, field names in camelCase.
+    - Signed-in calls send `Authorization: Bearer <token>`; the token comes from
+      `POST /v1/auth/email/verify`.
+    - Errors always look like `{ "error": { "code": "...", "message": "..." } }`.
+      The app should switch on `code`; `message` is English and for logs only.
+    - Names of cities and cuisines come in both languages (`nameBg`, `nameEn`);
+      the app picks one by its language setting.
+    - Lists are paginated with an opaque `cursor`: pass `nextCursor` from the
+      previous page; `null` means there are no more pages.
+    - Dates are ISO 8601. `visitedOn` is a calendar date (`YYYY-MM-DD`).
+servers:
+  - url: http://localhost:3000
+    description: Local Docker Compose
+tags:
+  - name: auth
+    description: Email-code sign-in (F1)
+  - name: me
+    description: The signed-in user's profile (F5)
+  - name: reference
+    description: Cities and cuisines
+  - name: venues
+    description: Discovery and venue page (F2, F3, F8)
+  - name: reviews
+    description: Reviews and reports (F4, F6)
+
+paths:
+  /v1/health:
+    get:
+      operationId: getHealth
+      summary: Liveness and database check
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [ok] }
+
+  # ---------------------------------------------------------------- auth
+  /v1/auth/email/start:
+    post:
+      operationId: startEmailSignIn
+      tags: [auth]
+      summary: Send a 6-digit sign-in code to an email address
+      description: |
+        Always answers 202 for a well-formed address, whether or not an account
+        exists, so the endpoint can't be used to discover who is registered.
+        A new code can be requested after `resendAfterSec`; the previous code
+        stops working once a new one is sent. Codes expire after `expiresInSec`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              additionalProperties: false
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                locale:
+                  $ref: '#/components/schemas/Locale'
+                  description: Language of the email. Defaults to `bg`.
+      responses:
+        '202':
+          description: Code sent (if the address can receive mail)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [expiresInSec, resendAfterSec]
+                properties:
+                  expiresInSec: { type: integer, example: 600 }
+                  resendAfterSec: { type: integer, example: 60 }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /v1/auth/email/verify:
+    post:
+      operationId: verifyEmailSignIn
+      tags: [auth]
+      summary: Exchange the emailed code for a session token
+      description: |
+        Creates the account on first sign-in (with the default lists
+        "Want to visit" and "Favorites"). After 5 wrong attempts the code is
+        burned and the user must request a new one (`code_attempts_exceeded`).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code]
+              additionalProperties: false
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                code: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '400':
+          description: |
+            `validation_error`, `invalid_code` (wrong, expired or never sent) or
+            `code_attempts_exceeded`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /v1/auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: End the current session
+      responses:
+        '204': { description: Signed out }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  # ---------------------------------------------------------------- me
+  /v1/me:
+    get:
+      operationId: getMe
+      tags: [me]
+      summary: The signed-in user's profile
+      responses:
+        '200':
+          description: Profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    patch:
+      operationId: updateMe
+      tags: [me]
+      summary: Change display name, avatar or language
+      description: Only these three fields can be changed by the client.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                displayName: { type: string, minLength: 1, maxLength: 50 }
+                avatarUrl:
+                  type: [string, 'null']
+                  format: uri
+                  pattern: '^https://'
+                  maxLength: 2048
+                  description: Must be an https URL.
+                locale: { $ref: '#/components/schemas/Locale' }
+      responses:
+        '200':
+          description: Updated profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      operationId: deleteMe
+      tags: [me]
+      summary: Delete the account and everything it wrote (GDPR)
+      description: Permanent. Deletes the profile, its reviews, reports, lists and sessions.
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /v1/me/reviews:
+    get:
+      operationId: listMyReviews
+      tags: [me, reviews]
+      summary: Reviews written by the signed-in user, newest first
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of reviews, each with its venue
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/MyReview' }
+                  nextCursor: { type: [string, 'null'] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  # ---------------------------------------------------------------- reference
+  /v1/cities:
+    get:
+      operationId: listCities
+      tags: [reference]
+      summary: Cities the app covers
+      security: []
+      responses:
+        '200':
+          description: All cities
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/City' }
+
+  /v1/cuisines:
+    get:
+      operationId: listCuisines
+      tags: [reference]
+      summary: All cuisines
+      security: []
+      responses:
+        '200':
+          description: All cuisines
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Cuisine' }
+
+  # ---------------------------------------------------------------- venues
+  /v1/venues:
+    get:
+      operationId: searchVenues
+      tags: [venues]
+      summary: Search and browse venues
+      description: |
+        - `q` matches names in Cyrillic or Latin script, in either direction
+          ("Щастливеца", "shtastlivetsa" and "shtastliveca" all match), and
+          tolerates small typos. Send it 250 ms after the last keystroke.
+        - `lat` + `lng` (both or neither) add `distanceM` to each result and
+          limit results to `radiusM` (default 3000).
+        - `sort` defaults to `relevance` when `q` is set, `distance` when a
+          location is set, otherwise `top`. `top` uses the ranking score, which
+          pulls venues with few reviews toward the city average.
+      security: []
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string, minLength: 1, maxLength: 100 }
+        - name: city
+          in: query
+          description: City slug, e.g. `sofia`
+          schema: { type: string }
+        - name: cuisine
+          in: query
+          description: Cuisine slug, e.g. `bulgarian`
+          schema: { type: string }
+        - name: lat
+          in: query
+          schema: { type: number, minimum: -90, maximum: 90 }
+        - name: lng
+          in: query
+          schema: { type: number, minimum: -180, maximum: 180 }
+        - name: radiusM
+          in: query
+          schema: { type: integer, minimum: 100, maximum: 50000, default: 3000 }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [relevance, top, distance, reviews, newest] }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of venues
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/VenueSummary' }
+                  nextCursor: { type: [string, 'null'] }
+        '400': { $ref: '#/components/responses/ValidationError' }
+
+  /v1/venues/{venueId}:
+    parameters:
+      - $ref: '#/components/parameters/VenueId'
+    get:
+      operationId: getVenue
+      tags: [venues]
+      summary: Venue page
+      description: |
+        Includes `myReview` when the caller is signed in and has reviewed this
+        venue, so the app can show "Edit your review" instead of "Write a review".
+      security: [{}, { bearerAuth: [] }]
+      responses:
+        '200':
+          description: Venue
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VenueDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/venues/{venueId}/reviews:
+    parameters:
+      - $ref: '#/components/parameters/VenueId'
+    get:
+      operationId: listVenueReviews
+      tags: [reviews]
+      summary: A venue's reviews, newest first
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of reviews
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Review' }
+                  nextCursor: { type: [string, 'null'] }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createReview
+      tags: [reviews]
+      summary: Write a review
+      description: |
+        One review per user per venue: a second one is refused with 409
+        `review_exists` (edit the existing one instead). The user must have a
+        display name first, otherwise 422 `display_name_required`.
+        `visitedOn` can't be in the future.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewInput' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Review' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`review_exists`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: '`display_name_required`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/reviews/{reviewId}:
+    parameters:
+      - $ref: '#/components/parameters/ReviewId'
+    patch:
+      operationId: updateReview
+      tags: [reviews]
+      summary: Edit your own review
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                rating: { type: integer, minimum: 1, maximum: 5 }
+                body: { type: string, maxLength: 4000 }
+                visitedOn: { type: string, format: date }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Review' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      operationId: deleteReview
+      tags: [reviews]
+      summary: Delete your own review
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/reviews/{reviewId}/reports:
+    parameters:
+      - $ref: '#/components/parameters/ReviewId'
+    post:
+      operationId: reportReview
+      tags: [reviews]
+      summary: Report a review for moderation
+      description: |
+        One report per review per user (409 `already_reported`). Users can't
+        report their own review (422 `cannot_report_own_review`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              additionalProperties: false
+              properties:
+                reason: { $ref: '#/components/schemas/ReportReason' }
+                note: { type: string, maxLength: 1000 }
+      responses:
+        '201':
+          description: Report received
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Report' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`already_reported`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: '`cannot_report_own_review`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Opaque session token from `POST /v1/auth/email/verify`.
+
+  parameters:
+    Cursor:
+      name: cursor
+      in: query
+      description: '`nextCursor` from the previous page'
+      schema: { type: string }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+    VenueId:
+      name: venueId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ReviewId:
+      name: reviewId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    ValidationError:
+      description: '`validation_error`: the request is malformed; `details` lists the fields'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: '`unauthorized`: missing, invalid or expired token; sign in again'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: '`forbidden`: not your resource'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: '`not_found`'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    RateLimited:
+      description: '`rate_limited`: too many requests; retry after the `Retry-After` header'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: Stable machine-readable code
+              examples: [validation_error, unauthorized, forbidden, not_found, rate_limited, invalid_code,
+                code_attempts_exceeded, review_exists, display_name_required, already_reported,
+                cannot_report_own_review, internal_error]
+            message: { type: string }
+            details:
+              type: array
+              items:
+                type: object
+                required: [path, message]
+                properties:
+                  path: { type: string }
+                  message: { type: string }
+
+    Locale:
+      type: string
+      enum: [bg, en]
+
+    LatLng:
+      type: object
+      required: [lat, lng]
+      properties:
+        lat: { type: number }
+        lng: { type: number }
+
+    Session:
+      type: object
+      required: [token, expiresAt, isNewUser, user]
+      properties:
+        token: { type: string, description: 'Send as `Authorization: Bearer <token>`' }
+        expiresAt: { type: string, format: date-time }
+        isNewUser:
+          type: boolean
+          description: True on the first sign-in; the app should ask for a display name.
+        user: { $ref: '#/components/schemas/Me' }
+
+    Me:
+      type: object
+      required: [id, email, displayName, avatarUrl, locale, reviewCount, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        displayName: { type: [string, 'null'] }
+        avatarUrl: { type: [string, 'null'] }
+        locale: { $ref: '#/components/schemas/Locale' }
+        reviewCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+
+    City:
+      type: object
+      required: [id, slug, nameBg, nameEn, center]
+      properties:
+        id: { type: integer }
+        slug: { type: string, examples: [sofia] }
+        nameBg: { type: string, examples: [София] }
+        nameEn: { type: string, examples: [Sofia] }
+        center: { $ref: '#/components/schemas/LatLng' }
+
+    Cuisine:
+      type: object
+      required: [slug, nameBg, nameEn]
+      properties:
+        slug: { type: string, examples: [bulgarian] }
+        nameBg: { type: string }
+        nameEn: { type: string }
+
+    Score:
+      type: object
+      description: |
+        `value` is the trust-weighted average rating (1.00 to 5.00). It is
+        null until the venue has enough reviews (currently 3, set on the
+        server); show "too few reviews" then, with `reviewCount`. Show the
+        value with two decimals, Tabelog style (e.g. 3.58).
+      required: [value, reviewCount]
+      properties:
+        value: { type: [number, 'null'], minimum: 1, maximum: 5 }
+        reviewCount: { type: integer }
+
+    VenueSummary:
+      type: object
+      required: [id, name, nameLatin, citySlug, address, priceLevel, location, cuisines, score]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, description: Name as written locally (usually Cyrillic) }
+        nameLatin:
+          type: [string, 'null']
+          description: Latin-script name, when known. Show it when the app is in English.
+        citySlug: { type: string }
+        address: { type: [string, 'null'] }
+        priceLevel:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 4
+          description: 1 = cheap … 4 = expensive
+        location: { $ref: '#/components/schemas/LatLng' }
+        cuisines:
+          type: array
+          items: { $ref: '#/components/schemas/Cuisine' }
+        score: { $ref: '#/components/schemas/Score' }
+        distanceM:
+          type: number
+          description: Only present when `lat` and `lng` were sent
+
+    VenueDetail:
+      allOf:
+        - $ref: '#/components/schemas/VenueSummary'
+        - type: object
+          required: [phone, website, openingHours, isClaimed, status, myReview]
+          properties:
+            phone: { type: [string, 'null'] }
+            website: { type: [string, 'null'] }
+            openingHours:
+              type: [string, 'null']
+              description: OpenStreetMap `opening_hours` syntax, e.g. `Mo-Fr 11:00-23:00; Sa,Su 12:00-23:00`
+            isClaimed:
+              type: boolean
+              description: The owner has claimed this profile (stage 3)
+            status:
+              type: string
+              enum: [active, closed]
+            myReview:
+              oneOf:
+                - $ref: '#/components/schemas/Review'
+                - type: 'null'
+
+    ReviewInput:
+      type: object
+      required: [rating, visitedOn]
+      additionalProperties: false
+      properties:
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        body: { type: string, maxLength: 4000, default: '' }
+        visitedOn: { type: string, format: date }
+
+    ReviewAuthor:
+      type: object
+      required: [id, displayName, avatarUrl, reviewCount]
+      properties:
+        id: { type: string, format: uuid }
+        displayName: { type: [string, 'null'] }
+        avatarUrl: { type: [string, 'null'] }
+        reviewCount: { type: integer }
+
+    Review:
+      type: object
+      required: [id, venueId, rating, body, visitedOn, isVerifiedVisit, createdAt, updatedAt, author]
+      properties:
+        id: { type: string, format: uuid }
+        venueId: { type: string, format: uuid }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        body: { type: string }
+        visitedOn: { type: string, format: date }
+        isVerifiedVisit:
+          type: boolean
+          description: Set by the server only (stage 3). Show a badge when true.
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        author: { $ref: '#/components/schemas/ReviewAuthor' }
+
+    MyReview:
+      allOf:
+        - $ref: '#/components/schemas/Review'
+        - type: object
+          required: [venue]
+          properties:
+            venue:
+              type: object
+              required: [id, name, nameLatin, citySlug]
+              properties:
+                id: { type: string, format: uuid }
+                name: { type: string }
+                nameLatin: { type: [string, 'null'] }
+                citySlug: { type: string }
+
+    ReportReason:
+      type: string
+      enum: [spam, fake, offensive, conflict_of_interest, other]
+
+    Report:
+      type: object
+      required: [id, reviewId, reason, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        reviewId: { type: string, format: uuid }
+        reason: { $ref: '#/components/schemas/ReportReason' }
+        status: { type: string, enum: [open, rejected, action_taken] }
+        createdAt: { type: string, format: date-time }
