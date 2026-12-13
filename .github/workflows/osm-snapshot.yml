@@ -1,0 +1,59 @@
+name: OSM snapshot
+
+# Downloads venues from OpenStreetMap (Overpass) and rebuilds the ranked
+# shortlist and report in data/osm/. The result is always uploaded as a
+# workflow artifact. Runs on feature branches only (never on main), when the
+# import's query changes or when started by hand; on a feature branch the
+# refreshed files are committed back to that same branch for review in its PR.
+
+on:
+  workflow_dispatch:
+    inputs:
+      city:
+        description: City slug
+        default: sofia
+  push:
+    branches-ignore: [main]
+    paths:
+      - apps/api/src/osm/cities.ts
+      - apps/api/src/osm/venue-types.ts
+      - apps/api/src/osm/overpass.ts
+      - .github/workflows/osm-snapshot.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: osm-snapshot-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    env:
+      CITY: ${{ inputs.city || 'sofia' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @mestni/api
+      - name: Download from Overpass
+        run: pnpm --filter @mestni/api osm:fetch -- --city "$CITY"
+      - name: Rebuild shortlist and report (no database)
+        run: pnpm --filter @mestni/api osm:import -- --city "$CITY" --dry-run
+      - uses: actions/upload-artifact@v4
+        with:
+          name: osm-${{ env.CITY }}
+          path: data/osm/
+      - name: Commit to this branch if changed
+        if: github.ref_name != 'main'
+        run: |
+          git add data/osm
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh $CITY OpenStreetMap snapshot" -m "Data © OpenStreetMap contributors, ODbL 1.0."
+          git push origin HEAD:"$GITHUB_REF_NAME"
