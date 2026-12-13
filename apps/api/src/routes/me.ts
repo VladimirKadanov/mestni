@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { Db } from '../db.js';
+import { withTransaction, type Db } from '../db.js';
 import { decodeCursor, encodeCursor } from '../lib/cursor.js';
 import { notFound, parse } from '../lib/errors.js';
 import {
@@ -17,7 +17,8 @@ import { isTimeCursor, pageQuery } from './reviews.js';
 const patchBody = z
   .strictObject({
     displayName: z.string().trim().min(1).max(50).optional(),
-    avatarUrl: z.url().max(2048).nullable().optional(),
+    // https only: this URL is shown to everyone who reads the user's reviews.
+    avatarUrl: z.url({ protocol: /^https$/ }).max(2048).nullable().optional(),
     locale: z.enum(['bg', 'en']).optional(),
   })
   .refine((b) => Object.keys(b).length > 0, { message: 'Nothing to update' });
@@ -59,7 +60,14 @@ export function meRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.delete('/v1/me', async (req, reply) => {
     const auth = requireAuth(req);
     // Cascades to sessions, reviews (and their photos and reports), reports and lists.
-    await db.query(`delete from profiles where id = $1`, [auth.profileId]);
+    // Sign-in codes (with IP addresses) are keyed by email, so delete them too.
+    await withTransaction(db, async (tx) => {
+      await tx.query(
+        `delete from auth_email_codes where email = (select email from profiles where id = $1)`,
+        [auth.profileId],
+      );
+      await tx.query(`delete from profiles where id = $1`, [auth.profileId]);
+    });
     return reply.code(204).send();
   });
 
@@ -89,7 +97,7 @@ export function meRoutes(app: FastifyInstance, { db }: { db: Db }) {
         ...serializeReview(r),
         venue: { id: r.restaurant_id, name: r.venue_name, nameLatin: r.venue_name_latin, citySlug: r.venue_city_slug },
       })),
-      nextCursor: rows.length > q.limit && last ? encodeCursor({ t: last.created_at.toISOString(), id: last.id }) : null,
+      nextCursor: rows.length > q.limit && last ? encodeCursor({ t: last.cursor_t, id: last.id }) : null,
     };
   });
 }

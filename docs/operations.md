@@ -2,11 +2,11 @@
 
 Everything runs from `docker-compose.yml`, locally and on the server.
 
-| Service | What it is | Port (localhost only, except api) |
+| Service | What it is | Port (all bound to localhost) |
 | --- | --- | --- |
 | `db` | Postgres 17 + PostGIS 3.5 | 5432 |
 | `storage` | SeaweedFS with an S3 API, for photos from stage 2 | 8333 |
-| `api` | The TypeScript API; runs migrations on start | 3000 |
+| `api` | The TypeScript API; runs migrations on start | 3000 (localhost; put a reverse proxy in front) |
 | `backup` | Nightly `pg_dump`, optional off-site copy | — |
 | `mailpit` | Local inbox for sign-in emails (`--profile mail`) | 8025 |
 

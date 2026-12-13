@@ -33,6 +33,8 @@ export interface ReviewRow {
   is_verified_visit: boolean;
   created_at: Date;
   updated_at: Date;
+  /** created_at with full microsecond precision, for pagination cursors. */
+  cursor_t: string;
   author_id: string;
   author_display_name: string | null;
   author_avatar_url: string | null;
@@ -43,6 +45,7 @@ export interface ReviewRow {
 export const REVIEW_SELECT = `
   rv.id, rv.restaurant_id, rv.rating, rv.body, rv.visited_on, rv.is_verified_visit,
   rv.created_at, rv.updated_at,
+  to_char(rv.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_t,
   p.id as author_id, p.display_name as author_display_name,
   p.avatar_url as author_avatar_url, p.review_count as author_review_count`;
 

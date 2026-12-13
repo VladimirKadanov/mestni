@@ -30,6 +30,21 @@ describe('profile', () => {
     expect(rows[0].trust_weight).toBe(1);
   });
 
+  it('accepts only https avatar URLs', async () => {
+    const token = await signIn(ctx, 'avatar@example.com');
+    for (const avatarUrl of ['javascript:alert(1)', 'file:///etc/passwd', 'http://example.com/a.png']) {
+      const res = await ctx.app.inject({ method: 'PATCH', url: '/v1/me', headers: bearer(token), payload: { avatarUrl } });
+      expectContract(res, 'PATCH', '/v1/me', 400);
+    }
+    const ok = await ctx.app.inject({
+      method: 'PATCH',
+      url: '/v1/me',
+      headers: bearer(token),
+      payload: { avatarUrl: 'https://example.com/a.png' },
+    });
+    expectContract(ok, 'PATCH', '/v1/me', 200);
+  });
+
   it('requires sign-in', async () => {
     expectContract(await ctx.app.inject({ method: 'GET', url: '/v1/me' }), 'GET', '/v1/me', 401);
   });
@@ -56,5 +71,7 @@ describe('profile', () => {
       [venueId],
     );
     expect(left.rows[0]).toEqual({ p: 0, r: 0 });
+    const codes = await ctx.db.query(`select count(*)::int as n from auth_email_codes where email = 'gone@example.com'`);
+    expect(codes.rows[0].n).toBe(0);
   });
 });

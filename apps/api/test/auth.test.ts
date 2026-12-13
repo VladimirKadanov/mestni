@@ -67,6 +67,40 @@ describe('email-code sign-in', () => {
     expect((await verify('guess@example.com', real)).json().error.code).toBe('invalid_code');
   });
 
+  it('compares at most 5 guesses even when they arrive in parallel', async () => {
+    await start('race@example.com');
+    const real = ctx.sentCodes.get('race@example.com')!;
+    const wrong = real === '000000' ? '111111' : '000000';
+    const results = await Promise.all(Array.from({ length: 40 }, () => verify('race@example.com', wrong)));
+    const codes = results.map((r) => r.json().error.code);
+    expect(codes).toContain('code_attempts_exceeded');
+    expect(codes.every((c) => c === 'invalid_code' || c === 'code_attempts_exceeded')).toBe(true);
+    const { rows } = await ctx.db.query(
+      `select attempts, consumed_at from auth_email_codes where email = 'race@example.com'`,
+    );
+    // Exactly 5 guesses were claimed and compared; the other 35 never reached the hash.
+    expect(rows[0].attempts).toBe(5);
+    expect(rows[0].consumed_at).not.toBeNull();
+    expect((await verify('race@example.com', real)).statusCode).toBe(400);
+  });
+
+  it('caps guesses per email across codes', async () => {
+    const email = 'budget@example.com';
+    for (let round = 0; round < 3; round++) {
+      await ctx.db.query(`update auth_email_codes set created_at = created_at - interval '2 minutes' where email = $1`, [
+        email,
+      ]);
+      await start(email);
+      for (let i = 0; i < 5; i++) await verify(email, '999999' === ctx.sentCodes.get(email) ? '888888' : '999999');
+    }
+    await ctx.db.query(`update auth_email_codes set created_at = created_at - interval '2 minutes' where email = $1`, [
+      email,
+    ]);
+    await start(email);
+    const res = await verify(email, ctx.sentCodes.get(email)!);
+    expectContract(res, 'POST', '/v1/auth/email/verify', 429);
+  });
+
   it('rejects expired codes', async () => {
     await start('late@example.com');
     await ctx.db.query(`update auth_email_codes set expires_at = now() - interval '1 second' where email = 'late@example.com'`);

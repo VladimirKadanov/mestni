@@ -163,7 +163,9 @@ paths:
                 avatarUrl:
                   type: [string, 'null']
                   format: uri
+                  pattern: '^https://'
                   maxLength: 2048
+                  description: Must be an https URL.
                 locale: { $ref: '#/components/schemas/Locale' }
       responses:
         '200':

@@ -12,6 +12,7 @@ export const CODE_TTL_SEC = 10 * 60;
 export const RESEND_AFTER_SEC = 60;
 const MAX_CODES_PER_HOUR = 5;
 const MAX_ATTEMPTS = 5;
+const MAX_ATTEMPTS_PER_HOUR = 15;
 
 const email = z
   .email()
@@ -80,23 +81,44 @@ export function authRoutes(app: FastifyInstance, deps: { db: Db; cfg: Config; ma
       if (testCode !== undefined) {
         if (!safeEqual(testCode, body.code)) throw invalid();
       } else {
-        const { rows } = await db.query<{ id: number; code_hash: string; attempts: number }>(
-          `select id, code_hash, attempts from auth_email_codes
-            where email = $1 and consumed_at is null and expires_at > now()
-            order by created_at desc limit 1`,
+        // Budget across all of this email's codes, so new codes don't reset it.
+        const budget = await db.query<{ used: number }>(
+          `select coalesce(sum(attempts), 0)::int as used from auth_email_codes
+            where email = $1 and created_at > now() - interval '1 hour'`,
           [body.email],
         );
+        if (budget.rows[0]!.used >= MAX_ATTEMPTS_PER_HOUR) {
+          throw new ApiError(429, 'rate_limited', 'Too many attempts; try again later');
+        }
+        // Claim the attempt before comparing, in one statement. Parallel
+        // requests serialise on the row lock and the `attempts < max` check is
+        // re-evaluated for each, so at most MAX_ATTEMPTS guesses are ever compared.
+        const { rows } = await db.query<{ id: number; code_hash: string; attempts: number }>(
+          `update auth_email_codes set attempts = attempts + 1
+            where id = (select id from auth_email_codes
+                         where email = $1 and consumed_at is null and expires_at > now()
+                         order by created_at desc limit 1)
+              and consumed_at is null and attempts < $2
+            returning id, code_hash, attempts`,
+          [body.email, MAX_ATTEMPTS],
+        );
         const row = rows[0];
-        if (!row) throw invalid();
-        if (!safeEqual(row.code_hash, hashSignInCode(cfg.AUTH_CODE_SECRET, body.email, body.code))) {
-          const attempts = row.attempts + 1;
-          await db.query(
-            `update auth_email_codes
-                set attempts = $2::smallint, consumed_at = case when $2::int >= $3::int then now() else null end
-              where id = $1`,
-            [row.id, attempts, MAX_ATTEMPTS],
+        if (!row) {
+          const burned = await db.query(
+            `select 1 from auth_email_codes
+              where email = $1 and consumed_at is null and expires_at > now() and attempts >= $2`,
+            [body.email, MAX_ATTEMPTS],
           );
-          if (attempts >= MAX_ATTEMPTS) {
+          if (burned.rowCount) {
+            throw new ApiError(400, 'code_attempts_exceeded', 'Too many wrong attempts; request a new code');
+          }
+          throw invalid();
+        }
+        if (!safeEqual(row.code_hash, hashSignInCode(cfg.AUTH_CODE_SECRET, body.email, body.code))) {
+          if (row.attempts >= MAX_ATTEMPTS) {
+            await db.query(`update auth_email_codes set consumed_at = now() where id = $1 and consumed_at is null`, [
+              row.id,
+            ]);
             throw new ApiError(400, 'code_attempts_exceeded', 'Too many wrong attempts; request a new code');
           }
           throw invalid();
@@ -142,4 +164,10 @@ export function authRoutes(app: FastifyInstance, deps: { db: Db; cfg: Config; ma
     await db.query(`delete from sessions where id = $1`, [auth.sessionId]);
     return reply.code(204).send();
   });
+}
+
+/** Deletes sign-in codes older than a day (they hold IP addresses) and expired sessions. */
+export async function pruneAuthData(db: Db): Promise<void> {
+  await db.query(`delete from auth_email_codes where created_at < now() - interval '1 day'`);
+  await db.query(`delete from sessions where expires_at < now()`);
 }

@@ -97,6 +97,34 @@ describe('reviews', () => {
   });
 });
 
+describe('paging when reviews share a timestamp', () => {
+  it('returns every review exactly once', async () => {
+    const venue = await insertVenue(ctx.db, { name: 'Same instant' });
+    // One transaction, so all rows get the same now() down to the microsecond.
+    await ctx.db.query(
+      `insert into profiles (email, display_name) select 'same' || g || '@example.com', 'S' || g from generate_series(1, 7) g`,
+    );
+    await ctx.db.query(
+      `insert into reviews (restaurant_id, profile_id, rating, visited_on)
+       select $1, id, 4, '2026-12-01' from profiles where email like 'same%'`,
+      [venue],
+    );
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const res: Awaited<ReturnType<typeof ctx.app.inject>> = await ctx.app.inject({
+        method: 'GET',
+        url: `/v1/venues/${venue}/reviews?limit=2${cursor ? `&cursor=${cursor}` : ''}`,
+      });
+      expectContract(res, 'GET', '/v1/venues/{venueId}/reviews', 200);
+      seen.push(...res.json().items.map((r: { id: string }) => r.id));
+      cursor = res.json().nextCursor;
+    } while (cursor);
+    expect(seen).toHaveLength(7);
+    expect(new Set(seen).size).toBe(7);
+  });
+});
+
 describe('weighted score', () => {
   it('is the plain average when all weights are 1', async () => {
     // Alice 5, Bob 2

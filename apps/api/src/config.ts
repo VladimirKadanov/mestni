@@ -46,6 +46,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (cfg.EMAIL_TRANSPORT === 'smtp' && !cfg.SMTP_URL) {
     throw new Error('Invalid configuration: SMTP_URL is required when EMAIL_TRANSPORT=smtp');
   }
+  if (cfg.NODE_ENV === 'production' && cfg.EMAIL_TRANSPORT === 'console') {
+    // Would send no email and write every sign-in code to the logs.
+    throw new Error('Invalid configuration: EMAIL_TRANSPORT=console is not allowed in production; use smtp');
+  }
   const testAccounts = new Map<string, string>();
   for (const pair of cfg.AUTH_TEST_ACCOUNTS.split(',').map((s) => s.trim()).filter(Boolean)) {
     const idx = pair.lastIndexOf(':');

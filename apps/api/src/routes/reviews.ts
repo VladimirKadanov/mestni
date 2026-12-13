@@ -15,7 +15,7 @@ export const isTimeCursor = (v: unknown): v is { t: string; id: string } =>
   typeof v === 'object' &&
   v !== null &&
   typeof (v as { t: unknown }).t === 'string' &&
-  !Number.isNaN(Date.parse((v as { t: string }).t)) &&
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test((v as { t: string }).t) &&
   typeof (v as { id: unknown }).id === 'string' &&
   z.uuid().safeParse((v as { id: string }).id).success;
 
@@ -83,7 +83,7 @@ export function reviewRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const last = page.at(-1);
     return {
       items: page.map(serializeReview),
-      nextCursor: rows.length > q.limit && last ? encodeCursor({ t: last.created_at.toISOString(), id: last.id }) : null,
+      nextCursor: rows.length > q.limit && last ? encodeCursor({ t: last.cursor_t, id: last.id }) : null,
     };
   });
 

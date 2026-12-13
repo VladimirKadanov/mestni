@@ -671,7 +671,10 @@ export interface operations {
             content: {
                 "application/json": {
                     displayName?: string;
-                    /** Format: uri */
+                    /**
+                     * Format: uri
+                     * @description Must be an https URL.
+                     */
                     avatarUrl?: string | null;
                     locale?: components["schemas"]["Locale"];
                 };
