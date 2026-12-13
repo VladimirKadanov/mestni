@@ -84,7 +84,9 @@ Venues are matched by OSM id, so re-running is safe:
   venue (`osm_sync = false`), in which case only `osm_last_seen_at` moves.
 - Venues no longer in OSM become `status = 'closed'` with
   `closed_by_import = true`. If they reappear they come back to `active`,
-  unless a person rejected them. A venue a person closed stays closed. If the snapshot has under 80% of the venues
+  unless a person rejected them. A venue a person closed stays closed.
+  To close one by hand (OSM often lags months behind a closure):
+  `update restaurants set status = 'closed', closed_by_import = false where id = '<uuid>';` If the snapshot has under 80% of the venues
   already active, nothing is closed, in case the download was cut short.
 - Reviews, photos and lists are never touched.
 - Each run is logged in `osm_import_runs` with its stats.
