@@ -52,7 +52,7 @@ export function venueRoutes(app: FastifyInstance, { db }: { db: Db }) {
       params.push(v);
       return `$${params.length}`;
     };
-    const where = [`r.status = 'active'`];
+    const where = [`r.status = 'active'`, `venue_is_listed(r.verification_status)`];
     const extraSelect: string[] = [];
 
     if (q.city) where.push(`c.slug = ${p(q.city)}`);
@@ -106,7 +106,7 @@ export function venueRoutes(app: FastifyInstance, { db }: { db: Db }) {
       `select ${VENUE_SELECT}, r.phone, r.website, r.opening_hours, r.is_claimed, r.status
          from restaurants_with_scores r
          join cities c on c.id = r.city_id
-        where r.id = $1 and r.status <> 'hidden'`,
+        where r.id = $1 and r.status <> 'hidden' and venue_is_listed(r.verification_status)`,
       [venueId],
     );
     const v = rows[0];

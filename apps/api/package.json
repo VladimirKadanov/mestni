@@ -10,7 +10,9 @@
     "migrate": "tsx --env-file-if-exists=../../.env src/migrate.ts",
     "seed:dev": "tsx --env-file-if-exists=../../.env src/seed-dev.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "osm:fetch": "tsx src/osm/cli.ts fetch",
+    "osm:import": "tsx --env-file-if-exists=../../.env src/osm/cli.ts import"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",

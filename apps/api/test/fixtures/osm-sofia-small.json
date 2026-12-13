@@ -1,0 +1,14 @@
+{"osm3s":{"timestamp_osm_base":"2026-12-10T12:00:00Z"},"elements":[
+{"type":"node","id":101,"lat":42.6935,"lon":23.3245,"version":5,"timestamp":"2025-06-01T10:00:00Z","tags":{"amenity":"restaurant","name":"Механа Чучура","name:en":"Mehana Chuchura","cuisine":"regional;grill","addr:street":"улица Шишман","addr:housenumber":"12","website":"chuchura.bg","phone":"+359 2 123 4567;+359 888 000 000","opening_hours":"Mo-Su 11:00-23:00","wikidata":"Q1","outdoor_seating":"yes","check_date":"2026-05-01"}},
+{"type":"way","id":202,"lat":42.69355,"lon":23.32455,"version":2,"timestamp":"2019-01-01T10:00:00Z","tags":{"amenity":"restaurant","name":"Mehana Chuchura","building":"yes","cuisine":"bulgarian;balkan"}},
+{"type":"node","id":103,"lat":42.6969,"lon":23.3302,"version":1,"timestamp":"2026-01-01T10:00:00Z","tags":{"amenity":"restaurant","name":"Sushi Zen","cuisine":"sushi;ramen;klingon"}},
+{"type":"node","id":104,"lat":42.6987,"lon":23.3149,"timestamp":"2026-01-01T10:00:00Z","tags":{"amenity":"cafe","name":"Кафе Щастие"}},
+{"type":"node","id":105,"lat":42.70,"lon":23.31,"tags":{"amenity":"restaurant"}},
+{"type":"node","id":106,"lat":42.70,"lon":23.31,"tags":{"amenity":"restaurant","name":"Затворено","opening_hours":"closed"}},
+{"type":"node","id":107,"lat":42.50,"lon":23.31,"tags":{"amenity":"restaurant","name":"Далеч"}},
+{"type":"node","id":108,"lat":42.68,"lon":23.33,"tags":{"amenity":"fast_food","name":"McDonald's","brand":"McDonald's","brand:wikidata":"Q38076","cuisine":"burger"}},
+{"type":"node","id":109,"lat":42.684,"lon":23.321,"timestamp":"2026-02-01T10:00:00Z","tags":{"shop":"bakery","name":"Пекарна Добруджа","cuisine":"banitsa"}},
+{"type":"node","id":110,"lat":42.69,"lon":23.35,"tags":{"amenity":"restaurant","name":"Веган Бистро","diet:vegan":"only"}},
+{"type":"node","id":111,"lat":42.70,"lon":23.30,"tags":{"amenity":"nightclub","name":"Клуб"}},
+{"type":"node","id":112,"lat":42.6969,"lon":23.4302,"tags":{"amenity":"restaurant","name":"Sushi Zen","cuisine":"sushi"}}
+]}
