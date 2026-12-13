@@ -28,8 +28,12 @@ describe('ApiError', () => {
 
 describe('resolveApiUrl', () => {
   it('prefers the env variable, then the Metro host, then localhost', () => {
-    expect(resolveApiUrl('https://api.mestni.bg/', '192.168.1.5:8081')).toBe('https://api.mestni.bg');
-    expect(resolveApiUrl(undefined, '192.168.1.5:8081')).toBe('http://192.168.1.5:3000');
-    expect(resolveApiUrl('', null)).toBe('http://localhost:3000');
+    expect(resolveApiUrl('https://api.mestni.bg/', '192.168.1.5:8081', false)).toBe('https://api.mestni.bg');
+    expect(resolveApiUrl(undefined, '192.168.1.5:8081', true)).toBe('http://192.168.1.5:3000');
+    expect(resolveApiUrl('', null, true)).toBe('http://localhost:3000');
+  });
+
+  it('refuses to guess in a release build', () => {
+    expect(() => resolveApiUrl(undefined, null, false)).toThrow(/EXPO_PUBLIC_API_URL/);
   });
 });

@@ -4,7 +4,7 @@ import type { paths } from '@mestni/api-contract';
 import { resolveApiUrl } from './apiUrl';
 import { ApiError } from './errors';
 
-export const API_URL = resolveApiUrl(process.env.EXPO_PUBLIC_API_URL, Constants.expoConfig?.hostUri);
+export const API_URL = resolveApiUrl(process.env.EXPO_PUBLIC_API_URL, Constants.expoConfig?.hostUri, __DEV__);
 
 /** The typed client. Use it through `call()` so failures become ApiError. */
 export const api = createClient<paths>({ baseUrl: API_URL });

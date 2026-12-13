@@ -14,6 +14,8 @@ interface Auth {
   signIn: (session: Session) => Promise<void>;
   /** End the session on the server (best effort) and forget it here. */
   signOut: () => Promise<void>;
+  /** Forget the session here only, e.g. after the account was deleted. */
+  forgetSession: () => void;
 }
 
 const AuthContext = createContext<Auth | null>(null);
@@ -85,8 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [forget]);
 
   const value = useMemo<Auth>(
-    () => ({ token, isSignedIn: token != null, me, signIn, signOut }),
-    [token, me, signIn, signOut],
+    () => ({ token, isSignedIn: token != null, me, signIn, signOut, forgetSession: forget }),
+    [token, me, signIn, signOut, forget],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

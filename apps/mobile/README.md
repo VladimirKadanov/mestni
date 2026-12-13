@@ -16,7 +16,8 @@ pnpm --filter @mestni/mobile start
 Scan the QR code with a development build, or press `i` / `a` for a
 simulator. In development the app calls port 3000 on the computer running
 `expo start`, so a phone on the same Wi-Fi reaches the local API. Set
-`EXPO_PUBLIC_API_URL` to point it elsewhere (see `.env.example`).
+`EXPO_PUBLIC_API_URL` to point it elsewhere (see `.env.example`); release
+builds must set it, or the app stops at start-up rather than call localhost.
 
 `pnpm --filter @mestni/mobile web` opens a browser preview, handy for
 reviewing screens. It needs the API to allow the preview's origin
