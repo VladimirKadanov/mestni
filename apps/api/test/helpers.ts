@@ -29,6 +29,7 @@ export async function setup(): Promise<TestContext> {
     AUTH_CODE_SECRET: 'test-secret-test-secret',
     AUTH_TEST_ACCOUNTS: 'review@mestni.test:123456',
     RATE_LIMIT_ENABLED: 'false',
+    CORS_ORIGINS: 'http://localhost:8081',
   });
   const sentCodes = new Map<string, string>();
   const app = await buildApp({

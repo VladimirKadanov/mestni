@@ -37,6 +37,9 @@ export async function buildApp({ cfg, db, mailer, logger }: AppDeps) {
 
   await app.register(cors, {
     origin: cfg.CORS_ORIGINS ? cfg.CORS_ORIGINS.split(',').map((s) => s.trim()) : false,
+    // The default is GET, HEAD, POST only; PATCH /v1/me, PATCH and DELETE on
+    // reviews and DELETE /v1/me need preflight approval in browsers (Expo web).
+    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE'],
   });
   await app.register(rateLimit, {
     global: true,
