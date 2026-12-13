@@ -1,4 +1,4 @@
-{"osm3s":{"timestamp_osm_base":"2026-12-13T21:38:23Z","copyright":"The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."},"elements":[
+{"osm3s":{"timestamp_osm_base":"2026-12-13T21:42:36Z","copyright":"The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."},"elements":[
 {"type":"node","id":166591242,"lat":42.667372,"lon":23.3928021,"version":4,"timestamp":"2011-06-02T10:51:24Z","tags":{"amenity":"restaurant","name":"Еделвайс"}},
 {"type":"node","id":166591355,"lat":42.6687226,"lon":23.3940037,"version":3,"timestamp":"2011-06-02T10:52:02Z","tags":{"amenity":"restaurant","name":"Милениум"}},
 {"type":"node","id":168015445,"lat":42.6670426,"lon":23.3902411,"version":4,"timestamp":"2025-08-18T07:50:30Z","tags":{"amenity":"restaurant","name":"Приз","name:en":"Priz"}},
