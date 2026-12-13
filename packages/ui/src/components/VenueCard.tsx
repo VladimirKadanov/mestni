@@ -1,0 +1,62 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+import { colors, radius, shadow, space } from '../theme/tokens';
+import { ScoreTile } from './ScoreTile';
+import { Text } from './Text';
+
+export interface VenueCardProps {
+  name: string;
+  /** Already-localized line, e.g. "Българска · Оборище · €€". */
+  meta: string;
+  /** Already-localized, e.g. "128 ревюта". */
+  reviewCountLabel: string;
+  score: number | null;
+  /**
+   * Already-localized spoken score, e.g. "Оценка 4,31 от 5" or
+   * "Все още няма достатъчно ревюта". The row's accessibilityLabel replaces
+   * what screen readers read from the children, so the score must be in it.
+   */
+  scoreLabel: string;
+  locale?: string;
+  onPress?: () => void;
+}
+
+/** One row in discovery and search results. */
+export function VenueCard({ name, meta, reviewCountLabel, score, scoreLabel, locale = 'bg', onPress }: VenueCardProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${name}, ${scoreLabel}, ${meta}, ${reviewCountLabel}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+    >
+      <View style={styles.text}>
+        <Text variant="bodyStrong" style={styles.name} numberOfLines={2}>
+          {name}
+        </Text>
+        <Text variant="caption" tone="secondary" numberOfLines={1}>
+          {meta}
+        </Text>
+        <Text variant="caption" tone="secondary">
+          {reviewCountLabel}
+        </Text>
+      </View>
+      <ScoreTile score={score} locale={locale} accessibilityLabel={scoreLabel} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm + 2,
+    paddingVertical: space.sm + 2,
+    paddingHorizontal: space.md,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+    ...shadow.card,
+  },
+  pressed: { backgroundColor: colors.field },
+  text: { flex: 1, gap: 3, minWidth: 0 },
+  name: { fontSize: 18 },
+});
