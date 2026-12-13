@@ -7,7 +7,7 @@ import { Screen } from '@/components/Screen';
 import { ErrorState, Loading } from '@/components/StateView';
 import { useI18n } from '@/i18n/I18nProvider';
 import { errorCode, errorMessage } from '@/lib/errors';
-import { daysBetween, localISODate, longDate, shiftISODate, venueName } from '@/lib/format';
+import { daysBetween, longDate, shiftISODate, sofiaISODate, venueName } from '@/lib/format';
 import { useDeleteReview, useSaveReview, useVenue } from '@/lib/queries';
 import type { VenueDetail } from '@/lib/types';
 
@@ -26,7 +26,8 @@ function ReviewForm({ venue }: { venue: VenueDetail }) {
   const { t, locale } = useI18n();
   const router = useRouter();
   const existing = venue.myReview;
-  const today = localISODate();
+  // The server's "not in the future" check uses the date in Sofia.
+  const today = sofiaISODate();
 
   const [rating, setRating] = useState<number | null>(existing?.rating ?? null);
   const [body, setBody] = useState(existing?.body ?? '');

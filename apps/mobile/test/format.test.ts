@@ -4,6 +4,7 @@ import {
   daysBetween,
   distanceLabel,
   localISODate,
+  sofiaISODate,
   longDate,
   looksLikeEmail,
   phoneHref,
@@ -109,6 +110,21 @@ describe('dates', () => {
     expect(shiftISODate('2026-10-25', 1)).toBe('2026-10-26');
     expect(daysBetween('2026-12-10', '2026-12-13')).toBe(3);
     expect(localISODate(new Date(2026, 0, 5, 0, 30))).toBe('2026-01-05');
+  });
+
+  it('gives the calendar date in Sofia, with summer time', () => {
+    // Winter, UTC+2: 22:30 UTC is already the next day in Sofia.
+    expect(sofiaISODate(new Date(Date.UTC(2026, 11, 13, 22, 30)))).toBe('2026-12-14');
+    expect(sofiaISODate(new Date(Date.UTC(2026, 11, 13, 21, 59)))).toBe('2026-12-13');
+    // Summer, UTC+3: 21:30 UTC is the next day.
+    expect(sofiaISODate(new Date(Date.UTC(2026, 6, 1, 21, 30)))).toBe('2026-07-02');
+    // A phone in Tokyo after its midnight (15:30 UTC) is still on the 13th in Sofia.
+    expect(sofiaISODate(new Date(Date.UTC(2026, 11, 13, 15, 30)))).toBe('2026-12-13');
+    // Switch days: 2026-03-29 and 2026-10-25 at 01:00 UTC.
+    expect(sofiaISODate(new Date(Date.UTC(2026, 2, 29, 21, 30)))).toBe('2026-03-30');
+    expect(sofiaISODate(new Date(Date.UTC(2026, 2, 28, 21, 30)))).toBe('2026-03-28');
+    expect(sofiaISODate(new Date(Date.UTC(2026, 9, 24, 21, 30)))).toBe('2026-10-25');
+    expect(sofiaISODate(new Date(Date.UTC(2026, 9, 25, 21, 30)))).toBe('2026-10-25');
   });
 
   it('writes long dates with month names', () => {

@@ -78,6 +78,27 @@ export function localISODate(d: Date = new Date()): string {
   return `${y}-${m}-${day}`;
 }
 
+/**
+ * Today's date in Sofia as YYYY-MM-DD. The server checks that `visitedOn` is
+ * not in the future by the Bulgarian calendar, so the review form uses this
+ * (a phone in Tokyo just after midnight is still "yesterday" in Sofia).
+ *
+ * Bulgaria is UTC+2, and UTC+3 under EU summer time: from 01:00 UTC on the
+ * last Sunday of March to 01:00 UTC on the last Sunday of October. Computed
+ * by hand so it doesn't depend on the time-zone data a JS engine ships.
+ */
+export function sofiaISODate(now: Date = new Date()): string {
+  const y = now.getUTCFullYear();
+  const lastSunday = (month: number) => {
+    const d = new Date(Date.UTC(y, month + 1, 0)); // last day of the month
+    return Date.UTC(y, month, d.getUTCDate() - d.getUTCDay(), 1);
+  };
+  const t = now.getTime();
+  const summer = t >= lastSunday(2) && t < lastSunday(9);
+  const sofia = new Date(t + (summer ? 3 : 2) * 3_600_000);
+  return sofia.toISOString().slice(0, 10);
+}
+
 /** Parse YYYY-MM-DD as a local calendar date (midday, so DST never shifts the day). */
 export function parseISODate(iso: string): Date {
   const [y, m, d] = iso.split('-').map(Number);

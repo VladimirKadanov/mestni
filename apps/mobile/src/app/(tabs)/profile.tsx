@@ -15,7 +15,7 @@ import { useMyReviews } from '@/lib/queries';
 export default function ProfileScreen() {
   const { t, locale, setLocale, plural, fill } = useI18n();
   const router = useRouter();
-  const { isSignedIn, me, signOut } = useAuth();
+  const { isSignedIn, me, signOut, forgetSession } = useAuth();
   const myReviews = useMyReviews(isSignedIn);
   const reviews = myReviews.data?.pages.flatMap((p) => p.items) ?? [];
 
@@ -26,8 +26,9 @@ export default function ProfileScreen() {
         text: t.common.delete,
         style: 'destructive',
         onPress: () => {
+          // The server ends every session with the account; just forget ours.
           call(api.DELETE('/v1/me'))
-            .then(() => signOut())
+            .then(() => forgetSession())
             .catch((err: unknown) => Alert.alert(errorMessage(err, t)));
         },
       },
