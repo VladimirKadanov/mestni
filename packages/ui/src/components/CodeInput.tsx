@@ -55,9 +55,9 @@ export function CodeInput({ value, onChange, onComplete, length = 6, accessibili
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         keyboardType="number-pad"
+        // No maxLength: it would cut a pasted "123 456" before the handler strips the space.
         textContentType="oneTimeCode"
         autoComplete="one-time-code"
-        maxLength={length}
         accessibilityLabel={accessibilityLabel}
         caretHidden
         style={styles.hidden}

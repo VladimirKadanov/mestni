@@ -23,7 +23,7 @@ export default function Root() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Text variant="display">Къде да хапнем днес?</Text>
-      <VenueCard name="Бистро Чушка" meta="Българска · Оборище · €€" reviewCountLabel="128 ревюта" score={4.31} />
+      <VenueCard name="Бистро Чушка" meta="Българска · Оборище · €€" reviewCountLabel="128 ревюта" score={4.31} scoreLabel="Оценка 4,31 от 5" />
       <Button label="Напиши ревю" onPress={...} />
     </View>
   );

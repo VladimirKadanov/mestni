@@ -10,16 +10,22 @@ export interface VenueCardProps {
   /** Already-localized, e.g. "128 ревюта". */
   reviewCountLabel: string;
   score: number | null;
+  /**
+   * Already-localized spoken score, e.g. "Оценка 4,31 от 5" or
+   * "Все още няма достатъчно ревюта". The row's accessibilityLabel replaces
+   * what screen readers read from the children, so the score must be in it.
+   */
+  scoreLabel: string;
   locale?: string;
   onPress?: () => void;
 }
 
 /** One row in discovery and search results. */
-export function VenueCard({ name, meta, reviewCountLabel, score, locale = 'bg', onPress }: VenueCardProps) {
+export function VenueCard({ name, meta, reviewCountLabel, score, scoreLabel, locale = 'bg', onPress }: VenueCardProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${meta}, ${reviewCountLabel}`}
+      accessibilityLabel={`${name}, ${scoreLabel}, ${meta}, ${reviewCountLabel}`}
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
@@ -34,7 +40,7 @@ export function VenueCard({ name, meta, reviewCountLabel, score, locale = 'bg', 
           {reviewCountLabel}
         </Text>
       </View>
-      <ScoreTile score={score} locale={locale} />
+      <ScoreTile score={score} locale={locale} accessibilityLabel={scoreLabel} />
     </Pressable>
   );
 }
