@@ -23,8 +23,9 @@ close venues that disappeared from OSM).
 
 The **OSM snapshot** workflow (`.github/workflows/osm-snapshot.yml`) does steps
 1 and 2 (`--dry-run`) on GitHub's runners, uploads `data/osm/` as an artifact
-and commits it back to the feature branch it ran on. Start it by hand from the
-Actions tab on a branch, or it runs by itself when the query files change.
+and commits it back to the feature branch it ran on. It only runs when started
+by hand from the Actions tab (pick a feature branch, not main). GitHub does not
+run CI on the bot's commit, so push again afterwards to get checks.
 
 ## What is imported
 
