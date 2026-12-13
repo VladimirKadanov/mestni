@@ -2,9 +2,11 @@ name: OSM snapshot
 
 # Downloads venues from OpenStreetMap (Overpass) and rebuilds the ranked
 # shortlist and report in data/osm/. The result is always uploaded as a
-# workflow artifact. Runs on feature branches only (never on main), when the
-# import's query changes or when started by hand; on a feature branch the
-# refreshed files are committed back to that same branch for review in its PR.
+# workflow artifact. Started by hand only (Actions tab > OSM snapshot > Run
+# workflow, pick a feature branch): it never runs on its own, so merging main
+# into a branch does not add bot commits to it. On a feature branch the
+# refreshed files are committed back to that branch for review in its PR;
+# CI does not run on that bot commit, so push again (or re-run CI) after it.
 
 on:
   workflow_dispatch:
@@ -12,13 +14,6 @@ on:
       city:
         description: City slug
         default: sofia
-  push:
-    branches-ignore: [main]
-    paths:
-      - apps/api/src/osm/cities.ts
-      - apps/api/src/osm/venue-types.ts
-      - apps/api/src/osm/overpass.ts
-      - .github/workflows/osm-snapshot.yml
 
 permissions:
   contents: write
