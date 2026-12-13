@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+backups/
+# Expo (apps/mobile, later)
+.expo/
+ios/
+android/
