@@ -1,0 +1,171 @@
+{
+  "attribution": "© OpenStreetMap contributors, ODbL 1.0 — https://www.openstreetmap.org/copyright",
+  "osmTimestamp": "2026-12-13T21:24:06Z",
+  "stats": {
+    "elements": 3315,
+    "skipped": {
+      "closed": 1
+    },
+    "duplicatesMerged": 20,
+    "venues": 3294,
+    "chains": 449,
+    "byType": {
+      "fast_food": 862,
+      "bakery": 243,
+      "pastry": 236,
+      "bar": 232,
+      "cafe": 495,
+      "restaurant": 1145,
+      "pub": 43,
+      "biergarten": 4,
+      "ice_cream": 34
+    },
+    "withCuisine": 1982,
+    "withLatinName": 336,
+    "unmappedCuisines": {
+      "sandwich": 50,
+      "juice": 9,
+      "soup": 8,
+      "bubble_tea": 6,
+      "bistro": 5,
+      "bavarian": 3,
+      "cafe": 3,
+      "bagel": 2,
+      "savory_pancakes": 2,
+      "traditional": 2,
+      "lunch": 2,
+      "fast_food": 2,
+      "salads": 2,
+      "deli": 2,
+      "fries": 2,
+      "mekitsa": 1,
+      "dumplings": 1,
+      "moroccan": 1,
+      "afghan": 1,
+      "mixed": 1,
+      "friture": 1,
+      "sausage": 1,
+      "beef_bowl": 1,
+      "nostalgic": 1,
+      "baklava": 1,
+      "buschenschank": 1,
+      "fried_food": 1,
+      "fresh_juice": 1,
+      "caribbean": 1,
+      "bar_and_grill": 1,
+      "western": 1,
+      "potato": 1,
+      "kebap": 1,
+      "hawaiian": 1,
+      "uzbek": 1,
+      "french_tacos": 1,
+      "onion_rings": 1,
+      "cheese": 1,
+      "sprat": 1,
+      "dutch": 1,
+      "diner": 1
+    }
+  },
+  "duplicatesMerged": [
+    {
+      "dropped": "way/278794101",
+      "keptAs": "node/454587178",
+      "name": "Ресторант \"Момина скала\""
+    },
+    {
+      "dropped": "node/13264875532",
+      "keptAs": "node/13264830972",
+      "name": "Eddy's"
+    },
+    {
+      "dropped": "node/11185670221",
+      "keptAs": "node/4133663689",
+      "name": "Фантазия"
+    },
+    {
+      "dropped": "node/14232235452",
+      "keptAs": "node/2558459879",
+      "name": "Don Vito"
+    },
+    {
+      "dropped": "node/13119072602",
+      "keptAs": "node/2692375469",
+      "name": "Александрия"
+    },
+    {
+      "dropped": "node/2918444635",
+      "keptAs": "node/6184748385",
+      "name": "Constantinoff"
+    },
+    {
+      "dropped": "node/12231473514",
+      "keptAs": "node/3019219513",
+      "name": "Лампата градина кристал"
+    },
+    {
+      "dropped": "node/7084134080",
+      "keptAs": "node/3027146720",
+      "name": "Бешамел"
+    },
+    {
+      "dropped": "node/4509356533",
+      "keptAs": "node/3522739677",
+      "name": "Щастливеца"
+    },
+    {
+      "dropped": "node/13577637792",
+      "keptAs": "node/13392946051",
+      "name": "Costa"
+    },
+    {
+      "dropped": "node/4152341693",
+      "keptAs": "node/11492789552",
+      "name": "Il Forno"
+    },
+    {
+      "dropped": "node/4514492469",
+      "keptAs": "node/12180400762",
+      "name": "Гара за гладни"
+    },
+    {
+      "dropped": "node/4588956590",
+      "keptAs": "node/6572579499",
+      "name": "Mojo"
+    },
+    {
+      "dropped": "node/4947500483",
+      "keptAs": "node/4947500437",
+      "name": "Сладкарница София"
+    },
+    {
+      "dropped": "node/11083010167",
+      "keptAs": "node/5039933778",
+      "name": "Brimeks"
+    },
+    {
+      "dropped": "node/5434218523",
+      "keptAs": "node/12153219610",
+      "name": "Sweet Grill & Bar"
+    },
+    {
+      "dropped": "node/13645639470",
+      "keptAs": "node/13645639468",
+      "name": "Скара"
+    },
+    {
+      "dropped": "node/11281831513",
+      "keptAs": "node/10249669799",
+      "name": "Saha"
+    },
+    {
+      "dropped": "node/11091091495",
+      "keptAs": "node/13026053391",
+      "name": "Нож и вилица"
+    },
+    {
+      "dropped": "node/13961888336",
+      "keptAs": "node/11014065115",
+      "name": "Smiles"
+    }
+  ]
+}
