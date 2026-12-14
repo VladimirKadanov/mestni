@@ -2,8 +2,9 @@ import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
 import { createPool } from './db.js';
 import { runMigrations } from './migrate.js';
+import { purgeOldClaimProofs } from './lib/claims.js';
 import { startJob } from './lib/jobs.js';
-import { ensureBucket } from './lib/storage.js';
+import { createStorage, ensureBucket } from './lib/storage.js';
 import { recalculateTrustWeights } from './lib/trust.js';
 import { pruneAuthData } from './routes/auth.js';
 
@@ -45,9 +46,26 @@ const stopTrustJob =
       })
     : () => {};
 
+// Retention of venue claim proofs (docs/operations.md): daily. Needs storage,
+// so the rows are never marked deleted while the files stay.
+const claimStorage = createStorage(cfg);
+const stopClaimPurgeJob = claimStorage
+  ? startJob({
+      name: 'claims-purge',
+      everyMs: 24 * 60 * 60 * 1000,
+      firstRunAfterMs: 5 * 60 * 1000,
+      log: app.log,
+      run: async () => {
+        const result = await purgeOldClaimProofs(db, claimStorage, app.log);
+        if (result.proofsDeleted || result.claimsDeleted) app.log.info(result, 'old venue claims purged');
+      },
+    })
+  : () => {};
+
 const shutdown = async (signal: string) => {
   app.log.info({ signal }, 'shutting down');
   stopTrustJob();
+  stopClaimPurgeJob();
   await app.close();
   await db.end();
   process.exit(0);

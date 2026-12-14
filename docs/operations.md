@@ -230,17 +230,18 @@ a claim or deleting the account deletes them at once.
 (`claim_proof_retention_days` in `app_settings`); claims that don't back a
 current ownership (rejected, withdrawn, or approved for an owner who was
 since removed) are deleted at the same time. The approved claim of a current
-owner is kept, without its images. Run the purge daily:
+owner is kept, without its images. The API runs this purge once a day (first
+run 5 minutes after start) when the `S3_*` settings are present. To run it by
+hand:
 
 ```sh
 pnpm --filter @mestni/api claims:purge                # from a checkout, with .env
 docker compose exec api node dist/claims-purge.js     # in the API container
 ```
 
-It needs the `S3_*` settings (it refuses to run without them, so rows are
-never marked deleted while the files stay). A failed file delete is logged
-like a photo delete; delete the key by hand. It is not scheduled
-automatically yet.
+Without the `S3_*` settings it does not run, so rows are never marked deleted
+while the files stay. A failed file delete is logged like a photo delete;
+delete the key by hand.
 
 ## Production checklist
 
