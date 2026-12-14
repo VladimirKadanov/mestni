@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { colors, radius, shadow, space } from '../theme/tokens';
 import { ScoreTile } from './ScoreTile';
@@ -18,10 +19,25 @@ export interface VenueCardProps {
   scoreLabel: string;
   locale?: string;
   onPress?: () => void;
+  /**
+   * Optional thing before the name, e.g. a rank number or a small photo.
+   * Most venues have neither: without it the row looks as before. Give it a
+   * fixed size so rows line up.
+   */
+  leading?: ReactNode;
 }
 
 /** One row in discovery and search results. */
-export function VenueCard({ name, meta, reviewCountLabel, score, scoreLabel, locale = 'bg', onPress }: VenueCardProps) {
+export function VenueCard({
+  name,
+  meta,
+  reviewCountLabel,
+  score,
+  scoreLabel,
+  locale = 'bg',
+  onPress,
+  leading,
+}: VenueCardProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -29,6 +45,7 @@ export function VenueCard({ name, meta, reviewCountLabel, score, scoreLabel, loc
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
+      {leading}
       <View style={styles.text}>
         <Text variant="bodyStrong" style={styles.name} numberOfLines={2}>
           {name}

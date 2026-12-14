@@ -58,6 +58,11 @@ function RootStack() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="venue/[id]/index" options={{ title: '' }} />
       <Stack.Screen name="venue/[id]/review" options={{ presentation: 'modal', title: t.review.titleNew }} />
+      <Stack.Screen name="venue/[id]/save" options={{ presentation: 'modal', title: t.lists.saveTitle }} />
+      <Stack.Screen name="venue/[id]/photos" options={{ title: t.photos.title }} />
+      <Stack.Screen name="lists/index" options={{ title: t.lists.title }} />
+      <Stack.Screen name="lists/[listId]" options={{ title: '' }} />
+      <Stack.Screen name="rankings" options={{ title: t.rankings.title }} />
       <Stack.Screen name="report/[reviewId]" options={{ presentation: 'modal', title: t.report.title }} />
       <Stack.Screen name="sign-in/index" options={{ presentation: 'modal', title: t.auth.title }} />
       <Stack.Screen name="sign-in/code" options={{ presentation: 'modal', title: t.auth.title }} />

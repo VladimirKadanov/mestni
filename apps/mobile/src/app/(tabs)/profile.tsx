@@ -1,7 +1,8 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import { Button, Card, Chip, RatingBars, ShevitsaMark, Text, space } from '@mestni/ui';
+import { Button, Card, Chip, RatingBars, ShevitsaMark, Text, colors, space } from '@mestni/ui';
 import { OsmAttribution } from '@/components/OsmAttribution';
 import { Screen } from '@/components/Screen';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -63,6 +64,23 @@ export default function ProfileScreen() {
             ) : null}
             <Button label={t.profile.editName} variant="secondary" onPress={() => router.push('/display-name')} />
           </Card>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${t.lists.title}: ${t.lists.profileEntry}`}
+            onPress={() => router.push('/lists')}
+          >
+            <Card style={styles.entry}>
+              <Ionicons name="bookmark-outline" size={24} color={colors.primary} />
+              <View style={styles.flex}>
+                <Text variant="bodyStrong">{t.lists.title}</Text>
+                <Text variant="caption" tone="secondary">
+                  {t.lists.profileEntry}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
+            </Card>
+          </Pressable>
 
           <Text variant="overline" tone="secondary">
             {t.profile.myReviews}
@@ -140,6 +158,7 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   card: { gap: space.sm },
+  entry: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   review: { gap: space.xs },
   reviewHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   flex: { flex: 1 },

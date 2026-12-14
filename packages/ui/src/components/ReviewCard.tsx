@@ -14,11 +14,23 @@ export interface ReviewCardProps {
   text: string;
   /** Shown under the text when set, e.g. a "Потвърдено посещение" Badge (stage 3). */
   badge?: React.ReactNode;
+  /** Shown under the text, e.g. the review's photos as thumbnails. */
+  media?: React.ReactNode;
   reportLabel?: string;
   onReport?: () => void;
 }
 
-export function ReviewCard({ author, dateLabel, rating, ratingLabel, text, badge, reportLabel, onReport }: ReviewCardProps) {
+export function ReviewCard({
+  author,
+  dateLabel,
+  rating,
+  ratingLabel,
+  text,
+  badge,
+  media,
+  reportLabel,
+  onReport,
+}: ReviewCardProps) {
   return (
     <Card style={styles.card}>
       <View style={styles.head}>
@@ -30,9 +42,12 @@ export function ReviewCard({ author, dateLabel, rating, ratingLabel, text, badge
         </Text>
       </View>
       <RatingBars value={rating} accessibilityLabel={ratingLabel} />
-      <Text variant="body" style={styles.body}>
-        {text}
-      </Text>
+      {text ? (
+        <Text variant="body" style={styles.body}>
+          {text}
+        </Text>
+      ) : null}
+      {media}
       {badge}
       {onReport && reportLabel ? (
         <Pressable accessibilityRole="button" onPress={onReport} hitSlop={8} style={styles.report}>
