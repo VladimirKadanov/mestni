@@ -20,3 +20,15 @@ export type UserList = S['List'];
 export type ListKind = S['ListKind'];
 export type Photo = S['Photo'];
 export type VenuePhoto = S['VenuePhoto'];
+
+// Venue owners and administration (stage 3)
+export type Claim = S['Claim'];
+export type ClaimStatus = S['ClaimStatus'];
+export type ClaimProof = S['ClaimProof'];
+export type OwnerReply = S['OwnerReply'];
+export type VenueRef = S['VenueRef'];
+export type HideReason = S['HideReason'];
+export type AdminReport = S['AdminReport'];
+export type AdminClaim = S['AdminClaim'];
+export type ClaimDecision = S['ClaimDecision'];
+export type ModerationAction = S['ModerationAction'];

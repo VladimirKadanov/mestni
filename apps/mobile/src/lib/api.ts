@@ -17,6 +17,14 @@ export function setApiToken(token: string | null): void {
   currentToken = token;
 }
 
+/**
+ * The session's Authorization header, for requests made outside the client,
+ * e.g. an image source that needs it (claim proofs, admins only).
+ */
+export function authHeaders(): Record<string, string> {
+  return currentToken ? { Authorization: `Bearer ${currentToken}` } : {};
+}
+
 /** Called when a signed-in request gets 401: the session is gone, sign out locally. */
 export function setUnauthorizedHandler(handler: (() => void) | null): void {
   onUnauthorized = handler;
