@@ -3,6 +3,7 @@ import { strings } from '@/i18n/strings';
 import {
   daysBetween,
   distanceLabel,
+  radiusLabel,
   localISODate,
   sofiaISODate,
   longDate,
@@ -89,6 +90,29 @@ describe('venue names and meta', () => {
     expect(distanceLabel(347, 'bg')).toBe('350 м');
     expect(distanceLabel(1250, 'bg')).toBe('1,3 км');
     expect(distanceLabel(15_400, 'en')).toBe('15 km');
+  });
+
+  it('uses metres under 1 km and km with one decimal above', () => {
+    expect(distanceLabel(350, 'en')).toBe('350 m');
+    expect(distanceLabel(0, 'bg')).toBe('10 м');
+    expect(distanceLabel(994, 'bg')).toBe('990 м');
+    // Rounds before choosing the unit: never "1000 м".
+    expect(distanceLabel(996, 'bg')).toBe('1,0 км');
+    expect(distanceLabel(1000, 'en')).toBe('1.0 km');
+    expect(distanceLabel(1234, 'bg')).toBe('1,2 км');
+    expect(distanceLabel(1234, 'en')).toBe('1.2 km');
+    expect(distanceLabel(9940, 'bg')).toBe('9,9 км');
+    // 9.96 km would be "10,0 км": switch to whole kilometres instead.
+    expect(distanceLabel(9960, 'bg')).toBe('10 км');
+    expect(distanceLabel(49_600, 'en')).toBe('50 km');
+  });
+
+  it('labels search radii in whole kilometres', () => {
+    expect(radiusLabel(1000, 'bg')).toBe('1 км');
+    expect(radiusLabel(3000, 'en')).toBe('3 km');
+    expect(radiusLabel(10_000, 'bg')).toBe('10 км');
+    expect(radiusLabel(1500, 'bg')).toBe('1,5 км');
+    expect(radiusLabel(500, 'en')).toBe('500 m');
   });
 });
 
