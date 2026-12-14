@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text, palette, space, touch } from '@mestni/ui';
@@ -11,6 +11,11 @@ import { photoSrc } from './PhotoThumb';
 export interface ViewerPhoto extends Photo {
   /** Shown under the photo, e.g. "от Мария". */
   caption?: string;
+  /**
+   * Request headers for the image, e.g. the session's Authorization for
+   * claim proofs (admins only). Such images are never cached.
+   */
+  headers?: Record<string, string>;
 }
 
 /**
@@ -69,6 +74,15 @@ function ViewerBody({
     [photos.length],
   );
 
+  // One object per photo: on the web an image with headers is fetched again whenever its source object changes.
+  const sources = useMemo(
+    () =>
+      new Map(
+        photos.map((p) => [p.id, p.headers ? { uri: photoSrc(p.urls.large), headers: p.headers } : photoSrc(p.urls.large)]),
+      ),
+    [photos],
+  );
+
   const photo = photos[current];
   return (
     <SafeAreaView style={styles.root}>
@@ -105,8 +119,9 @@ function ViewerBody({
         renderItem={({ item, index: i }) => (
           <View style={{ width, height }}>
             <Image
-              source={photoSrc(item.urls.large)}
-              placeholder={photoSrc(item.urls.thumb)}
+              source={sources.get(item.id)}
+              placeholder={item.headers ? undefined : photoSrc(item.urls.thumb)}
+              cachePolicy={item.headers ? 'none' : undefined}
               placeholderContentFit="contain"
               contentFit="contain"
               transition={150}
