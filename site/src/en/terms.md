@@ -11,7 +11,7 @@ By using the app you accept these terms. How we process your personal data is de
 ## 2. Your account
 
 - You can browse venues without an account. Reviews, photos, lists and reports need an account.
-- You sign in with your email and a 6-digit code. Keep access to your email safe; you are responsible for what happens under your account.
+- You sign in with your email and a 6-digit code, or with your Apple or Google account. Keep access to your email and those accounts safe; you are responsible for what happens under your account.
 - You must be at least 14 years old.
 - One person, one account. Do not pose as another person or as a venue.
 - Using Mestni is free.
