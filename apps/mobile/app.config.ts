@@ -17,6 +17,7 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  * and are drawn by scripts/brand-assets.mjs (see the README). To switch the
  * branding, change BRAND to another key; nothing else needs to change.
  */
+// Icon background per variant. Keep in sync with `bg` in scripts/brand-assets.mjs.
 const BRAND_COLORS = {
   paprika: '#B23A1E',
   linen: '#FAF5EE',

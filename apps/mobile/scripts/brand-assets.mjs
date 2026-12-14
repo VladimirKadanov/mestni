@@ -103,6 +103,7 @@ const svg = (body, bg) =>
  * The Android safe zone is a circle 61% of the canvas wide; the diamond's
  * corners touch a circle as wide as the diamond, so keep size ≤ 600 there.
  */
+// Each `bg` must match BRAND_COLORS in app.config.ts (adaptive icon and splash background).
 const VARIANTS = {
   /** Linen diamond on paprika, honey centre. Bold, warm, reads at 29 pt. */
   paprika: {
@@ -186,8 +187,7 @@ function previewHtml(names) {
     body{margin:0;padding:40px;background:${C.sand};font-family:-apple-system,Helvetica,Arial,sans-serif;color:${C.ink}}
     .wrap{display:inline-flex;gap:48px}.col{background:${C.linen};border-radius:24px;padding:28px}
     h2{margin:0 0 20px;font-size:26px}.row{display:flex;gap:18px;align-items:flex-end;padding:18px;border-radius:18px;background:linear-gradient(135deg,#7f9a8c,#c9b79a)}
-    figcaption{color:#fff!important}
-    figure{margin:0;text-align:center}figcaption{font-size:13px;color:#5E534B;margin-top:8px}
+    figure{margin:0;text-align:center}figcaption{font-size:13px;color:#fff;margin-top:8px}
     .ios{width:120px;height:120px;border-radius:27px;display:block}
     .adapt{width:120px;height:120px;border-radius:50%;overflow:hidden;position:relative}
     .adapt img{position:absolute;width:180px;height:180px;left:-30px;top:-30px}
@@ -201,7 +201,12 @@ function previewHtml(names) {
 }
 
 async function main() {
-  const { chromium } = require('playwright');
+  let chromium;
+  try {
+    ({ chromium } = require('playwright'));
+  } catch {
+    throw new Error('Playwright is not installed. Run `npm i -g playwright && npx playwright install chromium`, then try again.');
+  }
   const wanted = process.argv.slice(2);
   const names = wanted.length ? wanted : Object.keys(VARIANTS);
   for (const n of names) if (!VARIANTS[n]) throw new Error(`Unknown variant "${n}". Known: ${Object.keys(VARIANTS).join(', ')}`);
