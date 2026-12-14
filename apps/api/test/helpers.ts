@@ -17,6 +17,8 @@ export interface TestContext {
   app: FastifyInstance;
   db: Db;
   sentCodes: Map<string, string>;
+  /** Notices (moderation emails) in send order. */
+  sentNotices: { to: string; subject: string; text: string }[];
   /** In-memory photo storage (null when set up without storage). */
   storage: MemoryStorage | null;
 }
@@ -39,6 +41,7 @@ export async function setup(opts: { storage?: MemoryStorage | null; env?: Record
     ...opts.env,
   });
   const sentCodes = new Map<string, string>();
+  const sentNotices: TestContext['sentNotices'] = [];
   const storage = opts.storage === undefined ? new MemoryStorage() : opts.storage;
   const app = await buildApp({
     cfg,
@@ -49,10 +52,13 @@ export async function setup(opts: { storage?: MemoryStorage | null; env?: Record
       async sendSignInCode(to, code) {
         sentCodes.set(to, code);
       },
+      async sendNotice(to, notice) {
+        sentNotices.push({ to, ...notice });
+      },
     },
   });
   await app.ready();
-  return { app, db, sentCodes, storage };
+  return { app, db, sentCodes, sentNotices, storage };
 }
 
 export async function teardown(ctx: TestContext) {

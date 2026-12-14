@@ -146,6 +146,7 @@ const bg = {
     deleteConfirmTitle: 'Да изтрием ли ревюто?',
     deleteConfirmBody: 'Това не може да бъде отменено.',
     exists: 'Вече имаш ревю за това място. Можеш да го редактираш.',
+    hiddenByModeration: 'Предишното ти ревю за това място беше скрито при модерация, затова не можеш да напишеш ново.',
     verified: 'Потвърдено посещение',
     report: 'Сигнал',
     anonymous: 'Потребител',
@@ -308,6 +309,8 @@ const bg = {
     osm: '© сътрудници на OpenStreetMap',
     osmNote: 'Данните за местата идват от OpenStreetMap (лиценз ODbL).',
     version: 'Версия {version}',
+    privacy: 'Политика за поверителност',
+    terms: 'Условия за ползване',
   },
 
   dates: {
@@ -462,6 +465,7 @@ const en: Strings = {
     deleteConfirmTitle: 'Delete this review?',
     deleteConfirmBody: "This can't be undone.",
     exists: 'You already reviewed this place. You can edit your review.',
+    hiddenByModeration: "Your earlier review of this place was hidden by moderation, so you can't write a new one.",
     verified: 'Verified visit',
     report: 'Report',
     anonymous: 'Member',
@@ -624,6 +628,8 @@ const en: Strings = {
     osm: '© OpenStreetMap contributors',
     osmNote: 'Place data comes from OpenStreetMap (ODbL licence).',
     version: 'Version {version}',
+    privacy: 'Privacy policy',
+    terms: 'Terms of use',
   },
 
   dates: {

@@ -1,0 +1,86 @@
+# Mestni privacy policy
+
+Effective \[DATE\].
+
+## 1. Who we are
+
+The controller of your personal data is \[OPERATOR\], UIC \[UIC\], registered at \[ADDRESS\] ("Mestni", "we"). For any question about your personal data, write to \[EMAIL\].
+
+This policy explains how we process personal data when you use the Mestni mobile app for iOS and Android and its related services.
+
+## 2. What data we collect
+
+| Data | Source | Purpose |
+| --- | --- | --- |
+| Email address | You enter it to sign in | To send you a 6-digit sign-in code and identify your account |
+| Display name | You enter it | Shown next to your reviews |
+| Reviews: scores, text, visit date | You enter them | Published on the venue page and used for its overall score |
+| Review photos | You upload them | Published with the review. Before storing, we remove photo metadata (EXIF, including GPS location) |
+| Saved-place lists | You create them | Visible only to you |
+| Reports about reviews (reason and note) | You submit them | Moderation |
+| Moderation decisions (review hidden or restored, reason, explanation) | We create them | To email you about the decision and keep a record of it |
+| App language | You choose it | To show the app and emails in your language |
+| Location | Your device, only with your permission | To show venues "Near me". Coordinates are sent to our server only as part of the search request and are not stored with your account |
+| Technical data: IP address, device and app type (user agent), request times | Automatically | Security, abuse prevention, keeping you signed in |
+
+We do not use ads, advertising identifiers or analytics tools. We do not sell personal data.
+
+## 3. Legal bases
+
+- **Performance of a contract** (Art. 6(1)(b) GDPR): your account, sign-in, publishing reviews and photos, lists, language settings.
+- **Legitimate interests** (Art. 6(1)(f) GDPR): service security, preventing fraud and fake reviews, content moderation, technical logs.
+- **Consent** (Art. 6(1)(a) GDPR): access to your device's location and to its camera or photos. You can withdraw consent at any time in your phone's settings.
+- **Legal obligation** (Art. 6(1)(c) GDPR): when a law or a competent authority requires us to keep or disclose data.
+
+## 4. Public content and scores
+
+Your display name, reviews and photos are public to all app users. We never publish your email address.
+
+A venue's overall score is calculated from user reviews. To limit the effect of fake reviews, we may give reviews different weight based on trust signals, such as account history. This does not lead to decisions with legal or similarly significant effects on you.
+
+## 5. Who receives your data
+
+- **Hosting**: \[HOSTING\], where the database and photos are stored, in the European Union.
+- **Email delivery**: \[EMAIL PROVIDER\], for sign-in codes and moderation notices.
+- **Maps**: on iPhone the map is shown by Apple Maps, on Android by Google Maps. When you open the map, your device loads map tiles directly from Apple or Google, which receive your IP address and the area shown under their own privacy policies.
+- **App stores**: Apple App Store and Google Play process data when you download the app, under their own terms.
+- **Authorities**: when the law requires it.
+
+Our providers process data only on our instructions, under a contract that meets Art. 28 GDPR. We do not transfer data outside the European Economic Area, except where map providers and app stores do so under their own terms; they rely on the EU-US Data Privacy Framework or standard contractual clauses.
+
+Venue data (names, addresses, opening hours) comes from OpenStreetMap and is available under the ODbL licence. © OpenStreetMap contributors.
+
+## 6. How long we keep data
+
+| Data | Period |
+| --- | --- |
+| Sign-in codes (with IP address) | Deleted within 1 day of creation |
+| Sign-in sessions | Up to 180 days, or until you sign out |
+| Profile, reviews, photos, lists, reports | Until you delete your account |
+| Moderation decisions | Until you delete your account, even if you delete the review itself |
+| Server technical logs | \[N\] days |
+| Backups | Up to \[N\] days, after which deleted data is gone from them too |
+
+We may hide a review during moderation. A hidden review stays in your account until you delete it or your account.
+
+## 7. Deleting your account
+
+You can delete your account at any time from Profile → "Delete account" in the app. We then immediately delete your email, display name, all your reviews, photos, lists, the reports you submitted and your sessions. Photos are also deleted from storage. You can also ask for deletion at \[EMAIL\].
+
+## 8. Your rights
+
+Under the GDPR you have the right to access, rectification, erasure, restriction of processing, data portability, and to object to processing based on legitimate interests. You can change your display name and language directly in the app. For any other request, write to \[EMAIL\]. We will reply within one month.
+
+You have the right to lodge a complaint with the Bulgarian Commission for Personal Data Protection (CPDP): 2 Prof. Tsvetan Lazarov Blvd, Sofia 1592, [www.cpdp.bg](https://www.cpdp.bg).
+
+## 9. Security
+
+Sign-in codes are stored only in hashed form, are valid for 10 minutes and allow up to 5 attempts. Traffic between the app and our servers is encrypted (HTTPS). Only the people who run the service have access to the data.
+
+## 10. Children
+
+Mestni is not meant for anyone under 14. If we learn that an account belongs to a child under 14, we will delete it.
+
+## 11. Changes
+
+We will tell you about material changes in the app or by email before they take effect. The current version is always at [https://vladimirkadanov.github.io/mestni/en/privacy/](https://vladimirkadanov.github.io/mestni/en/privacy/).

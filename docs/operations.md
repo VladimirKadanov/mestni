@@ -99,6 +99,38 @@ aws --endpoint-url http://localhost:8333 s3 sync s3://mestni-photos ./photo-back
 A database restored from an older dump than the bucket just leaves some unused
 files; a bucket older than the database leaves photos that answer 404.
 
+## Moderation
+
+Moderators are profiles with `role = 'admin'`. Make one by hand after they
+have signed in once:
+
+```sh
+docker compose exec db psql -U mestni -c "update profiles set role = 'admin' where email = 'you@example.com'"
+```
+
+They call the admin endpoints with their own session token (the `token`
+from `POST /v1/auth/email/verify`; full details in `/docs`, tag `admin`):
+
+```sh
+API=https://api.example.com; T=<token>
+curl -H "Authorization: Bearer $T" $API/v1/admin/reports                     # open reports
+curl -H "Authorization: Bearer $T" -H 'Content-Type: application/json' \
+  -d '{"reason":"personal_data","explanation":"The review names a waiter and their phone number."}' \
+  $API/v1/admin/reviews/<reviewId>/hide
+curl -H "Authorization: Bearer $T" -H 'Content-Type: application/json' \
+  -d '{"explanation":"Thanks for removing the phone number."}' \
+  $API/v1/admin/reviews/<reviewId>/restore
+curl -X POST -H "Authorization: Bearer $T" $API/v1/admin/reports/<reportId>/reject
+```
+
+Hiding emails the author, in their app language, the reason, the rule of the
+terms of use it breaks, the `explanation` as written (so write it in their
+language), and how to object within 6 months (EU Digital Services Act,
+Art. 17). Replies go to `CONTACT_EMAIL`. Every decision is kept in
+`moderation_actions`; `notified_at` is null where the email failed, so
+resend those by hand. Don't hide reviews with SQL: the author would get no
+email.
+
 ## Production checklist
 
 - Put Caddy or nginx in front of `api` for HTTPS and set `TRUST_PROXY=true`.
@@ -107,3 +139,4 @@ files; a bucket older than the database leaves photos that answer 404.
 - Set `PUBLIC_BASE_URL` to the API's public https origin.
 - Uptime monitoring on `GET /v1/health`.
 - `AUTH_TEST_ACCOUNTS` only for the App Store / Google Play review account.
+- Set `CONTACT_EMAIL` to a mailbox someone reads (moderation objections go there).

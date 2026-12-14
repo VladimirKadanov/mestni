@@ -512,6 +512,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open reports, oldest first (at most 100) */
+        get: operations["listOpenReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reviews/{reviewId}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: components["parameters"]["ReviewId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide a review and email its author why
+         * @description The review stops showing to others and counting toward the score; its
+         *     author still sees it in their profile. Open reports on it are marked
+         *     `action_taken`. The author is then emailed, in their language, the
+         *     reason, the terms-of-use rule, `explanation` as written, and how to
+         *     object. `emailSent` is false if sending failed (the review stays
+         *     hidden; the failure is logged). 409 `already_hidden`.
+         */
+        post: operations["hideReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reviews/{reviewId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: components["parameters"]["ReviewId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a hidden review again and tell its author
+         * @description For example after the author objected. The author is emailed that the
+         *     review is visible again, with `explanation`. 409 `not_hidden`.
+         */
+        post: operations["restoreReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reports/{reportId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a report without action
+         * @description 409 `report_resolved` if it is no longer open.
+         */
+        post: operations["rejectReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -540,6 +629,10 @@ export interface components {
                  * @example image_too_large
                  * @example photo_limit_reached
                  * @example photo_storage_unavailable
+                 * @example already_hidden
+                 * @example not_hidden
+                 * @example review_hidden
+                 * @example report_resolved
                  * @example internal_error
                  */
                 code: string;
@@ -739,6 +832,48 @@ export interface components {
         };
         /** @enum {string} */
         ReportReason: "spam" | "fake" | "offensive" | "conflict_of_interest" | "other";
+        /**
+         * @description The review rule (terms of use, section 3) the review breaks:
+         *     `fake` 1 and 2, `conflict_of_interest` 3, `paid` 3 and 4, `offensive` 5,
+         *     `personal_data` 6, `spam` 7, `photo` 8, `illegal` 9.
+         * @enum {string}
+         */
+        HideReason: "fake" | "conflict_of_interest" | "paid" | "offensive" | "personal_data" | "spam" | "photo" | "illegal";
+        ModerationAction: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            reviewId: string;
+            /** @enum {string} */
+            action: "hide" | "restore";
+            /** @description Null for `restore` */
+            reason: components["schemas"]["HideReason"] | null;
+            explanation: string;
+            /** @description Whether the author's email went out */
+            emailSent: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdminReport: {
+            /** Format: uuid */
+            id: string;
+            reason: components["schemas"]["ReportReason"];
+            note: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            review: {
+                /** Format: uuid */
+                id: string;
+                rating: number;
+                body: string;
+                /** @enum {string} */
+                status: "published" | "hidden";
+                authorDisplayName: string | null;
+                /** Format: uuid */
+                venueId: string;
+                venueName: string;
+            };
+        };
         Report: {
             /** Format: uuid */
             id: string;
@@ -1436,7 +1571,10 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description `display_name_required` */
+            /**
+             * @description `display_name_required`; `review_hidden`: the author's earlier
+             *     review of this venue was hidden by moderation and then deleted
+             */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -1733,6 +1871,149 @@ export interface operations {
             };
             400: components["responses"]["ValidationError"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listOpenReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Open reports with the reported review */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["AdminReport"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    hideReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: components["parameters"]["ReviewId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: components["schemas"]["HideReason"];
+                    /** @description The facts behind the decision, in the author's language. Sent to them as written. */
+                    explanation: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Hidden */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationAction"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `already_hidden` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    restoreReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: components["parameters"]["ReviewId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    explanation: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Published again */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationAction"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `not_hidden` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    rejectReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rejected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `report_resolved` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
 }

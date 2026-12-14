@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Button, Card, Chip, RatingBars, ShevitsaMark, Text, colors, space } from '@mestni/ui';
+import { LegalLinks } from '@/components/LegalLinks';
 import { OsmAttribution } from '@/components/OsmAttribution';
 import { Screen } from '@/components/Screen';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -149,6 +150,7 @@ export default function ProfileScreen() {
         {t.tagline}
       </Text>
       <OsmAttribution withNote />
+      <LegalLinks />
       <Text variant="caption" tone="muted">
         {fill(t.about.version, { version: Constants.expoConfig?.version ?? '' })}
       </Text>

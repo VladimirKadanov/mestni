@@ -14,6 +14,7 @@ import { registerErrorHandler } from './lib/errors.js';
 import { photoUrlBuilder } from './lib/serialize.js';
 import { createStorage, type ObjectStorage } from './lib/storage.js';
 import { registerAuth } from './plugins/auth.js';
+import { adminRoutes } from './routes/admin.js';
 import { authRoutes, CODE_TTL_SEC } from './routes/auth.js';
 import { listRoutes } from './routes/lists.js';
 import { meRoutes } from './routes/me.js';
@@ -90,6 +91,7 @@ export async function buildApp({ cfg, db, mailer, storage, logger }: AppDeps) {
   photoRoutes(app, deps);
   listRoutes(app, deps);
   rankingRoutes(app, deps);
+  adminRoutes(app, deps);
 
   return app;
 }

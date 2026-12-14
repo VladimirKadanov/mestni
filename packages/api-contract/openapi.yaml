@@ -39,6 +39,11 @@ tags:
     description: The signed-in user's lists (F11)
   - name: rankings
     description: City rankings (F13)
+  - name: admin
+    description: |
+      Moderation, for profiles with role `admin` only (403 `forbidden` for
+      everyone else). Hiding a review emails its author the reason, the rule
+      it breaks and how to object (EU Digital Services Act, Art. 17).
 
 paths:
   /v1/health:
@@ -570,7 +575,9 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '422':
-          description: '`display_name_required`'
+          description: |
+            `display_name_required`; `review_hidden`: the author's earlier
+            review of this venue was hidden by moderation and then deleted
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -823,6 +830,135 @@ paths:
         '400': { $ref: '#/components/responses/ValidationError' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  # ------------------------------------------------------------------- admin
+  /v1/admin/reports:
+    get:
+      operationId: listOpenReports
+      tags: [admin]
+      summary: Open reports, oldest first (at most 100)
+      responses:
+        '200':
+          description: Open reports with the reported review
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/AdminReport' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /v1/admin/reviews/{reviewId}/hide:
+    parameters:
+      - $ref: '#/components/parameters/ReviewId'
+    post:
+      operationId: hideReview
+      tags: [admin]
+      summary: Hide a review and email its author why
+      description: |
+        The review stops showing to others and counting toward the score; its
+        author still sees it in their profile. Open reports on it are marked
+        `action_taken`. The author is then emailed, in their language, the
+        reason, the terms-of-use rule, `explanation` as written, and how to
+        object. `emailSent` is false if sending failed (the review stays
+        hidden; the failure is logged). 409 `already_hidden`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason, explanation]
+              additionalProperties: false
+              properties:
+                reason: { $ref: '#/components/schemas/HideReason' }
+                explanation:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                  description: The facts behind the decision, in the author's language. Sent to them as written.
+      responses:
+        '200':
+          description: Hidden
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ModerationAction' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`already_hidden`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/admin/reviews/{reviewId}/restore:
+    parameters:
+      - $ref: '#/components/parameters/ReviewId'
+    post:
+      operationId: restoreReview
+      tags: [admin]
+      summary: Publish a hidden review again and tell its author
+      description: |
+        For example after the author objected. The author is emailed that the
+        review is visible again, with `explanation`. 409 `not_hidden`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [explanation]
+              additionalProperties: false
+              properties:
+                explanation: { type: string, minLength: 1, maxLength: 1000 }
+      responses:
+        '200':
+          description: Published again
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ModerationAction' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`not_hidden`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/admin/reports/{reportId}/reject:
+    parameters:
+      - name: reportId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      operationId: rejectReport
+      tags: [admin]
+      summary: Close a report without action
+      description: 409 `report_resolved` if it is no longer open.
+      responses:
+        '200':
+          description: Rejected
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Report' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`report_resolved`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
 security:
   - bearerAuth: []
 
@@ -907,7 +1043,8 @@ components:
                 code_attempts_exceeded, review_exists, display_name_required, already_reported,
                 cannot_report_own_review, list_limit_reached, list_full, default_list_immutable,
                 photo_too_large, unsupported_image_type, invalid_image, image_too_large,
-                photo_limit_reached, photo_storage_unavailable, internal_error]
+                photo_limit_reached, photo_storage_unavailable, already_hidden, not_hidden, review_hidden,
+                report_resolved, internal_error]
             message: { type: string }
             details:
               type: array
@@ -1183,6 +1320,50 @@ components:
     ReportReason:
       type: string
       enum: [spam, fake, offensive, conflict_of_interest, other]
+
+    HideReason:
+      type: string
+      description: |
+        The review rule (terms of use, section 3) the review breaks:
+        `fake` 1 and 2, `conflict_of_interest` 3, `paid` 3 and 4, `offensive` 5,
+        `personal_data` 6, `spam` 7, `photo` 8, `illegal` 9.
+      enum: [fake, conflict_of_interest, paid, offensive, personal_data, spam, photo, illegal]
+
+    ModerationAction:
+      type: object
+      required: [id, reviewId, action, reason, explanation, emailSent, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        reviewId: { type: string, format: uuid }
+        action: { type: string, enum: [hide, restore] }
+        reason:
+          oneOf:
+            - $ref: '#/components/schemas/HideReason'
+            - type: 'null'
+          description: Null for `restore`
+        explanation: { type: string }
+        emailSent: { type: boolean, description: Whether the author's email went out }
+        createdAt: { type: string, format: date-time }
+
+    AdminReport:
+      type: object
+      required: [id, reason, note, createdAt, review]
+      properties:
+        id: { type: string, format: uuid }
+        reason: { $ref: '#/components/schemas/ReportReason' }
+        note: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+        review:
+          type: object
+          required: [id, rating, body, status, authorDisplayName, venueId, venueName]
+          properties:
+            id: { type: string, format: uuid }
+            rating: { type: integer, minimum: 1, maximum: 5 }
+            body: { type: string }
+            status: { type: string, enum: [published, hidden] }
+            authorDisplayName: { type: [string, 'null'] }
+            venueId: { type: string, format: uuid }
+            venueName: { type: string }
 
     Report:
       type: object

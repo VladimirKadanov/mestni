@@ -106,6 +106,17 @@ export function reviewRoutes(app: FastifyInstance, { db, storage, photoUrls }: R
         throw new ApiError(422, 'display_name_required', 'Set a display name before writing a review');
       }
 
+      // A review hidden by moderation and then deleted can't come back as a new one.
+      const moderation = await db.query<{ action: string }>(
+        `select action from moderation_actions
+          where profile_id = $1 and restaurant_id = $2
+          order by created_at desc, id desc limit 1`,
+        [auth.profileId, venueId],
+      );
+      if (moderation.rows[0]?.action === 'hide') {
+        throw new ApiError(422, 'review_hidden', 'Your review of this venue was hidden by moderation');
+      }
+
       // is_verified_visit is never taken from the client.
       const inserted = await db.query<{ id: string }>(
         `insert into reviews (restaurant_id, profile_id, rating, body, visited_on)

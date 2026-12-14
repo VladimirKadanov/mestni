@@ -20,6 +20,15 @@ const schema = z.object({
   EMAIL_TRANSPORT: z.enum(['console', 'smtp']).default('console'),
   SMTP_URL: z.string().optional(),
   EMAIL_FROM: z.string().default('Mestni <no-reply@mestni.app>'),
+  // Where users write back, e.g. to object to a moderation decision. Set as
+  // Reply-To on moderation emails and named in their text.
+  CONTACT_EMAIL: z.email().default('contact@mestni.app'),
+  // Where the public terms of use live (site/ in the repo); Bulgarian at the
+  // root, English under /en/.
+  LEGAL_BASE_URL: z
+    .url({ protocol: /^https$/ })
+    .default('https://vladimirkadanov.github.io/mestni')
+    .transform((v) => v.replace(/\/+$/, '')),
   CORS_ORIGINS: z.string().default(''),
   TRUST_PROXY: bool.default(false),
   // Per-IP request limits. Only turn off in tests.
