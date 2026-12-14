@@ -99,6 +99,42 @@ aws --endpoint-url http://localhost:8333 s3 sync s3://mestni-photos ./photo-back
 A database restored from an older dump than the bucket just leaves some unused
 files; a bucket older than the database leaves photos that answer 404.
 
+## Sign in with Apple and Google
+
+Next to the email code, the app can sign in with Apple and Google. The app
+gets an identity token on the device and posts it to `POST /v1/auth/apple` or
+`/v1/auth/google`; the API checks it against the provider's published keys
+and the audiences below. `GET /v1/auth/providers` tells the app which buttons
+to show: **leaving a variable empty simply hides that button** (the endpoint
+answers 503 `sign_in_unavailable`). Nothing else needs setting up to run
+without them.
+
+| Variable | Where the value comes from |
+| --- | --- |
+| `APPLE_AUDIENCES` | Apple Developer → Certificates, Identifiers & Profiles. The app's bundle id `bg.mestni.app` (native iOS sign-in), plus a Services ID if a web or Android build signs in through Apple's web flow. Comma-separated. |
+| `GOOGLE_CLIENT_IDS` | Google Cloud console → APIs & Services → Credentials. List **every** OAuth client id whose tokens the app can produce: the iOS client, the web client (Android's native sign-in issues tokens for the web client id passed as `webClientId`), and the Android client. A missing one rejects those sign-ins with 401. |
+| `APPLE_TEAM_ID` | Apple Developer → Membership (10 characters). |
+| `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | Apple Developer → Keys → new key with "Sign in with Apple" enabled for the app id. The key id, and the downloaded `.p8` file's contents (PEM; on one line with `\n` escapes is fine). The file can be downloaded only once. |
+| `APPLE_CLIENT_ID` | Optional; defaults to the first of `APPLE_AUDIENCES`. Must be the bundle id, because the authorization codes the iOS app gets are issued for it. |
+
+The three Apple key variables are for **revoking** the app's access to the
+Apple account when the user deletes their Mestni account, which App Store
+review requires. Set all three or none. With them, the API exchanges the
+`authorizationCode` the app sends at sign-in for an Apple refresh token,
+stores it encrypted (AES-256-GCM, key derived from `AUTH_CODE_SECRET`, so
+changing that secret makes stored tokens unreadable), and calls Apple's
+revoke endpoint on account deletion. A failed exchange or revoke is logged
+("apple authorization code exchange failed", "could not revoke Apple token")
+and never blocks sign-in or deletion.
+
+Accounts: an Apple or Google account already linked signs into its profile;
+otherwise the profile with the same (provider-verified) email is used, or a
+new one is made. Apple "Hide My Email" relay addresses are ordinary emails
+here, so such a user gets a separate account from one made with their real
+address. Linked providers are in `auth_identities` and in `signInMethods`
+on `GET /v1/me`. Rejected tokens are logged at info level with the reason,
+never the token.
+
 ## Moderation
 
 Moderators are profiles with `role = 'admin'`. Make one by hand after they
@@ -253,3 +289,5 @@ delete the key by hand.
 - `AUTH_TEST_ACCOUNTS` only for the App Store / Google Play review account.
 - Set `CONTACT_EMAIL` to a mailbox someone reads (moderation objections and claim questions go there).
 - Run `claims:purge` daily (cron on the host) until it is scheduled in the API.
+- If Sign in with Apple is offered, set the `APPLE_TEAM_ID` / `APPLE_KEY_ID` /
+  `APPLE_PRIVATE_KEY` key so account deletion revokes Apple access.
