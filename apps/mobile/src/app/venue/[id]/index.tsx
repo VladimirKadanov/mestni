@@ -6,11 +6,10 @@ import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, View } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge, Button, Card, ReviewCard, ScoreTile, ShevitsaDivider, Text, colors, space, touch } from '@mestni/ui';
 import { OsmAttribution } from '@/components/OsmAttribution';
-import { ClaimLink, OwnerReviewReply, OwnerVenueActions } from '@/components/owner/VenueOwnerParts';
+import { ClaimLink, OwnerVenueActions, VenueReviewReply } from '@/components/owner/VenueOwnerParts';
 import { PhotoStrip, ReviewPhotos } from '@/components/photos/PhotoStrip';
 import { PhotoViewer, type ViewerPhoto } from '@/components/photos/PhotoViewer';
 import { ConfirmVisit } from '@/components/reviews/ConfirmVisit';
-import { OwnerReply } from '@/components/reviews/OwnerReply';
 import { VerifiedVisitBadge } from '@/components/reviews/VerifiedVisitBadge';
 import { ErrorState, Loading } from '@/components/StateView';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -100,31 +99,28 @@ export default function VenueScreen() {
         }
         ItemSeparatorComponent={Separator}
         renderItem={({ item }) => (
-          <View style={styles.review}>
-            <ReviewCard
-              author={item.author.displayName ?? t.review.anonymous}
-              dateLabel={relativeDate(item.createdAt, t, locale)}
-              rating={item.rating}
-              ratingLabel={fill(t.rating.outOf, { rating: item.rating })}
-              text={item.body}
-              badge={item.isVerifiedVisit ? <VerifiedVisitBadge /> : undefined}
-              media={
-                item.photos.length ? (
-                  <ReviewPhotos
-                    photos={item.photos}
-                    onOpen={(index) => {
-                      const caption = fill(t.photos.by, { name: item.author.displayName ?? t.review.anonymous });
-                      setViewer({ photos: item.photos.map((p) => ({ ...p, caption })), index });
-                    }}
-                  />
-                ) : undefined
-              }
-              reportLabel={t.review.report}
-              onReport={me?.id === item.author.id ? undefined : () => report(item)}
-              reply={item.ownerReply && !v.viewer.isOwner ? <OwnerReply reply={item.ownerReply} /> : undefined}
-            />
-            {v.viewer.isOwner ? <OwnerReviewReply review={item} venueId={v.id} /> : null}
-          </View>
+          <ReviewCard
+            author={item.author.displayName ?? t.review.anonymous}
+            dateLabel={relativeDate(item.createdAt, t, locale)}
+            rating={item.rating}
+            ratingLabel={fill(t.rating.outOf, { rating: item.rating })}
+            text={item.body}
+            badge={item.isVerifiedVisit ? <VerifiedVisitBadge /> : undefined}
+            media={
+              item.photos.length ? (
+                <ReviewPhotos
+                  photos={item.photos}
+                  onOpen={(index) => {
+                    const caption = fill(t.photos.by, { name: item.author.displayName ?? t.review.anonymous });
+                    setViewer({ photos: item.photos.map((p) => ({ ...p, caption })), index });
+                  }}
+                />
+              ) : undefined
+            }
+            reportLabel={t.review.report}
+            onReport={me?.id === item.author.id ? undefined : () => report(item)}
+            reply={<VenueReviewReply review={item} venueId={v.id} isOwner={v.viewer.isOwner} />}
+          />
         )}
         ListEmptyComponent={
           reviews.isPending ? (
@@ -350,7 +346,6 @@ const styles = StyleSheet.create({
   factIcon: { width: 24 },
   spinner: { marginVertical: space.lg },
   footer: { marginTop: space.lg },
-  review: { gap: space.xs },
 });
 
 function Separator() {

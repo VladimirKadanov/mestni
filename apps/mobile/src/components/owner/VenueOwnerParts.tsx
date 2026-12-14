@@ -2,12 +2,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Button, Text, colors, space, touch } from '@mestni/ui';
+import { OwnerReply } from '@/components/reviews/OwnerReply';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useAuth } from '@/lib/auth';
 import { canClaim } from '@/lib/owner';
 import type { Review, VenueDetail } from '@/lib/types';
 import { OwnerReplyControls } from './OwnerReplyControls';
-import { OwnerReplyPreview } from './OwnerReplyPreview';
 
 /**
  * Venue-page pieces for owners and would-be owners. The venue page only
@@ -53,19 +53,19 @@ export function ClaimLink({ venue }: { venue: VenueDetail }) {
   );
 }
 
-/** Under each review on the owner's venue page: the reply (if any) with the owner's controls. */
-export function OwnerReviewReply({ review, venueId }: { review: Review; venueId: string }) {
-  const controls = <OwnerReplyControls review={review} venueId={venueId} />;
-  return review.ownerReply ? (
-    <OwnerReplyPreview reply={review.ownerReply} actions={controls} />
-  ) : (
-    <View style={styles.bare}>{controls}</View>
-  );
+/**
+ * The `reply` slot of a review on the venue page. Everyone sees the venue's
+ * reply the same way (the shared `OwnerReply`); the venue's owner also gets
+ * Reply / Edit reply / Delete reply, passed as its `actions`.
+ */
+export function VenueReviewReply({ review, venueId, isOwner }: { review: Review; venueId: string; isOwner: boolean }) {
+  const controls = isOwner ? <OwnerReplyControls review={review} venueId={venueId} /> : undefined;
+  if (review.ownerReply) return <OwnerReply reply={review.ownerReply} actions={controls} />;
+  return controls ?? null;
 }
 
 const styles = StyleSheet.create({
   owner: { gap: space.xs },
   link: { alignSelf: 'flex-start', minHeight: touch.min, justifyContent: 'center' },
   underline: { textDecorationLine: 'underline' },
-  bare: { marginLeft: space.md },
 });
