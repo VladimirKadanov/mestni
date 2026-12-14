@@ -131,6 +131,48 @@ Art. 17). Replies go to `CONTACT_EMAIL`. Every decision is kept in
 resend those by hand. Don't hide reviews with SQL: the author would get no
 email.
 
+## Trust weights and verified visits
+
+How reviewer weights and verified visits work, and every constant, is in
+`docs/score.md`. The constants live in `app_settings`, so changing one is an
+SQL update, not a deploy.
+
+The API recalculates every reviewer's `trust_weight` 30 seconds after it
+starts and then every `TRUST_RECALC_INTERVAL_MINUTES` (default 360; `0` turns
+the job off). With several API containers only one runs it at a time (an
+advisory lock); the others skip that round. To recalculate now, e.g. after
+changing a constant:
+
+```sh
+docker compose exec api node dist/trust-recalc.js   # in the container
+pnpm --filter @mestni/api trust:recalc              # from a checkout, uses DATABASE_URL from .env
+```
+
+Pin a weight by hand (e.g. a known local food writer, or a suspected
+sockpuppet) so the recalculation leaves it alone, and unpin it later:
+
+```sh
+docker compose exec db psql -U mestni -c "update profiles set trust_weight = 2.00, trust_weight_locked = true where email = 'writer@example.com'"
+docker compose exec db psql -U mestni -c "update profiles set trust_weight_locked = false where email = 'writer@example.com'"
+```
+
+A pinned weight must stay between 0.10 and 3.00. After unpinning, the next
+recalculation sets the formula's value again.
+
+Visit verification by location accepts a phone within
+`verified_visit_radius_m` metres of the venue (default 150), plus its reported
+accuracy up to the same again, refuses fixes worse than
+`verified_visit_max_accuracy_m` (200), and only for visits dated within
+`verified_visit_max_age_days` (1: today or yesterday). For example, to widen
+the radius for venues in large malls:
+
+```sh
+docker compose exec db psql -U mestni -c "update app_settings set value = 250 where key = 'verified_visit_radius_m'"
+```
+
+The phone's coordinates are used for one distance check and are not stored or
+logged; keep it that way if you add logging (the privacy policy promises it).
+
 ## Production checklist
 
 - Put Caddy or nginx in front of `api` for HTTPS and set `TRUST_PROXY=true`.
