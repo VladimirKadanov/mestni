@@ -11,7 +11,8 @@
     "ios": {
       "bundleIdentifier": "bg.mestni.app",
       "supportsTablet": true,
-      "config": { "usesNonExemptEncryption": false }
+      "config": { "usesNonExemptEncryption": false },
+      "infoPlist": { "CFBundleAllowMixedLocalizations": true }
     },
     "android": {
       "package": "bg.mestni.app",
@@ -35,7 +36,16 @@
         { "image": "./assets/splash-icon.png", "imageWidth": 160, "backgroundColor": "#FAF5EE" }
       ],
       "expo-font",
-      "expo-status-bar"
-    ]
+      "expo-status-bar",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Местни използва местоположението ти само докато приложението е отворено, за да покаже заведения наблизо и къде си на картата.",
+          "locationAlwaysAndWhenInUsePermission": "Местни използва местоположението ти само докато приложението е отворено, за да покаже заведения наблизо и къде си на картата.",
+          "locationAlwaysPermission": "Местни използва местоположението ти само докато приложението е отворено, за да покаже заведения наблизо и къде си на картата."
+        }
+      ]
+    ],
+    "locales": { "bg": "./locales/bg.json", "en": "./locales/en.json" }
   }
 }
