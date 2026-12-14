@@ -53,6 +53,8 @@ A venue's overall score is calculated from user reviews by our algorithm and is 
 
 Venue names, addresses and other details come from OpenStreetMap, © OpenStreetMap contributors, under the ODbL licence. They may be incomplete or out of date. If you spot a mistake, write to \[EMAIL\].
 
+If you run a venue, you can claim it in the app ("Are you the owner?") with a contact email, a phone number and proof such as a receipt, an invoice or a photo of the sign. We check every claim by hand and may reject it. A confirmed owner can update the venue's phone, website, opening hours, price level and menu link, and reply publicly to reviews. Replies appear as the venue's answer and must follow the rules in section 3 (for example, no insults and no personal data of reviewers). Owners may not review their own venue (rule 3) and may not pay or give anything in return for reviews (rule 4). We may remove a reply that breaks these terms, or an owner's access if they break them.
+
 ## 8. Prohibited use
 
 Do not scrape data automatically, try to get around the service's protections, or overload it.
@@ -63,7 +65,7 @@ Mestni is provided as is. Reviews reflect their authors' opinions, not ours. We 
 
 ## 10. Deleting your account
 
-You can delete your account at any time from Profile → "Delete account". Your reviews, photos and lists are deleted with it, and this cannot be undone.
+You can delete your account at any time from Profile → "Delete account". Your reviews, photos, lists and replies to reviews are deleted with it, and you stop being the owner of any venue. This cannot be undone.
 
 ## 11. Changes to these terms
 
