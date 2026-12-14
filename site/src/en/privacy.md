@@ -13,6 +13,7 @@ This policy explains how we process personal data when you use the Mestni mobile
 | Data | Source | Purpose |
 | --- | --- | --- |
 | Email address | You enter it to sign in | To send you a 6-digit sign-in code and identify your account |
+| Email address, account identifier and, from Apple only, a name if you share it | Apple or Google, if you sign in with them | To sign you in and identify your account |
 | Display name | You enter it | Shown next to your reviews |
 | Reviews: scores, text, visit date | You enter them | Published on the venue page and used for its overall score |
 | Review photos | You upload them | Published with the review. Before storing, we remove photo metadata (EXIF, including GPS location) |
@@ -25,6 +26,8 @@ This policy explains how we process personal data when you use the Mestni mobile
 | Location | Your device, only with your permission | To show venues "Near me". Coordinates are sent to our server only as part of the search request and are not stored with your account |
 | Visit confirmation | Your device, only when you choose to confirm a visit | The app sends your phone's current location once. Our server compares it with the venue's location and keeps only the fact and time of the confirmation, not the coordinates. Confirmed visits count more toward the venue's score |
 | Technical data: IP address, device and app type (user agent), request times | Automatically | Security, abuse prevention, keeping you signed in |
+
+**Signing in with Apple or Google.** If you choose to sign in with Apple or Google, that provider gives us your email address and an identifier of your account with them; Apple may also give us the name you choose to share. We use this data only to sign you in. The name only fills in your display name if you have not set one, and you can change it. Apple may give us a private relay address instead of your real email; we treat it like any other email address. We do not receive your Apple or Google password or your contacts. If the email address matches an existing Mestni account, the sign-in is linked to that account.
 
 We do not use ads, advertising identifiers or analytics tools. We do not sell personal data.
 
@@ -72,7 +75,7 @@ We may hide a review during moderation. A hidden review stays in your account un
 
 ## 7. Deleting your account
 
-You can delete your account at any time from Profile → "Delete account" in the app. We then immediately delete your email, display name, all your reviews, photos, lists, the reports you submitted, your venue claims with their proof photos, your owner status, your replies to reviews and your sessions. Photos are also deleted from storage. You can also ask for deletion at \[EMAIL\].
+You can delete your account at any time from Profile → "Delete account" in the app. We then immediately delete your email, display name, all your reviews, photos, lists, the reports you submitted, your venue claims with their proof photos, your owner status, your replies to reviews and your sessions. Photos are also deleted from storage. If you signed in with Apple or Google, we delete the link to that account too, and we ask Apple to revoke Mestni's access to your Apple account. You can also ask for deletion at \[EMAIL\].
 
 ## 8. Your rights
 
