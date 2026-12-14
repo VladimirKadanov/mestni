@@ -308,6 +308,8 @@ const bg = {
     osm: '© сътрудници на OpenStreetMap',
     osmNote: 'Данните за местата идват от OpenStreetMap (лиценз ODbL).',
     version: 'Версия {version}',
+    privacy: 'Политика за поверителност',
+    terms: 'Условия за ползване',
   },
 
   dates: {
@@ -624,6 +626,8 @@ const en: Strings = {
     osm: '© OpenStreetMap contributors',
     osmNote: 'Place data comes from OpenStreetMap (ODbL licence).',
     version: 'Version {version}',
+    privacy: 'Privacy policy',
+    terms: 'Terms of use',
   },
 
   dates: {

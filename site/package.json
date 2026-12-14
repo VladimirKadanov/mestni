@@ -1,0 +1,12 @@
+{
+  "name": "mestni-site",
+  "private": true,
+  "type": "module",
+  "description": "Public legal pages (privacy policy, terms of use) for the app stores. Built to dist/ and published to GitHub Pages.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "marked": "18.4.1"
+  }
+}
