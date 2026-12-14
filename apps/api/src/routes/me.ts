@@ -1,13 +1,15 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { withTransaction, type Db } from '../db.js';
+import { withTransaction } from '../db.js';
+import type { RouteDeps } from '../deps.js';
 import { decodeCursor, encodeCursor } from '../lib/cursor.js';
 import { notFound, parse } from '../lib/errors.js';
+import { deleteStoredPhotos, photoKeysOfReviews } from '../lib/photos.js';
 import {
   PROFILE_COLUMNS,
   REVIEW_SELECT,
   serializeMe,
-  serializeReview,
+  serializeReviews,
   type ProfileRow,
   type ReviewRow,
 } from '../lib/serialize.js';
@@ -23,7 +25,7 @@ const patchBody = z
   })
   .refine((b) => Object.keys(b).length > 0, { message: 'Nothing to update' });
 
-export function meRoutes(app: FastifyInstance, { db }: { db: Db }) {
+export function meRoutes(app: FastifyInstance, { db, storage, photoUrls }: RouteDeps) {
   app.get('/v1/me', async (req) => {
     const auth = requireAuth(req);
     const { rows } = await db.query<ProfileRow>(`select ${PROFILE_COLUMNS} from profiles where id = $1`, [
@@ -61,13 +63,20 @@ export function meRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const auth = requireAuth(req);
     // Cascades to sessions, reviews (and their photos and reports), reports and lists.
     // Sign-in codes (with IP addresses) are keyed by email, so delete them too.
-    await withTransaction(db, async (tx) => {
+    const photoKeys = await withTransaction(db, async (tx) => {
+      // Lock the reviews so no photo is added between reading the keys and the
+      // delete (uploads lock their review row too).
+      await tx.query(`select 1 from reviews where profile_id = $1 for update`, [auth.profileId]);
+      const keys = await photoKeysOfReviews(tx, `rv.profile_id = $1`, [auth.profileId]);
       await tx.query(
         `delete from auth_email_codes where email = (select email from profiles where id = $1)`,
         [auth.profileId],
       );
       await tx.query(`delete from profiles where id = $1`, [auth.profileId]);
+      return keys;
     });
+    // The stored files go after the commit; failures are logged for clean-up by hand.
+    await deleteStoredPhotos(storage, photoKeys, req.log);
     return reply.code(204).send();
   });
 
@@ -92,9 +101,10 @@ export function meRoutes(app: FastifyInstance, { db }: { db: Db }) {
     );
     const page = rows.slice(0, q.limit);
     const last = page.at(-1);
+    const reviews = await serializeReviews(db, page, photoUrls);
     return {
-      items: page.map((r) => ({
-        ...serializeReview(r),
+      items: page.map((r, i) => ({
+        ...reviews[i]!,
         venue: { id: r.restaurant_id, name: r.venue_name, nameLatin: r.venue_name_latin, citySlug: r.venue_city_slug },
       })),
       nextCursor: rows.length > q.limit && last ? encodeCursor({ t: last.cursor_t, id: last.id }) : null,

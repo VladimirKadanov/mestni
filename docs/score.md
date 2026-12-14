@@ -42,3 +42,13 @@ update app_settings set value = 10 where key = 'score_prior_weight';
 Both are computed live by the `restaurant_scores` view. That is fine for
 thousands of venues; if it gets slow, turn it into a materialized view
 refreshed every few minutes.
+
+## Rankings
+
+`GET /v1/rankings?city=…&cuisine=…` lists a city's best venues by
+`ranking_score`, so a venue needs consistently good reviews from many people
+to rank high, not one enthusiastic visitor. Only venues whose score is shown
+(at least `min_reviews_for_score` published reviews) are ranked, and only
+active, listed venues (the `venues_verified_only` switch applies). Ties go to
+the higher displayed score, then more reviews, then the venue id, so the order
+is stable between requests; `rank` is the 1-based position.

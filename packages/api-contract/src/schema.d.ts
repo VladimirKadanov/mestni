@@ -96,7 +96,7 @@ export interface paths {
         post?: never;
         /**
          * Delete the account and everything it wrote (GDPR)
-         * @description Permanent. Deletes the profile, its reviews, reports, lists and sessions.
+         * @description Permanent. Deletes the profile, its reviews (with their photos), reports, lists and sessions.
          */
         delete: operations["deleteMe"];
         options?: never;
@@ -120,6 +120,110 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in user's lists
+         * @description Default lists (`want_to_visit`, then `favorites`) come first, then the
+         *     user's own lists in the order they were made. Default lists have
+         *     `name: null`; the app shows its own translated name for them.
+         *     Pass `venueId` to get `containsVenue` on every list, for a
+         *     "save to list" sheet.
+         */
+        get: operations["listMyLists"];
+        put?: never;
+        /**
+         * Make a list of your own
+         * @description At most 50 own lists per user (422 `list_limit_reached`).
+         */
+        post: operations["createList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/lists/{listId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listId: components["parameters"]["ListId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete one of your own lists
+         * @description Default lists can't be deleted (422 `default_list_immutable`).
+         */
+        delete: operations["deleteList"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename one of your own lists
+         * @description Default lists can't be renamed (422 `default_list_immutable`).
+         */
+        patch: operations["renameList"];
+        trace?: never;
+    };
+    "/v1/me/lists/{listId}/venues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listId: components["parameters"]["ListId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Venues in a list, most recently added first
+         * @description Venues that were hidden since they were added are left out.
+         */
+        get: operations["listListVenues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/lists/{listId}/venues/{venueId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listId: components["parameters"]["ListId"];
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add a venue to a list
+         * @description Idempotent: adding a venue that is already in the list changes nothing.
+         *     A list holds at most 500 venues (422 `list_full`).
+         */
+        put: operations["addVenueToList"];
+        post?: never;
+        /**
+         * Remove a venue from a list
+         * @description Idempotent.
+         */
+        delete: operations["removeVenueFromList"];
         options?: never;
         head?: never;
         patch?: never;
@@ -149,7 +253,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** All cuisines */
+        /**
+         * All cuisines
+         * @description With `city`, every cuisine also has `venueCount`: how many venues
+         *     `GET /v1/venues?city=…&cuisine=…` would find, so the app can hide
+         *     empty cuisines and order its chips by size. Unknown city: 404.
+         */
         get: operations["listCuisines"];
         put?: never;
         post?: never;
@@ -172,10 +281,15 @@ export interface paths {
          *       ("Щастливеца", "shtastlivetsa" and "shtastliveca" all match), and
          *       tolerates small typos. Send it 250 ms after the last keystroke.
          *     - `lat` + `lng` (both or neither) add `distanceM` to each result and
-         *       limit results to `radiusM` (default 3000).
+         *       limit results to `radiusM` (default 3000), unless `bbox` is sent.
+         *     - `bbox` (map viewport) limits results to venues inside the box. With
+         *       `bbox`, `lat` + `lng` only add `distanceM` and `radiusM` is ignored.
+         *       `limit` can go up to 200 with `bbox` (50 otherwise).
+         *     - All filters (`q`, `city`, `cuisine`, `bbox`) combine.
          *     - `sort` defaults to `relevance` when `q` is set, `distance` when a
-         *       location is set, otherwise `top`. `top` uses the ranking score, which
-         *       pulls venues with few reviews toward the city average.
+         *       location is set without `bbox`, otherwise `top`. `top` uses the
+         *       ranking score, which pulls venues with few reviews toward the city
+         *       average; it is the sort to use for a map viewport.
          */
         get: operations["searchVenues"];
         put?: never;
@@ -199,6 +313,8 @@ export interface paths {
          * Venue page
          * @description Includes `myReview` when the caller is signed in and has reviewed this
          *     venue, so the app can show "Edit your review" instead of "Write a review".
+         *     Signed-in callers also get `myListIds`, the ids of their lists that
+         *     contain the venue.
          */
         get: operations["getVenue"];
         put?: never;
@@ -235,6 +351,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/venues/{venueId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        /** Photos from a venue's published reviews, newest first */
+        get: operations["listVenuePhotos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/reviews/{reviewId}": {
         parameters: {
             query?: never;
@@ -253,6 +388,81 @@ export interface paths {
         head?: never;
         /** Edit your own review */
         patch: operations["updateReview"];
+        trace?: never;
+    };
+    "/v1/reviews/{reviewId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: components["parameters"]["ReviewId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a photo to your own review
+         * @description One image per request, as `multipart/form-data` in the field `file`.
+         *     JPEG, PNG or WebP, recognised by the file's content (the declared
+         *     content type and file name are ignored), up to 10 MB and 50 megapixels.
+         *     The server turns it upright, removes all metadata (including GPS
+         *     location) and stores JPEG copies up to 2048 px (`large`) and 480 px
+         *     (`thumb`). A review can have up to 6 photos.
+         *
+         *     Errors: 413 `photo_too_large`, 415 `unsupported_image_type`,
+         *     422 `invalid_image` (can't be decoded), `image_too_large` (too many
+         *     pixels) or `photo_limit_reached`, 503 `photo_storage_unavailable`.
+         */
+        post: operations["uploadReviewPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photoId: components["parameters"]["PhotoId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a photo from your own review */
+        delete: operations["deletePhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/photos/{photoId}/{variant}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photoId: components["parameters"]["PhotoId"];
+                variant: "large" | "thumb";
+            };
+            cookie?: never;
+        };
+        /**
+         * The image file of a photo
+         * @description A JPEG, cacheable forever (the file behind a URL never changes). Use the
+         *     URLs from `Photo.urls` rather than building them. 404 when the photo
+         *     doesn't exist or its review is not published.
+         */
+        get: operations["getPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/reviews/{reviewId}/reports": {
@@ -278,6 +488,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/rankings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Top venues of a city, optionally of one cuisine
+         * @description Ordered by the ranking score (see "Score"), which pulls venues with
+         *     few reviews toward the city average. Only venues whose score is shown
+         *     (at least 3 reviews) are ranked. Ties go to the higher score, then
+         *     more reviews, then the venue id, so the order is stable.
+         *     Unknown city or cuisine: 404.
+         */
+        get: operations["getRankings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -297,6 +531,15 @@ export interface components {
                  * @example display_name_required
                  * @example already_reported
                  * @example cannot_report_own_review
+                 * @example list_limit_reached
+                 * @example list_full
+                 * @example default_list_immutable
+                 * @example photo_too_large
+                 * @example unsupported_image_type
+                 * @example invalid_image
+                 * @example image_too_large
+                 * @example photo_limit_reached
+                 * @example photo_storage_unavailable
                  * @example internal_error
                  */
                 code: string;
@@ -350,6 +593,10 @@ export interface components {
             nameBg: string;
             nameEn: string;
         };
+        CuisineWithCount: components["schemas"]["Cuisine"] & {
+            /** @description Only when `city` was sent */
+            venueCount?: number;
+        };
         /**
          * @description `value` is the trust-weighted average rating (1.00 to 5.00). It is
          *     null until the venue has enough reviews (currently 3, set on the
@@ -374,6 +621,11 @@ export interface components {
             location: components["schemas"]["LatLng"];
             cuisines: components["schemas"]["Cuisine"][];
             score: components["schemas"]["Score"];
+            /**
+             * @description The newest photo of the venue's published reviews, or null. Always
+             *     sent by the server (optional here only for older clients).
+             */
+            coverPhoto?: components["schemas"]["Photo"] | null;
             /** @description Only present when `lat` and `lng` were sent */
             distanceM?: number;
         };
@@ -386,7 +638,62 @@ export interface components {
             isClaimed: boolean;
             /** @enum {string} */
             status: "active" | "closed";
+            /** @description Photos in the venue's published reviews */
+            photoCount: number;
             myReview: components["schemas"]["Review"] | null;
+            /** @description Only for signed-in callers, the caller's lists that contain this venue */
+            myListIds?: string[];
+        };
+        RankedVenue: components["schemas"]["VenueSummary"] & {
+            /** @description 1 = best */
+            rank: number;
+        };
+        ListVenue: components["schemas"]["VenueSummary"] & {
+            /** Format: date-time */
+            addedAt: string;
+        };
+        /** @enum {string} */
+        ListKind: "want_to_visit" | "favorites" | "custom";
+        List: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ListKind"];
+            /** @description null for the default lists; the app shows its own translated name */
+            name: string | null;
+            itemCount: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Only when `venueId` was sent */
+            containsVenue?: boolean;
+        };
+        ListInput: {
+            /** @description Leading and trailing spaces are removed */
+            name: string;
+        };
+        Photo: {
+            /** Format: uuid */
+            id: string;
+            /** @description Width of the `large` image in pixels */
+            width: number;
+            /** @description Height of the `large` image in pixels */
+            height: number;
+            urls: {
+                /** @description JPEG up to 2048 px on the longer side */
+                large: string;
+                /** @description JPEG up to 480 px on the longer side */
+                thumb: string;
+            };
+        };
+        VenuePhoto: components["schemas"]["Photo"] & {
+            /** Format: uuid */
+            reviewId: string;
+            author: {
+                /** Format: uuid */
+                id: string;
+                displayName: string | null;
+            };
+            /** Format: date-time */
+            createdAt: string;
         };
         ReviewInput: {
             rating: number;
@@ -418,6 +725,8 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             author: components["schemas"]["ReviewAuthor"];
+            /** @description In upload order, at most 6 */
+            photos: components["schemas"]["Photo"][];
         };
         MyReview: components["schemas"]["Review"] & {
             venue: {
@@ -495,6 +804,8 @@ export interface components {
         Limit: number;
         VenueId: string;
         ReviewId: string;
+        ListId: string;
+        PhotoId: string;
     };
     requestBodies: never;
     headers: never;
@@ -723,6 +1034,225 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
         };
     };
+    listMyLists: {
+        parameters: {
+            query?: {
+                venueId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All lists (no paging; at most 2 default + 50 own lists) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["List"][];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    createList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["List"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            /** @description `list_limit_reached` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listId: components["parameters"]["ListId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description `default_list_immutable` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    renameList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listId: components["parameters"]["ListId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListInput"];
+            };
+        };
+        responses: {
+            /** @description Renamed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["List"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description `default_list_immutable` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listListVenues: {
+        parameters: {
+            query?: {
+                /** @description `nextCursor` from the previous page */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                listId: components["parameters"]["ListId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of venues */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ListVenue"][];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    addVenueToList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listId: components["parameters"]["ListId"];
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The venue is in the list */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description `list_full` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    removeVenueFromList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listId: components["parameters"]["ListId"];
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The venue is not in the list */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     listCities: {
         parameters: {
             query?: never;
@@ -747,24 +1277,29 @@ export interface operations {
     };
     listCuisines: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description City slug, e.g. `sofia` */
+                city?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description All cuisines */
+            /** @description All cuisines, by English name */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        items: components["schemas"]["Cuisine"][];
+                        items: components["schemas"]["CuisineWithCount"][];
                     };
                 };
             };
+            400: components["responses"]["ValidationError"];
+            404: components["responses"]["NotFound"];
         };
     };
     searchVenues: {
@@ -778,10 +1313,18 @@ export interface operations {
                 lat?: number;
                 lng?: number;
                 radiusM?: number;
+                /**
+                 * @description Map viewport as `west,south,east,north` in degrees, e.g.
+                 *     `23.28,42.67,23.36,42.71`. Needs west < east and south < north
+                 *     (boxes across the antimeridian are not supported) and spans at most
+                 *     10 degrees each way; otherwise 400.
+                 */
+                bbox?: string;
                 sort?: "relevance" | "top" | "distance" | "reviews" | "newest";
                 /** @description `nextCursor` from the previous page */
                 cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
+                /** @description At most 50, or 200 when `bbox` is sent */
+                limit?: number;
             };
             header?: never;
             path?: never;
@@ -904,6 +1447,37 @@ export interface operations {
             };
         };
     };
+    listVenuePhotos: {
+        parameters: {
+            query?: {
+                /** @description `nextCursor` from the previous page */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of photos */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["VenuePhoto"][];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     deleteReview: {
         parameters: {
             query?: never;
@@ -962,6 +1536,125 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    uploadReviewPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: components["parameters"]["ReviewId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Stored */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Photo"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `photo_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `unsupported_image_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `invalid_image`, `image_too_large` or `photo_limit_reached` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            /** @description `photo_storage_unavailable`: photo storage is not set up or down */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deletePhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photoId: components["parameters"]["PhotoId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photoId: components["parameters"]["PhotoId"];
+                variant: "large" | "thumb";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JPEG image */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     reportReview: {
         parameters: {
             query?: never;
@@ -1010,6 +1703,36 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    getRankings: {
+        parameters: {
+            query: {
+                /** @description City slug, e.g. `sofia` */
+                city: string;
+                /** @description Cuisine slug, e.g. `bulgarian` */
+                cuisine?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ranked venues, best first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["RankedVenue"][];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            404: components["responses"]["NotFound"];
         };
     };
 }

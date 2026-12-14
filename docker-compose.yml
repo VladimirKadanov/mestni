@@ -24,7 +24,7 @@ services:
       retries: 20
 
   storage:
-    # S3-compatible photo storage (used from stage 2). SeaweedFS, Apache-2.0.
+    # S3-compatible photo storage, private bucket (the API serves the photos). SeaweedFS, Apache-2.0.
     image: chrislusf/seaweedfs:3.97
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/entrypoint-mestni.sh"]
@@ -60,6 +60,8 @@ services:
       S3_BUCKET: ${S3_BUCKET:-mestni-photos}
       S3_ACCESS_KEY: ${S3_ACCESS_KEY}
       S3_SECRET_KEY: ${S3_SECRET_KEY}
+      PHOTO_MAX_BYTES: ${PHOTO_MAX_BYTES:-10485760}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
     ports:
       # Localhost only: in production a reverse proxy (Caddy/nginx) on the same
       # host serves HTTPS. Docker-published ports bypass ufw, and a directly
