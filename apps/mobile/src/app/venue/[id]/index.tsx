@@ -6,6 +6,7 @@ import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, View } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge, Button, Card, ReviewCard, ScoreTile, ShevitsaDivider, Text, colors, space, touch } from '@mestni/ui';
 import { OsmAttribution } from '@/components/OsmAttribution';
+import { ClaimLink, OwnerReviewReply, OwnerVenueActions } from '@/components/owner/VenueOwnerParts';
 import { PhotoStrip, ReviewPhotos } from '@/components/photos/PhotoStrip';
 import { PhotoViewer, type ViewerPhoto } from '@/components/photos/PhotoViewer';
 import { ConfirmVisit } from '@/components/reviews/ConfirmVisit';
@@ -99,28 +100,31 @@ export default function VenueScreen() {
         }
         ItemSeparatorComponent={Separator}
         renderItem={({ item }) => (
-          <ReviewCard
-            author={item.author.displayName ?? t.review.anonymous}
-            dateLabel={relativeDate(item.createdAt, t, locale)}
-            rating={item.rating}
-            ratingLabel={fill(t.rating.outOf, { rating: item.rating })}
-            text={item.body}
-            badge={item.isVerifiedVisit ? <VerifiedVisitBadge /> : undefined}
-            media={
-              item.photos.length ? (
-                <ReviewPhotos
-                  photos={item.photos}
-                  onOpen={(index) => {
-                    const caption = fill(t.photos.by, { name: item.author.displayName ?? t.review.anonymous });
-                    setViewer({ photos: item.photos.map((p) => ({ ...p, caption })), index });
-                  }}
-                />
-              ) : undefined
-            }
-            reportLabel={t.review.report}
-            onReport={me?.id === item.author.id ? undefined : () => report(item)}
-            reply={item.ownerReply ? <OwnerReply reply={item.ownerReply} /> : undefined}
-          />
+          <View style={styles.review}>
+            <ReviewCard
+              author={item.author.displayName ?? t.review.anonymous}
+              dateLabel={relativeDate(item.createdAt, t, locale)}
+              rating={item.rating}
+              ratingLabel={fill(t.rating.outOf, { rating: item.rating })}
+              text={item.body}
+              badge={item.isVerifiedVisit ? <VerifiedVisitBadge /> : undefined}
+              media={
+                item.photos.length ? (
+                  <ReviewPhotos
+                    photos={item.photos}
+                    onOpen={(index) => {
+                      const caption = fill(t.photos.by, { name: item.author.displayName ?? t.review.anonymous });
+                      setViewer({ photos: item.photos.map((p) => ({ ...p, caption })), index });
+                    }}
+                  />
+                ) : undefined
+              }
+              reportLabel={t.review.report}
+              onReport={me?.id === item.author.id ? undefined : () => report(item)}
+              reply={item.ownerReply && !v.viewer.isOwner ? <OwnerReply reply={item.ownerReply} /> : undefined}
+            />
+            {v.viewer.isOwner ? <OwnerReviewReply review={item} venueId={v.id} /> : null}
+          </View>
         )}
         ListEmptyComponent={
           reviews.isPending ? (
@@ -207,13 +211,14 @@ function VenueHeader({
       {photos}
 
       <View style={styles.actions}>
-        {v.status === 'active' ? (
+        {v.status === 'active' && !v.viewer.isOwner ? (
           <View style={styles.flex}>
             <Button label={v.myReview ? t.venue.editReview : t.venue.writeReview} onPress={onWriteReview} />
           </View>
         ) : null}
-        <SaveButton saved={(v.myListIds?.length ?? 0) > 0} onPress={onSave} grow={v.status !== 'active'} />
+        <SaveButton saved={(v.myListIds?.length ?? 0) > 0} onPress={onSave} grow={v.status !== 'active' || v.viewer.isOwner} />
       </View>
+      {v.viewer.isOwner ? <OwnerVenueActions venue={v} /> : null}
 
       {v.myReview ? <ConfirmVisit review={v.myReview} venueId={v.id} /> : null}
 
@@ -257,6 +262,7 @@ function VenueHeader({
           />
         ) : null}
       </Card>
+      <ClaimLink venue={v} />
 
       <ShevitsaDivider />
       <Text variant="heading" accessibilityRole="header">
@@ -344,6 +350,7 @@ const styles = StyleSheet.create({
   factIcon: { width: 24 },
   spinner: { marginVertical: space.lg },
   footer: { marginTop: space.lg },
+  review: { gap: space.xs },
 });
 
 function Separator() {

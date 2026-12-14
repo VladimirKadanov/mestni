@@ -6,11 +6,12 @@ import { Button, Chip, RatingInput, Text, TextField, colors, radius, space, touc
 import { ReviewPhotoPicker, type PhotoChanges } from '@/components/photos/ReviewPhotoPicker';
 import { ConfirmVisit } from '@/components/reviews/ConfirmVisit';
 import { Screen } from '@/components/Screen';
-import { ErrorState, Loading } from '@/components/StateView';
+import { EmptyState, ErrorState, Loading } from '@/components/StateView';
 import { useI18n } from '@/i18n/I18nProvider';
 import { confirmDestructive } from '@/lib/confirm';
 import { errorCode, errorMessage } from '@/lib/errors';
 import { daysBetween, longDate, shiftISODate, sofiaISODate, venueName } from '@/lib/format';
+import { ownerErrorMessage } from '@/lib/owner';
 import { photoErrorMessage, runUploads, setStatus, toUpload, uploadProgress, type LocalPhoto } from '@/lib/photos';
 import { uploadPhoto } from '@/lib/photoUpload';
 import { deletePhoto, useDeleteReview, useInvalidateAfterReview, useSaveReview, useVenue } from '@/lib/queries';
@@ -35,7 +36,15 @@ export default function ReviewScreen() {
   if (venue.data && formKey.current == null) formKey.current = venue.data.myReview?.id ?? 'new';
   if (venue.isPending) return <Loading />;
   if (venue.isError) return <ErrorState error={venue.error} onRetry={() => void venue.refetch()} />;
+  // Owners can't review their own venue (the server says `owner_cannot_review`).
+  if (venue.data.viewer.isOwner && !venue.data.myReview) return <OwnerCannotReview />;
   return <ReviewForm key={formKey.current ?? 'new'} venue={venue.data} />;
+}
+
+function OwnerCannotReview() {
+  const { t } = useI18n();
+  const router = useRouter();
+  return <EmptyState message={t.owner.cannotReview} actions={[{ label: t.common.back, onPress: () => router.back() }]} />;
 }
 
 function ReviewForm({ venue }: { venue: VenueDetail }) {
@@ -187,7 +196,7 @@ function ReviewForm({ venue }: { venue: VenueDetail }) {
   const daysAgo = daysBetween(visitedOn, today);
   const saveError =
     save.error && !['display_name_required', 'unauthorized'].includes(errorCode(save.error) ?? '')
-      ? errorMessage(save.error, t)
+      ? ownerErrorMessage(save.error, t)
       : null;
 
   if (phase === 'confirmVisit' && lastSaved.current) {

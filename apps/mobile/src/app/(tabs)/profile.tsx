@@ -5,6 +5,7 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Button, Card, Chip, RatingBars, ShevitsaMark, Text, colors, space } from '@mestni/ui';
 import { LegalLinks } from '@/components/LegalLinks';
 import { OsmAttribution } from '@/components/OsmAttribution';
+import { ProfileOwnerSection } from '@/components/owner/ProfileOwnerSection';
 import { OwnerReply } from '@/components/reviews/OwnerReply';
 import { VerifiedVisitBadge } from '@/components/reviews/VerifiedVisitBadge';
 import { Screen } from '@/components/Screen';
@@ -90,6 +91,7 @@ export default function ProfileScreen() {
               <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
             </Card>
           </Pressable>
+          {me ? <ProfileOwnerSection me={me} /> : null}
 
           <Text variant="overline" tone="secondary">
             {t.profile.myReviews}
