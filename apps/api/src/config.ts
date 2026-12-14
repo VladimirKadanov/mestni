@@ -48,6 +48,8 @@ const schema = z.object({
   S3_SECRET_KEY: z.string().optional(),
   // Largest accepted photo upload, in bytes (default 10 MB).
   PHOTO_MAX_BYTES: z.coerce.number().int().positive().default(10 * 1024 * 1024),
+  // How often to recalculate reviewer trust weights (docs/score.md); 0 = never.
+  TRUST_RECALC_INTERVAL_MINUTES: z.coerce.number().int().min(0).default(360),
 });
 
 export type Config = z.infer<typeof schema> & {

@@ -27,7 +27,7 @@ describe('profile', () => {
     });
     expectContract(sneaky, 'PATCH', '/v1/me', 400);
     const { rows } = await ctx.db.query(`select trust_weight from profiles where email = 'me@example.com'`);
-    expect(rows[0].trust_weight).toBe(1);
+    expect(rows[0].trust_weight).toBe(0.5); // the new-account weight, untouched
   });
 
   it('accepts only https avatar URLs', async () => {

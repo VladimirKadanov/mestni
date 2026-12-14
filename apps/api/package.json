@@ -9,6 +9,7 @@
     "start": "node dist/server.js",
     "migrate": "tsx --env-file-if-exists=../../.env src/migrate.ts",
     "seed:dev": "tsx --env-file-if-exists=../../.env src/seed-dev.ts",
+    "trust:recalc": "tsx --env-file-if-exists=../../.env src/trust-recalc.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "osm:fetch": "tsx src/osm/cli.ts fetch",

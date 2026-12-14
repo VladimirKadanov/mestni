@@ -143,6 +143,8 @@ describe('weighted score', () => {
   });
 
   it('is the plain average when all weights are 1', async () => {
+    // New accounts start at 0.50 (docs/score.md); pin both to 1 for this check.
+    await ctx.db.query(`update profiles set trust_weight = 1 where email in ('alice@example.com', 'bob@example.com')`);
     // Alice 5, Bob 2
     const v = await ctx.app.inject({ method: 'GET', url: `/v1/venues/${venueId}` });
     expect(v.json().score).toEqual({ value: 3.5, reviewCount: 2 });
@@ -150,7 +152,7 @@ describe('weighted score', () => {
 
   it('weights by reviewer trust and verified visits', async () => {
     await ctx.db.query(`update profiles set trust_weight = 2 where email = 'alice@example.com'`);
-    await ctx.db.query(`update reviews set is_verified_visit = true
+    await ctx.db.query(`update reviews set is_verified_visit = true, visit_verified_at = now(), visit_verification_method = 'manual'
                          where profile_id = (select id from profiles where email = 'bob@example.com')`);
     // (5*2*1 + 2*1*1.5) / (2 + 1.5) = 13 / 3.5 = 3.714...
     const v = await ctx.app.inject({ method: 'GET', url: `/v1/venues/${venueId}` });
