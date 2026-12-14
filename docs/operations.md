@@ -288,6 +288,5 @@ delete the key by hand.
 - Uptime monitoring on `GET /v1/health`.
 - `AUTH_TEST_ACCOUNTS` only for the App Store / Google Play review account.
 - Set `CONTACT_EMAIL` to a mailbox someone reads (moderation objections and claim questions go there).
-- Run `claims:purge` daily (cron on the host) until it is scheduled in the API.
 - If Sign in with Apple is offered, set the `APPLE_TEAM_ID` / `APPLE_KEY_ID` /
   `APPLE_PRIVATE_KEY` key so account deletion revokes Apple access.
