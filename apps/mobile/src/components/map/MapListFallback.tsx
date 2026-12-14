@@ -6,6 +6,7 @@ import { Button, Card, Text, VenueCard, colors, space } from '@mestni/ui';
 import { LocationNotice } from '@/components/LocationNotice';
 import { OsmAttribution } from '@/components/OsmAttribution';
 import { EmptyState, ErrorState, type EmptyAction } from '@/components/StateView';
+import { CoverThumb } from '@/components/photos/CoverThumb';
 import { useI18n } from '@/i18n/I18nProvider';
 import { cityName, reviewCountLabel, scoreLabel, venueMeta, venueName } from '@/lib/format';
 import { DEFAULT_NEAR_RADIUS_M, areaAround } from '@/lib/geo';
@@ -27,9 +28,11 @@ export function MapListFallback({ cuisine, onClearCuisine, note }: VenueMapProps
 
   const mine = aroundMe && location.coords ? location.coords : null;
   const area = areaAround(mine ?? cityCenter, DEFAULT_NEAR_RADIUS_M);
-  const { venues, truncated, isFetching, isError, error, refetch } = useMapVenues(area, { cuisine });
-  // Distances from the city centre would read as "from you": only show them around the person.
-  const items = mine ? venues : venues.map(({ distanceM: _, ...v }) => v);
+  // Distances from the city centre would read as "from you": only ask for them around the person.
+  const { venues: items, truncated, isFetching, isError, error, refetch } = useMapVenues(area, {
+    cuisine,
+    distanceFrom: mine,
+  });
 
   const emptyActions: EmptyAction[] = cuisine ? [{ label: t.filters.clearCuisine, onPress: onClearCuisine }] : [];
 
@@ -88,6 +91,7 @@ export function MapListFallback({ cuisine, onClearCuisine, note }: VenueMapProps
           score={item.score.value}
           scoreLabel={scoreLabel(item.score, t, locale)}
           locale={locale}
+          leading={<CoverThumb venue={item} />}
           onPress={() => router.push({ pathname: '/venue/[id]', params: { id: item.id } })}
         />
       )}

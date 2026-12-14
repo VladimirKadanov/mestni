@@ -171,3 +171,13 @@ describe('input and links', () => {
     expect(phoneHref('+359 88 123 4567')).toBe('tel:+359881234567');
   });
 });
+
+describe('listName', () => {
+  it('translates the default lists and keeps own names', async () => {
+    const { listName } = await import('@/lib/format');
+    const { strings } = await import('@/i18n/strings');
+    expect(listName({ kind: 'want_to_visit', name: null }, strings.bg)).toBe('Искам да посетя');
+    expect(listName({ kind: 'favorites', name: null }, strings.en)).toBe('Favorites');
+    expect(listName({ kind: 'custom', name: 'За рождени дни' }, strings.en)).toBe('За рождени дни');
+  });
+});

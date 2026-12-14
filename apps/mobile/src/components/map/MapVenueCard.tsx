@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { VenueCard, colors, space } from '@mestni/ui';
+import { CoverThumb } from '@/components/photos/CoverThumb';
 import { useI18n } from '@/i18n/I18nProvider';
 import { reviewCountLabel, scoreLabel, venueMeta, venueName } from '@/lib/format';
 import type { VenueSummary } from '@/lib/types';
@@ -19,6 +20,7 @@ export function MapVenueCard({ venue, onClose }: { venue: VenueSummary; onClose:
         score={venue.score.value}
         scoreLabel={scoreLabel(venue.score, t, locale)}
         locale={locale}
+        leading={<CoverThumb venue={venue} />}
         onPress={() => router.push({ pathname: '/venue/[id]', params: { id: venue.id } })}
       />
       <Pressable

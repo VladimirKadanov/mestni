@@ -38,8 +38,8 @@ export function canShowMap(platform: MapPlatform, keys: { googleIos: boolean; go
   return platform === 'ios' ? keys.googleIos : keys.googleAndroid;
 }
 
-/** At most this many markers at once; past it the map asks to zoom in. */
-export const MAP_MARKER_LIMIT = 50;
+/** At most this many markers at once (the API's limit with `bbox`); past it the map asks to zoom in. */
+export const MAP_MARKER_LIMIT = 200;
 
 export interface MarkerLook {
   band: ScoreBand;

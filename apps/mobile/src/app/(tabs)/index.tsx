@@ -3,12 +3,13 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ShevitsaMark, Text, colors, radius, space, touch } from '@mestni/ui';
+import { ShevitsaMark, Text, colors, palette, radius, shadow, space, touch } from '@mestni/ui';
 import { ChipRow } from '@/components/ChipRow';
 import { NearMeControls } from '@/components/NearMeControls';
 import type { EmptyAction } from '@/components/StateView';
 import { VenueList } from '@/components/VenueList';
 import { useI18n } from '@/i18n/I18nProvider';
+import { cuisineChips } from '@/lib/cuisines';
 import { cityName, cuisineName, radiusLabel } from '@/lib/format';
 import { usePrefs } from '@/lib/prefs';
 import { useCities, useCuisines, useVenueSearch } from '@/lib/queries';
@@ -22,7 +23,7 @@ export default function DiscoverScreen() {
   const [cuisine, setCuisine] = useState<string | null>(null);
 
   const cities = useCities();
-  const cuisines = useCuisines();
+  const cuisines = useCuisines(city);
   const near = useNearMe();
   // Near me looks around the person wherever they are, so it drops the city.
   const venues = useVenueSearch({ ...(near.params ?? { city, sort: 'top' }), ...(cuisine ? { cuisine } : {}) });
@@ -66,6 +67,26 @@ export default function DiscoverScreen() {
         </Text>
       </Pressable>
 
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${fill(t.rankings.entryTitle, { city: currentCity ? cityName(currentCity, locale) : '' })}. ${t.rankings.entryBody}`}
+        onPress={() => router.push('/rankings')}
+        style={({ pressed }) => [styles.rankings, pressed && { backgroundColor: colors.field }]}
+      >
+        <View style={styles.trophy}>
+          <Ionicons name="trophy" size={20} color={colors.text} />
+        </View>
+        <View style={styles.flex}>
+          <Text variant="bodyStrong">
+            {currentCity ? fill(t.rankings.entryTitle, { city: cityName(currentCity, locale) }) : t.rankings.title}
+          </Text>
+          <Text variant="caption" tone="secondary">
+            {t.rankings.entryBody}
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
+      </Pressable>
+
       {cities.data && cities.data.length > 1 && !near.active ? (
         <ChipRow
           label={t.discover.cityLabel}
@@ -93,7 +114,7 @@ export default function DiscoverScreen() {
           label={t.discover.cuisineLabel}
           options={[
             { value: null, label: t.common.all },
-            ...cuisines.data.map((c) => ({ value: c.slug, label: cuisineName(c, locale) })),
+            ...cuisineChips(cuisines.data, cuisine).map((c) => ({ value: c.slug, label: cuisineName(c, locale) })),
           ]}
           selected={cuisine}
           onSelect={setCuisine}
@@ -133,4 +154,22 @@ const styles = StyleSheet.create({
     backgroundColor: colors.field,
   },
   section: { marginTop: space.xs },
+  rankings: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    padding: space.sm,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+    ...shadow.card,
+  },
+  trophy: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: palette.honey,
+  },
+  flex: { flex: 1 },
 });

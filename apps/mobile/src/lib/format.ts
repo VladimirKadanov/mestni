@@ -5,7 +5,7 @@
 import { formatScore } from '@mestni/ui/src/theme/tokens';
 import type { Locale, Strings } from '@/i18n/strings';
 import { fill, formatInteger, plural } from '@/i18n/translate';
-import type { Cuisine, Score, VenueSummary } from './types';
+import type { Cuisine, Score, UserList, VenueSummary } from './types';
 
 /** The venue's name for this language: the Latin-script name in English when there is one. */
 export function venueName(v: Pick<VenueSummary, 'name' | 'nameLatin'>, locale: Locale): string {
@@ -72,6 +72,13 @@ export function scoreLabel(score: Score, t: Strings, locale: Locale): string {
 }
 
 export { formatScore, formatInteger };
+
+/** A list's name: the app's own words for the two default lists, the person's for the rest. */
+export function listName(list: Pick<UserList, 'kind' | 'name'>, t: Strings): string {
+  if (list.kind === 'want_to_visit') return t.lists.wantToVisit;
+  if (list.kind === 'favorites') return t.lists.favorites;
+  return list.name ?? '';
+}
 
 /* ------------------------------------------------------------------ */
 /* Dates                                                               */

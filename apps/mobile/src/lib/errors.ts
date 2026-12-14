@@ -56,6 +56,24 @@ export function errorMessage(err: unknown, t: Strings): string {
       return t.report.already;
     case 'cannot_report_own_review':
       return t.report.own;
+    case 'list_limit_reached':
+      return t.lists.limitReached;
+    case 'list_full':
+      return t.lists.full;
+    case 'default_list_immutable':
+      return t.lists.immutable;
+    case 'photo_too_large':
+      return t.photos.tooLarge;
+    case 'unsupported_image_type':
+      return t.photos.unsupported;
+    case 'invalid_image':
+      return t.photos.invalid;
+    case 'image_too_large':
+      return t.photos.tooManyPixels;
+    case 'photo_limit_reached':
+      return t.photos.limitReached;
+    case 'photo_storage_unavailable':
+      return t.photos.storageUnavailable;
     default:
       return t.errors.generic;
   }

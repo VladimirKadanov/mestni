@@ -53,3 +53,31 @@ export async function call<T>(request: Promise<Result<T>>): Promise<T> {
   if (result.error !== undefined || !result.response.ok) throw ApiError.from(result.error, result.response);
   return result.data as T;
 }
+
+/**
+ * POST a multipart form (photo uploads) with the session token, outside
+ * openapi-fetch: the browser or React Native must set the multipart
+ * boundary itself, so no Content-Type header is set here. Throws ApiError
+ * like `call()`.
+ */
+export async function postForm<T>(path: string, form: FormData): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (currentToken) headers.Authorization = `Bearer ${currentToken}`;
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, { method: 'POST', headers, body: form });
+  } catch (err) {
+    throw ApiError.network(err);
+  }
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    body = undefined;
+  }
+  if (!response.ok) {
+    if (response.status === 401 && headers.Authorization) onUnauthorized?.();
+    throw ApiError.from(body, response);
+  }
+  return body as T;
+}

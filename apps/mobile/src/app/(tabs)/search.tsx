@@ -7,6 +7,7 @@ import { NearMeControls } from '@/components/NearMeControls';
 import { EmptyState, type EmptyAction } from '@/components/StateView';
 import { VenueList } from '@/components/VenueList';
 import { useI18n } from '@/i18n/I18nProvider';
+import { cuisineChips } from '@/lib/cuisines';
 import { cityName, cuisineName, radiusLabel } from '@/lib/format';
 import { usePrefs } from '@/lib/prefs';
 import { useCities, useCuisines, useVenueSearch } from '@/lib/queries';
@@ -21,7 +22,7 @@ export default function SearchScreen() {
   const { t, locale, fill } = useI18n();
   const { city } = usePrefs();
   const cities = useCities();
-  const cuisines = useCuisines();
+  const cuisines = useCuisines(city);
   const near = useNearMe();
   const [text, setText] = useState('');
   const [cuisine, setCuisine] = useState<string | null>(null);
@@ -78,7 +79,7 @@ export default function SearchScreen() {
           label={t.discover.cuisineLabel}
           options={[
             { value: null, label: t.common.all },
-            ...cuisines.data.map((c) => ({ value: c.slug, label: cuisineName(c, locale) })),
+            ...cuisineChips(cuisines.data, cuisine).map((c) => ({ value: c.slug, label: cuisineName(c, locale) })),
           ]}
           selected={cuisine}
           onSelect={setCuisine}
