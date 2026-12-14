@@ -39,11 +39,18 @@ tags:
     description: The signed-in user's lists (F11)
   - name: rankings
     description: City rankings (F13)
+  - name: owners
+    description: |
+      Venue owners (stage 3). A signed-in person claims a venue with contact
+      details and proof images; an administrator approves or rejects. An
+      approved owner can edit the venue's details and reply to its reviews.
+      Replies are shown as the venue's answer, never with the owner's name.
   - name: admin
     description: |
-      Moderation, for profiles with role `admin` only (403 `forbidden` for
-      everyone else). Hiding a review emails its author the reason, the rule
-      it breaks and how to object (EU Digital Services Act, Art. 17).
+      Moderation and venue claims, for profiles with role `admin` only (403
+      `forbidden` for everyone else). Hiding a review emails its author the
+      reason, the rule it breaks and how to object (EU Digital Services Act,
+      Art. 17). Deciding a claim emails the claimant the outcome.
 
 paths:
   /v1/health:
@@ -193,7 +200,11 @@ paths:
       operationId: deleteMe
       tags: [me]
       summary: Delete the account and everything it wrote (GDPR)
-      description: Permanent. Deletes the profile, its reviews (with their photos), reports, lists and sessions.
+      description: |
+        Permanent. Deletes the profile, its reviews (with their photos),
+        reports, lists, sessions, venue claims (with their proof images),
+        ownerships and replies to reviews. A venue whose last owner is deleted
+        is no longer `isClaimed`.
       responses:
         '204': { description: Deleted }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -220,6 +231,108 @@ paths:
                     items: { $ref: '#/components/schemas/MyReview' }
                   nextCursor: { type: [string, 'null'] }
         '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /v1/me/claims:
+    get:
+      operationId: listMyClaims
+      tags: [owners, me]
+      summary: The signed-in user's venue claims, newest first
+      responses:
+        '200':
+          description: All claims (no paging)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Claim' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /v1/me/claims/{claimId}:
+    parameters:
+      - $ref: '#/components/parameters/ClaimId'
+    delete:
+      operationId: withdrawClaim
+      tags: [owners, me]
+      summary: Withdraw a pending claim
+      description: Its proof images are deleted. 409 `claim_not_pending` once decided.
+      responses:
+        '204': { description: Withdrawn }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`claim_not_pending`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/me/claims/{claimId}/proofs:
+    parameters:
+      - $ref: '#/components/parameters/ClaimId'
+    post:
+      operationId: uploadClaimProof
+      tags: [owners, me]
+      summary: Add a proof image to your pending claim
+      description: |
+        A photo of a receipt, an invoice or the venue's sign that shows you run
+        the venue. Same upload rules as review photos (one image per request in
+        the multipart field `file`, JPEG, PNG or WebP, up to 10 MB and 50
+        megapixels; metadata is removed). At most 3 per claim, only while the
+        claim is pending. Proof images are never public: only administrators
+        can see them, and they are deleted 90 days after the decision (at once
+        when the claim is withdrawn).
+
+        Errors: 409 `claim_not_pending`, 413 `photo_too_large`,
+        415 `unsupported_image_type`, 422 `invalid_image`, `image_too_large`
+        or `proof_limit_reached`, 503 `photo_storage_unavailable`.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Stored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClaimProof' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`claim_not_pending`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '413':
+          description: '`photo_too_large`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '415':
+          description: '`unsupported_image_type`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: '`invalid_image`, `image_too_large` or `proof_limit_reached`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503':
+          description: '`photo_storage_unavailable`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   # ---------------------------------------------------------------- lists
   /v1/me/lists:
@@ -511,7 +624,9 @@ paths:
         Includes `myReview` when the caller is signed in and has reviewed this
         venue, so the app can show "Edit your review" instead of "Write a review".
         Signed-in callers also get `myListIds`, the ids of their lists that
-        contain the venue.
+        contain the venue. `viewer.isOwner` says whether the caller is a
+        confirmed owner (false when signed out): show the edit and reply
+        controls then, and hide "Are you the owner?".
       security: [{}, { bearerAuth: [] }]
       responses:
         '200':
@@ -520,6 +635,108 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/VenueDetail' }
         '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: updateVenue
+      tags: [owners, venues]
+      summary: Edit a venue's details (owners and admins)
+      description: |
+        For a confirmed owner of the venue or an admin (403 otherwise). Send
+        only the fields to change; `null` clears one. After any change the
+        venue is no longer updated from OpenStreetMap, so imports can't
+        overwrite the owner's details. Every change is logged with who made it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                phone:
+                  type: [string, 'null']
+                  maxLength: 32
+                  pattern: '^\+?[0-9][0-9 ()\-./]{2,31}$'
+                  examples: ['+359 2 123 4567']
+                website:
+                  type: [string, 'null']
+                  format: uri
+                  pattern: '^https?://'
+                  maxLength: 2048
+                openingHours:
+                  type: [string, 'null']
+                  minLength: 1
+                  maxLength: 255
+                  description: OpenStreetMap `opening_hours` syntax, e.g. `Mo-Fr 11:00-23:00; Sa,Su 12:00-23:00`
+                priceLevel:
+                  type: [integer, 'null']
+                  minimum: 1
+                  maximum: 4
+                menuUrl:
+                  type: [string, 'null']
+                  format: uri
+                  pattern: '^https://'
+                  maxLength: 2048
+                  description: Must be an https URL.
+      responses:
+        '200':
+          description: The updated venue page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VenueDetail' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /v1/venues/{venueId}/claims:
+    parameters:
+      - $ref: '#/components/parameters/VenueId'
+    post:
+      operationId: claimVenue
+      tags: [owners]
+      summary: Claim a venue ("Are you the owner?")
+      description: |
+        Starts a claim with contact details; then upload proof with
+        `POST /v1/me/claims/{claimId}/proofs` (an administrator approves only
+        claims with at least one proof image). No display name needed.
+        409 `venue_claimed` if the venue already has an owner, 409
+        `claim_pending` if you already have a pending claim for it.
+        At most 5 claims a day.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [contactEmail, contactPhone]
+              additionalProperties: false
+              properties:
+                contactEmail: { type: string, format: email, maxLength: 254 }
+                contactPhone:
+                  type: string
+                  maxLength: 32
+                  pattern: '^\+?[0-9][0-9 ()\-./]{2,31}$'
+                note:
+                  type: string
+                  maxLength: 1000
+                  description: Anything that helps the administrator, e.g. your role at the venue
+      responses:
+        '201':
+          description: Claim created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Claim' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`venue_claimed` or `claim_pending`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /v1/venues/{venueId}/reviews:
     parameters:
@@ -553,7 +770,8 @@ paths:
       description: |
         One review per user per venue: a second one is refused with 409
         `review_exists` (edit the existing one instead). The user must have a
-        display name first, otherwise 422 `display_name_required`.
+        display name first, otherwise 422 `display_name_required`. Owners of
+        the venue can't review it (422 `owner_cannot_review`).
         `visitedOn` can't be in the future.
       requestBody:
         required: true
@@ -576,8 +794,9 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '422':
           description: |
-            `display_name_required`; `review_hidden`: the author's earlier
-            review of this venue was hidden by moderation and then deleted
+            `display_name_required`; `owner_cannot_review`; `review_hidden`:
+            the author's earlier review of this venue was hidden by moderation
+            and then deleted
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -647,6 +866,55 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/reviews/{reviewId}/reply:
+    parameters:
+      - $ref: '#/components/parameters/ReviewId'
+    put:
+      operationId: putReviewReply
+      tags: [owners, reviews]
+      summary: Reply to a review of your venue, or change the reply
+      description: |
+        For confirmed owners of the review's venue (403 otherwise), on
+        published reviews only (404 otherwise). One reply per review; sending
+        again replaces it. The reply appears as `ownerReply` on the review,
+        as the venue's answer, without the owner's name.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              additionalProperties: false
+              properties:
+                body:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                  description: Leading and trailing spaces are removed
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OwnerReply' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    delete:
+      operationId: deleteReviewReply
+      tags: [owners, reviews]
+      summary: Delete the reply to a review (owners and admins)
+      responses:
+        '204': { description: Deleted }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /v1/reviews/{reviewId}/photos:
     parameters:
@@ -1014,6 +1282,161 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
 
+  /v1/admin/claims:
+    get:
+      operationId: listClaims
+      tags: [admin]
+      summary: Venue claims by status (at most 100)
+      description: Pending claims oldest first; decided ones most recently decided first.
+      parameters:
+        - name: status
+          in: query
+          schema:
+            allOf: [{ $ref: '#/components/schemas/ClaimStatus' }]
+            default: pending
+      responses:
+        '200':
+          description: Claims with the claimant and proof ids
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/AdminClaim' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /v1/admin/claims/{claimId}/proofs/{proofId}:
+    parameters:
+      - $ref: '#/components/parameters/ClaimId'
+      - name: proofId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: getClaimProof
+      tags: [admin]
+      summary: The image file of a proof
+      description: Never cached. 404 once the file was deleted (withdrawal or retention).
+      responses:
+        '200':
+          description: JPEG image
+          headers:
+            Cache-Control:
+              schema: { type: string, examples: ['private, no-store'] }
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/admin/claims/{claimId}/approve:
+    parameters:
+      - $ref: '#/components/parameters/ClaimId'
+    post:
+      operationId: approveClaim
+      tags: [admin]
+      summary: Approve a claim; the claimant becomes an owner
+      description: |
+        Needs at least one proof image (422 `proof_required`). The venue
+        becomes `isClaimed`, other pending claims for it are rejected (their
+        claimants are emailed), and the new owner's own published review of
+        the venue, if any, is hidden with reason `conflict_of_interest` and the
+        usual statement of reasons. The claimant is emailed in their language,
+        with `note` if given. 409 `claim_not_pending`.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                note: { type: string, minLength: 1, maxLength: 1000, description: Sent to the claimant as written }
+      responses:
+        '200':
+          description: Approved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClaimDecision' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`claim_not_pending`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: '`proof_required`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/admin/claims/{claimId}/reject:
+    parameters:
+      - $ref: '#/components/parameters/ClaimId'
+    post:
+      operationId: rejectClaim
+      tags: [admin]
+      summary: Reject a claim and email the claimant why
+      description: 409 `claim_not_pending`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              additionalProperties: false
+              properties:
+                note:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                  description: The reason, in the claimant's language. Sent to them as written.
+      responses:
+        '200':
+          description: Rejected
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClaimDecision' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`claim_not_pending`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/admin/venues/{venueId}/owners/{profileId}:
+    parameters:
+      - $ref: '#/components/parameters/VenueId'
+      - name: profileId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      operationId: removeVenueOwner
+      tags: [admin]
+      summary: Remove an owner from a venue
+      description: The venue stops being `isClaimed` when no owner is left. Their replies stay.
+      responses:
+        '204': { description: Removed }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
 security:
   - bearerAuth: []
 
@@ -1051,6 +1474,11 @@ components:
       schema: { type: string, format: uuid }
     PhotoId:
       name: photoId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ClaimId:
+      name: claimId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -1099,7 +1527,8 @@ components:
                 cannot_report_own_review, list_limit_reached, list_full, default_list_immutable,
                 photo_too_large, unsupported_image_type, invalid_image, image_too_large,
                 photo_limit_reached, photo_storage_unavailable, already_hidden, not_hidden, review_hidden,
-                report_resolved, visit_too_old, location_inaccurate, too_far, internal_error]
+                report_resolved, visit_too_old, location_inaccurate, too_far, owner_cannot_review, venue_claimed,
+                claim_pending, claim_not_pending, proof_limit_reached, proof_required, internal_error]
             message: { type: string }
             details:
               type: array
@@ -1134,15 +1563,23 @@ components:
 
     Me:
       type: object
-      required: [id, email, displayName, avatarUrl, locale, reviewCount, createdAt]
+      required: [id, email, displayName, avatarUrl, locale, role, reviewCount, createdAt, ownedVenues]
       properties:
         id: { type: string, format: uuid }
         email: { type: string, format: email }
         displayName: { type: [string, 'null'] }
         avatarUrl: { type: [string, 'null'] }
         locale: { $ref: '#/components/schemas/Locale' }
+        role:
+          type: string
+          enum: [user, admin]
+          description: '`admin` can use the admin endpoints'
         reviewCount: { type: integer }
         createdAt: { type: string, format: date-time }
+        ownedVenues:
+          type: array
+          description: Venues the user is a confirmed owner of, by name
+          items: { $ref: '#/components/schemas/VenueRef' }
 
     City:
       type: object
@@ -1183,9 +1620,17 @@ components:
         value: { type: [number, 'null'], minimum: 1, maximum: 5 }
         reviewCount: { type: integer }
 
+    VenueRef:
+      type: object
+      required: [id, name, nameLatin]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        nameLatin: { type: [string, 'null'] }
+
     VenueSummary:
       type: object
-      required: [id, name, nameLatin, citySlug, address, priceLevel, location, cuisines, score]
+      required: [id, name, nameLatin, citySlug, address, priceLevel, location, cuisines, score, isClaimed]
       properties:
         id: { type: string, format: uuid }
         name: { type: string, description: Name as written locally (usually Cyrillic) }
@@ -1204,6 +1649,9 @@ components:
           type: array
           items: { $ref: '#/components/schemas/Cuisine' }
         score: { $ref: '#/components/schemas/Score' }
+        isClaimed:
+          type: boolean
+          description: Confirmed by the owner (an administrator approved an owner's claim). Show a badge.
         coverPhoto:
           description: |
             The newest photo of the venue's published reviews, or null. Always
@@ -1219,16 +1667,16 @@ components:
       allOf:
         - $ref: '#/components/schemas/VenueSummary'
         - type: object
-          required: [phone, website, openingHours, isClaimed, status, photoCount, myReview]
+          required: [phone, website, openingHours, menuUrl, status, photoCount, myReview, viewer]
           properties:
             phone: { type: [string, 'null'] }
             website: { type: [string, 'null'] }
             openingHours:
               type: [string, 'null']
               description: OpenStreetMap `opening_hours` syntax, e.g. `Mo-Fr 11:00-23:00; Sa,Su 12:00-23:00`
-            isClaimed:
-              type: boolean
-              description: The owner has claimed this profile (stage 3)
+            menuUrl:
+              type: [string, 'null']
+              description: Link to the menu, set by the owner (https)
             status:
               type: string
               enum: [active, closed]
@@ -1243,6 +1691,13 @@ components:
               type: array
               description: Only for signed-in callers, the caller's lists that contain this venue
               items: { type: string, format: uuid }
+            viewer:
+              type: object
+              required: [isOwner]
+              properties:
+                isOwner:
+                  type: boolean
+                  description: The caller is a confirmed owner of this venue (false when signed out)
 
     RankedVenue:
       allOf:
@@ -1339,7 +1794,7 @@ components:
 
     Review:
       type: object
-      required: [id, venueId, rating, body, visitedOn, isVerifiedVisit, createdAt, updatedAt, author, photos]
+      required: [id, venueId, rating, body, visitedOn, isVerifiedVisit, createdAt, updatedAt, author, photos, ownerReply]
       properties:
         id: { type: string, format: uuid }
         venueId: { type: string, format: uuid }
@@ -1358,6 +1813,20 @@ components:
           type: array
           description: In upload order, at most 6
           items: { $ref: '#/components/schemas/Photo' }
+        ownerReply:
+          description: The venue's public reply, or null. Show it as the venue's answer.
+          oneOf:
+            - $ref: '#/components/schemas/OwnerReply'
+            - type: 'null'
+
+    OwnerReply:
+      type: object
+      description: A reply by the venue's owner. Who wrote it is never sent.
+      required: [body, createdAt, updatedAt]
+      properties:
+        body: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
 
     MyReview:
       allOf:
@@ -1431,3 +1900,74 @@ components:
         reason: { $ref: '#/components/schemas/ReportReason' }
         status: { type: string, enum: [open, rejected, action_taken] }
         createdAt: { type: string, format: date-time }
+
+    ClaimStatus:
+      type: string
+      enum: [pending, approved, rejected, withdrawn]
+
+    Claim:
+      type: object
+      required: [id, status, venue, contactEmail, contactPhone, note, proofCount, decisionNote, decidedAt, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/ClaimStatus' }
+        venue: { $ref: '#/components/schemas/VenueRef' }
+        contactEmail: { type: string, format: email }
+        contactPhone: { type: string }
+        note: { type: [string, 'null'] }
+        proofCount:
+          type: integer
+          description: Proof images still stored (0 after withdrawal or once deleted for retention)
+        decisionNote:
+          type: [string, 'null']
+          description: The administrator's note; always set for `rejected`
+        decidedAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+
+    ClaimProof:
+      type: object
+      required: [id, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+
+    AdminClaim:
+      allOf:
+        - $ref: '#/components/schemas/Claim'
+        - type: object
+          required: [venue, claimant, proofIds]
+          properties:
+            venue:
+              allOf:
+                - $ref: '#/components/schemas/VenueRef'
+                - type: object
+                  required: [isClaimed]
+                  properties:
+                    isClaimed: { type: boolean }
+            claimant:
+              type: object
+              required: [id, email, displayName]
+              properties:
+                id: { type: string, format: uuid }
+                email: { type: string, format: email, description: The account's sign-in email }
+                displayName: { type: [string, 'null'] }
+            proofIds:
+              type: array
+              description: Fetch each with `GET /v1/admin/claims/{claimId}/proofs/{proofId}`
+              items: { type: string, format: uuid }
+
+    ClaimDecision:
+      allOf:
+        - $ref: '#/components/schemas/Claim'
+        - type: object
+          required: [emailSent, hiddenReviewId, rejectedClaimIds]
+          properties:
+            emailSent: { type: boolean, description: Whether the claimant's email went out }
+            hiddenReviewId:
+              type: [string, 'null']
+              format: uuid
+              description: The new owner's own review of the venue, hidden on approval
+            rejectedClaimIds:
+              type: array
+              description: Other pending claims for the venue, rejected on approval
+              items: { type: string, format: uuid }

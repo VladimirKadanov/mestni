@@ -16,8 +16,10 @@ import { createStorage, type ObjectStorage } from './lib/storage.js';
 import { registerAuth } from './plugins/auth.js';
 import { adminRoutes } from './routes/admin.js';
 import { authRoutes, CODE_TTL_SEC } from './routes/auth.js';
+import { claimRoutes } from './routes/claims.js';
 import { listRoutes } from './routes/lists.js';
 import { meRoutes } from './routes/me.js';
+import { ownerRoutes } from './routes/owners.js';
 import { photoRoutes } from './routes/photos.js';
 import { rankingRoutes } from './routes/rankings.js';
 import { referenceRoutes } from './routes/reference.js';
@@ -92,6 +94,8 @@ export async function buildApp({ cfg, db, mailer, storage, logger }: AppDeps) {
   listRoutes(app, deps);
   rankingRoutes(app, deps);
   adminRoutes(app, deps);
+  claimRoutes(app, deps);
+  ownerRoutes(app, deps);
 
   return app;
 }

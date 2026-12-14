@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { withTransaction, type Db } from '../db.js';
 import type { RouteDeps } from '../deps.js';
+import { isVenueOwner } from '../lib/claims.js';
 import { decodeCursor, encodeCursor } from '../lib/cursor.js';
 import { ApiError, forbidden, notFound, parse } from '../lib/errors.js';
 import { deleteStoredPhotos, photoKeysOfReviews } from '../lib/photos.js';
@@ -105,6 +106,10 @@ export function reviewRoutes(app: FastifyInstance, { db, storage, photoUrls }: R
       const { venueId } = parse(venueParams, req.params);
       const body = parse(createBody, req.body);
       await assertVenueExists(db, venueId);
+
+      if (await isVenueOwner(db, venueId, auth.profileId)) {
+        throw new ApiError(422, 'owner_cannot_review', 'Owners cannot review their own venue');
+      }
 
       const { rows } = await db.query<{ display_name: string | null }>(
         `select display_name from profiles where id = $1`,

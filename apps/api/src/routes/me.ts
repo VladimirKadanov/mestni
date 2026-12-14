@@ -4,7 +4,8 @@ import { withTransaction } from '../db.js';
 import type { RouteDeps } from '../deps.js';
 import { decodeCursor, encodeCursor } from '../lib/cursor.js';
 import { notFound, parse } from '../lib/errors.js';
-import { deleteStoredPhotos, photoKeysOfReviews } from '../lib/photos.js';
+import { proofKeysOfClaims } from '../lib/claims.js';
+import { deleteStoredFiles, deleteStoredPhotos, photoKeysOfReviews } from '../lib/photos.js';
 import {
   PROFILE_COLUMNS,
   REVIEW_SELECT,
@@ -61,22 +62,27 @@ export function meRoutes(app: FastifyInstance, { db, storage, photoUrls }: Route
 
   app.delete('/v1/me', async (req, reply) => {
     const auth = requireAuth(req);
-    // Cascades to sessions, reviews (and their photos and reports), reports and lists.
+    // Cascades to sessions, reviews (and their photos and reports), reports,
+    // lists, venue claims (and their proofs), ownerships (is_claimed is
+    // recomputed by a trigger) and review replies.
     // Sign-in codes (with IP addresses) are keyed by email, so delete them too.
-    const photoKeys = await withTransaction(db, async (tx) => {
-      // Lock the reviews so no photo is added between reading the keys and the
-      // delete (uploads lock their review row too).
+    const { photoKeys, proofKeys } = await withTransaction(db, async (tx) => {
+      // Lock the reviews and claims so no photo or proof is added between
+      // reading the keys and the delete (uploads lock those rows too).
       await tx.query(`select 1 from reviews where profile_id = $1 for update`, [auth.profileId]);
+      await tx.query(`select 1 from venue_claims where profile_id = $1 for update`, [auth.profileId]);
       const keys = await photoKeysOfReviews(tx, `rv.profile_id = $1`, [auth.profileId]);
+      const proofs = await proofKeysOfClaims(tx, `c.profile_id = $1`, [auth.profileId]);
       await tx.query(
         `delete from auth_email_codes where email = (select email from profiles where id = $1)`,
         [auth.profileId],
       );
       await tx.query(`delete from profiles where id = $1`, [auth.profileId]);
-      return keys;
+      return { photoKeys: keys, proofKeys: proofs };
     });
     // The stored files go after the commit; failures are logged for clean-up by hand.
     await deleteStoredPhotos(storage, photoKeys, req.log);
+    await deleteStoredFiles(storage, proofKeys, req.log);
     return reply.code(204).send();
   });
 

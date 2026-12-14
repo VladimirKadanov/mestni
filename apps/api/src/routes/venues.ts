@@ -1,6 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import type { Db } from '../db.js';
 import type { RouteDeps } from '../deps.js';
+import { isVenueOwner } from '../lib/claims.js';
 import { decodeCursor, encodeCursor } from '../lib/cursor.js';
 import { notFound, parse } from '../lib/errors.js';
 import {
@@ -8,6 +10,7 @@ import {
   VENUE_SELECT,
   serializeReviews,
   serializeVenueSummary,
+  type PhotoUrls,
   type ReviewRow,
   type VenueRow,
 } from '../lib/serialize.js';
@@ -136,57 +139,69 @@ export function venueRoutes(app: FastifyInstance, { db, photoUrls }: RouteDeps) 
 
   app.get('/v1/venues/:venueId', async (req) => {
     const { venueId } = parse(venueParams, req.params);
-    const { rows } = await db.query<
-      VenueRow & {
-        phone: string | null;
-        website: string | null;
-        opening_hours: string | null;
-        is_claimed: boolean;
-        status: 'active' | 'closed';
-        photo_count: number;
-      }
-    >(
-      `select ${VENUE_SELECT}, r.phone, r.website, r.opening_hours, r.is_claimed, r.status,
-              (select count(*)::int from review_photos ph join reviews prv on prv.id = ph.review_id
-                where prv.restaurant_id = r.id and prv.status = 'published') as photo_count
-         from restaurants_with_scores r
-         join cities c on c.id = r.city_id
-        where r.id = $1 and r.status <> 'hidden' and venue_is_listed(r.verification_status)`,
-      [venueId],
-    );
-    const v = rows[0];
-    if (!v) throw notFound('Venue');
-
-    let myReview = null;
-    let myListIds: string[] | undefined;
-    if (req.auth) {
-      const [mine, lists] = await Promise.all([
-        db.query<ReviewRow>(
-          `select ${REVIEW_SELECT} from reviews rv join profiles p on p.id = rv.profile_id
-            where rv.restaurant_id = $1 and rv.profile_id = $2`,
-          [venueId, req.auth.profileId],
-        ),
-        db.query<{ id: string }>(
-          `select l.id from lists l join list_items li on li.list_id = l.id
-            where l.profile_id = $1 and li.restaurant_id = $2
-            order by ${LIST_ORDER}`,
-          [req.auth.profileId, venueId],
-        ),
-      ]);
-      if (mine.rows[0]) myReview = (await serializeReviews(db, mine.rows, photoUrls))[0];
-      myListIds = lists.rows.map((l) => l.id);
-    }
-
-    return {
-      ...serializeVenueSummary(v, photoUrls),
-      phone: v.phone,
-      website: v.website,
-      openingHours: v.opening_hours,
-      isClaimed: v.is_claimed,
-      status: v.status,
-      photoCount: v.photo_count,
-      myReview,
-      ...(myListIds ? { myListIds } : {}),
-    };
+    const venue = await loadVenueDetail(db, venueId, req.auth?.profileId ?? null, photoUrls);
+    if (!venue) throw notFound('Venue');
+    return venue;
   });
+}
+
+/** The venue page (GET /v1/venues/{id}) as `viewerId` sees it; undefined if not shown. */
+export async function loadVenueDetail(db: Db, venueId: string, viewerId: string | null, photoUrls: PhotoUrls) {
+  const { rows } = await db.query<
+    VenueRow & {
+      phone: string | null;
+      website: string | null;
+      opening_hours: string | null;
+      menu_url: string | null;
+      status: 'active' | 'closed';
+      photo_count: number;
+    }
+  >(
+    `select ${VENUE_SELECT}, r.phone, r.website, r.opening_hours, r.status,
+            (select m.menu_url from restaurants m where m.id = r.id) as menu_url,
+            (select count(*)::int from review_photos ph join reviews prv on prv.id = ph.review_id
+              where prv.restaurant_id = r.id and prv.status = 'published') as photo_count
+       from restaurants_with_scores r
+       join cities c on c.id = r.city_id
+      where r.id = $1 and r.status <> 'hidden' and venue_is_listed(r.verification_status)`,
+    [venueId],
+  );
+  const v = rows[0];
+  if (!v) return undefined;
+
+  let myReview = null;
+  let myListIds: string[] | undefined;
+  let isOwner = false;
+  if (viewerId) {
+    const [mine, lists, owner] = await Promise.all([
+      db.query<ReviewRow>(
+        `select ${REVIEW_SELECT} from reviews rv join profiles p on p.id = rv.profile_id
+          where rv.restaurant_id = $1 and rv.profile_id = $2`,
+        [venueId, viewerId],
+      ),
+      db.query<{ id: string }>(
+        `select l.id from lists l join list_items li on li.list_id = l.id
+          where l.profile_id = $1 and li.restaurant_id = $2
+          order by ${LIST_ORDER}`,
+        [viewerId, venueId],
+      ),
+      isVenueOwner(db, venueId, viewerId),
+    ]);
+    if (mine.rows[0]) myReview = (await serializeReviews(db, mine.rows, photoUrls))[0];
+    myListIds = lists.rows.map((l) => l.id);
+    isOwner = owner;
+  }
+
+  return {
+    ...serializeVenueSummary(v, photoUrls),
+    phone: v.phone,
+    website: v.website,
+    openingHours: v.opening_hours,
+    menuUrl: v.menu_url,
+    status: v.status,
+    photoCount: v.photo_count,
+    myReview,
+    ...(myListIds ? { myListIds } : {}),
+    viewer: { isOwner },
+  };
 }
