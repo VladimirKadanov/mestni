@@ -15,6 +15,7 @@ import { useAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
 import { relativeDate, venueName } from '@/lib/format';
 import { useMyReviews } from '@/lib/queries';
+import { signInMethodsLabel } from '@/lib/socialAuth';
 
 export default function ProfileScreen() {
   const { t, locale, setLocale, plural, fill } = useI18n();
@@ -63,6 +64,11 @@ export default function ProfileScreen() {
                 {[me.displayName ? me.email : null, plural(t.profile.reviewCount, me.reviewCount)]
                   .filter(Boolean)
                   .join(' · ')}
+              </Text>
+            ) : null}
+            {me?.signInMethods?.length ? (
+              <Text variant="caption" tone="muted">
+                {fill(t.socialAuth.methodsLine, { methods: signInMethodsLabel(me.signInMethods, t) })}
               </Text>
             ) : null}
             <Button label={t.profile.editName} variant="secondary" onPress={() => router.push('/display-name')} />

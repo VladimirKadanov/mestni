@@ -1,6 +1,19 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
+ * The iOS URL scheme Google sign-in returns to: the iOS client id reversed,
+ * "123-abc.apps.googleusercontent.com" → "com.googleusercontent.apps.123-abc".
+ * Null when the id doesn't look like a Google iOS client id.
+ */
+export function googleIosUrlScheme(iosClientId: string | null | undefined): string | null {
+  const suffix = '.apps.googleusercontent.com';
+  const value = iosClientId?.trim();
+  if (!value?.endsWith(suffix)) return null;
+  const id = value.slice(0, -suffix.length);
+  return /^[\w-]+$/.test(id) ? `com.googleusercontent.apps.${id}` : null;
+}
+
+/**
  * app.json holds the static config; this adds what comes from the
  * environment. app.json cannot read environment variables.
  *
@@ -11,6 +24,15 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  *
  * GOOGLE_MAPS_IOS_API_KEY: only if iPhone is ever switched to Google Maps
  * (MAP_PROVIDERS in src/lib/maps.ts).
+ *
+ * EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID, EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: Google
+ * sign-in (see the README). Without the web client id there is no Google
+ * button; iPhone also needs the iOS client id, from which the URL scheme for
+ * the @react-native-google-signin config plugin is derived. Without it the
+ * plugin is left out and the build works as before.
+ *
+ * Sign in with Apple is always on (ios.usesAppleSignIn and its plugin); the
+ * button shows only when the API reports Apple as configured.
  */
 /**
  * App icon and splash. Each variant's files live in assets/brand/<variant>/
@@ -49,18 +71,25 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const iosKey = process.env.GOOGLE_MAPS_IOS_API_KEY?.trim() || undefined;
 
   const brand = brandAssets(BRAND);
+  const googleWebClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() || null;
+  const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim() || null;
+  const googleIosScheme = googleIosUrlScheme(googleIosClientId);
 
   return {
     ...config,
     name: config.name ?? 'Местни',
     slug: config.slug ?? 'mestni',
     icon: brand.icon,
-    ios: { ...config.ios, icon: brand.ios.icon },
+    ios: { ...config.ios, icon: brand.ios.icon, usesAppleSignIn: true },
     android: { ...config.android, adaptiveIcon: brand.adaptiveIcon },
     web: { ...config.web, favicon: brand.favicon },
     plugins: [
       ...(config.plugins ?? []),
       ['expo-splash-screen', brand.splash],
+      'expo-apple-authentication',
+      ...(googleIosScheme
+        ? [['@react-native-google-signin/google-signin', { iosUrlScheme: googleIosScheme }] as [string, unknown]]
+        : []),
       [
         'react-native-maps',
         {
@@ -73,6 +102,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ...config.extra,
       // Read by src/lib/mapConfig.ts. Only whether a key exists, never the key.
       googleMaps: { android: Boolean(androidKey), ios: Boolean(iosKey) },
+      // Read by src/lib/googleSignIn.ts. OAuth client ids are public values.
+      // The iOS id only when the URL scheme could be derived (the plugin is in then).
+      googleSignIn: {
+        ...(googleWebClientId ? { webClientId: googleWebClientId } : {}),
+        ...(googleIosScheme && googleIosClientId ? { iosClientId: googleIosClientId } : {}),
+      },
     },
   };
 };

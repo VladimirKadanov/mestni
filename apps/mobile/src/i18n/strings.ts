@@ -348,6 +348,19 @@ const bg = {
     timeout: 'Не успяхме да определим къде си навреме. Опитай пак, на открито става по-бързо.',
   },
 
+  // Stage 3: sign in with Apple and Google.
+  socialAuth: {
+    orEmail: 'или с имейл',
+    failed: 'Входът не успя. Опитай пак или влез с имейл.',
+    invalidToken: 'Не успяхме да потвърдим входа. Опитай пак.',
+    emailRequired: 'За профила ни трябва имейл. Разреши да бъде споделен или влез с имейл.',
+    unavailable: 'Този начин на вход временно не работи. Влез с имейл.',
+    playServices: 'За вход с Google са нужни услугите на Google Play. Влез с имейл.',
+    signingIn: 'Влизаме…',
+    methodsLine: 'Вход с: {methods}',
+    methods: { email: 'имейл', apple: 'Apple', google: 'Google' },
+  },
+
   // Stage 3: the venue's reply under a review, and venue extras.
   ownerReply: {
     title: 'Отговор от заведението',
@@ -695,6 +708,18 @@ const en: Strings = {
     denied: 'To confirm your visit, allow access to your location. We use it only once.',
     blocked: "Location access is off for Mestni. Allow it in your phone's settings and try again.",
     timeout: "We couldn't find you in time. Try again; it's quicker outdoors.",
+  },
+
+  socialAuth: {
+    orEmail: 'or with email',
+    failed: "Sign-in didn't work. Try again or sign in with email.",
+    invalidToken: "We couldn't confirm the sign-in. Try again.",
+    emailRequired: 'We need an email address for your account. Allow sharing it, or sign in with email.',
+    unavailable: "This sign-in method isn't working right now. Sign in with email.",
+    playServices: 'Google sign-in needs Google Play services. Sign in with email.',
+    signingIn: 'Signing in…',
+    methodsLine: 'Sign-in: {methods}',
+    methods: { email: 'email', apple: 'Apple', google: 'Google' },
   },
 
   ownerReply: {
