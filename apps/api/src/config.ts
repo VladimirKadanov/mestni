@@ -24,12 +24,21 @@ const schema = z.object({
   TRUST_PROXY: bool.default(false),
   // Per-IP request limits. Only turn off in tests.
   RATE_LIMIT_ENABLED: bool.default(true),
-  // S3-compatible storage for photos (stage 2). Optional in stage 1.
+  // Origin the API is reachable at from the app, e.g. https://api.mestni.app.
+  // Used to build absolute photo URLs; empty = path-absolute URLs (/v1/photos/...).
+  PUBLIC_BASE_URL: z
+    .union([z.literal(''), z.url({ protocol: /^https?$/ })])
+    .default('')
+    .transform((v) => v.replace(/\/+$/, '')),
+  // S3-compatible storage for review photos. Without it, uploads answer 503
+  // and everything else keeps working.
   S3_ENDPOINT: z.string().optional(),
   S3_REGION: z.string().default('eu-central-1'),
   S3_BUCKET: z.string().default('mestni-photos'),
   S3_ACCESS_KEY: z.string().optional(),
   S3_SECRET_KEY: z.string().optional(),
+  // Largest accepted photo upload, in bytes (default 10 MB).
+  PHOTO_MAX_BYTES: z.coerce.number().int().positive().default(10 * 1024 * 1024),
 });
 
 export type Config = z.infer<typeof schema> & {

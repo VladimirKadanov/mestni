@@ -8,6 +8,7 @@ import { buildApp, OPENAPI_PATH } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { createPool, type Db } from '../src/db.js';
 import { runMigrations } from '../src/migrate.js';
+import { MemoryStorage, type ObjectStorage } from '../src/lib/storage.js';
 
 export const TEST_DATABASE_URL =
   process.env.TEST_DATABASE_URL ?? 'postgres://mestni:mestni@localhost:5432/mestni_test';
@@ -16,10 +17,15 @@ export interface TestContext {
   app: FastifyInstance;
   db: Db;
   sentCodes: Map<string, string>;
+  /** In-memory photo storage (null when set up without storage). */
+  storage: MemoryStorage | null;
 }
 
-/** Fresh schema + app with a mailer that records codes instead of sending them. */
-export async function setup(): Promise<TestContext> {
+/**
+ * Fresh schema + app with a mailer that records codes instead of sending them
+ * and in-memory photo storage (pass `storage: null` for an app without it).
+ */
+export async function setup(opts: { storage?: MemoryStorage | null; env?: Record<string, string> } = {}): Promise<TestContext> {
   const db = createPool(TEST_DATABASE_URL);
   await db.query('drop schema if exists public cascade; create schema public;');
   await runMigrations(db, () => {});
@@ -30,11 +36,14 @@ export async function setup(): Promise<TestContext> {
     AUTH_TEST_ACCOUNTS: 'review@mestni.test:123456',
     RATE_LIMIT_ENABLED: 'false',
     CORS_ORIGINS: 'http://localhost:8081',
+    ...opts.env,
   });
   const sentCodes = new Map<string, string>();
+  const storage = opts.storage === undefined ? new MemoryStorage() : opts.storage;
   const app = await buildApp({
     cfg,
     db,
+    storage: storage satisfies ObjectStorage | null,
     logger: false,
     mailer: {
       async sendSignInCode(to, code) {
@@ -43,7 +52,7 @@ export async function setup(): Promise<TestContext> {
     },
   });
   await app.ready();
-  return { app, db, sentCodes };
+  return { app, db, sentCodes, storage };
 }
 
 export async function teardown(ctx: TestContext) {
@@ -89,6 +98,33 @@ export async function insertVenue(
     );
   }
   return id;
+}
+
+/** A multipart/form-data body with one file part. */
+export function multipartFile(
+  data: Buffer,
+  { field = 'file', filename = 'photo.jpg', contentType = 'image/jpeg' } = {},
+): { payload: Buffer; headers: Record<string, string> } {
+  const boundary = '----mestni-test-boundary';
+  const payload = Buffer.concat([
+    Buffer.from(
+      `--${boundary}\r\nContent-Disposition: form-data; name="${field}"; filename="${filename}"\r\n` +
+        `Content-Type: ${contentType}\r\n\r\n`,
+    ),
+    data,
+    Buffer.from(`\r\n--${boundary}--\r\n`),
+  ]);
+  return { payload, headers: { 'content-type': `multipart/form-data; boundary=${boundary}` } };
+}
+
+/** Adds a published review by a new user, for score and ranking tests. */
+export async function insertReview(db: Db, venueId: string, rating: number, email: string): Promise<string> {
+  const { rows } = await db.query<{ id: string }>(
+    `with p as (insert into profiles (email, display_name) values ($1::text, $1::text) on conflict (email) do update set email = excluded.email returning id)
+     insert into reviews (restaurant_id, profile_id, rating, visited_on) select $2, id, $3, '2026-11-01' from p returning id`,
+    [email, venueId, rating],
+  );
+  return rows[0]!.id;
 }
 
 // ---------------------------------------------------------------------------

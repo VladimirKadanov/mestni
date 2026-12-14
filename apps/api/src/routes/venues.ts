@@ -1,16 +1,41 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { Db } from '../db.js';
+import type { RouteDeps } from '../deps.js';
 import { decodeCursor, encodeCursor } from '../lib/cursor.js';
 import { notFound, parse } from '../lib/errors.js';
 import {
   REVIEW_SELECT,
   VENUE_SELECT,
-  serializeReview,
+  serializeReviews,
   serializeVenueSummary,
   type ReviewRow,
   type VenueRow,
 } from '../lib/serialize.js';
+import { LIST_ORDER } from './lists.js';
+
+/** Largest map viewport, in degrees each way (Bulgaria is about 7 x 3). */
+export const MAX_BBOX_SPAN_DEG = 10;
+const MAX_LIMIT = 50;
+const MAX_LIMIT_BBOX = 200;
+
+/** `west,south,east,north` in degrees (WGS 84). Boxes across the antimeridian are not supported. */
+const bboxParam = z.string().transform((s, ctx) => {
+  const parts = s.split(',').map((x) => x.trim());
+  const nums = parts.map(Number);
+  if (parts.length !== 4 || parts.some((x) => x === '') || nums.some((n) => !Number.isFinite(n))) {
+    ctx.addIssue({ code: 'custom', message: 'bbox must be west,south,east,north in degrees' });
+    return z.NEVER;
+  }
+  const [west, south, east, north] = nums as [number, number, number, number];
+  if ([west, east].some((x) => x < -180 || x > 180) || [south, north].some((y) => y < -90 || y > 90)) {
+    ctx.addIssue({ code: 'custom', message: 'bbox is outside -180..180 / -90..90' });
+  } else if (west >= east || south >= north) {
+    ctx.addIssue({ code: 'custom', message: 'bbox needs west < east and south < north' });
+  } else if (east - west > MAX_BBOX_SPAN_DEG || north - south > MAX_BBOX_SPAN_DEG) {
+    ctx.addIssue({ code: 'custom', message: `bbox can span at most ${MAX_BBOX_SPAN_DEG} degrees each way` });
+  }
+  return { west, south, east, north };
+});
 
 const searchQuery = z
   .object({
@@ -20,9 +45,14 @@ const searchQuery = z
     lat: z.coerce.number().min(-90).max(90).optional(),
     lng: z.coerce.number().min(-180).max(180).optional(),
     radiusM: z.coerce.number().int().min(100).max(50_000).default(3000),
+    bbox: bboxParam.optional(),
     sort: z.enum(['relevance', 'top', 'distance', 'reviews', 'newest']).optional(),
     cursor: z.string().optional(),
-    limit: z.coerce.number().int().min(1).max(50).default(20),
+    limit: z.coerce.number().int().min(1).max(MAX_LIMIT_BBOX).default(20),
+  })
+  .refine((v) => v.bbox !== undefined || v.limit <= MAX_LIMIT, {
+    message: `limit can be at most ${MAX_LIMIT} (${MAX_LIMIT_BBOX} with bbox)`,
+    path: ['limit'],
   })
   .refine((v) => (v.lat === undefined) === (v.lng === undefined), {
     message: 'lat and lng must be sent together',
@@ -42,7 +72,7 @@ const isOffsetCursor = (v: unknown): v is { o: number } =>
 
 const venueParams = z.object({ venueId: z.uuid() });
 
-export function venueRoutes(app: FastifyInstance, { db }: { db: Db }) {
+export function venueRoutes(app: FastifyInstance, { db, photoUrls }: RouteDeps) {
   app.get('/v1/venues', async (req) => {
     const q = parse(searchQuery, req.query);
     const offset = decodeCursor(q.cursor, isOffsetCursor)?.o ?? 0;
@@ -67,14 +97,20 @@ export function venueRoutes(app: FastifyInstance, { db }: { db: Db }) {
       // punctuation was typed) matches everything.
       where.push(`(${keyParam} = '' or r.search_text like '%' || ${keyParam} || '%' or ${keyParam} <% r.search_text)`);
     }
+    if (q.bbox) {
+      // Planar lat/lng box (what a map shows), on the geometry index from 0003.
+      const { west, south, east, north } = q.bbox;
+      where.push(`r.location::geometry && st_makeenvelope(${p(west)}, ${p(south)}, ${p(east)}, ${p(north)}, 4326)`);
+    }
     let point: string | null = null;
     if (q.lat !== undefined && q.lng !== undefined) {
       point = `st_makepoint(${p(q.lng)}, ${p(q.lat)})::geography`;
       extraSelect.push(`st_distance(r.location, ${point}) as distance_m`);
-      where.push(`st_dwithin(r.location, ${point}, ${p(q.radiusM)})`);
+      // With a bbox the box is the area; the point only adds distanceM.
+      if (!q.bbox) where.push(`st_dwithin(r.location, ${point}, ${p(q.radiusM)})`);
     }
 
-    const sort = q.sort ?? (q.q ? 'relevance' : point ? 'distance' : 'top');
+    const sort = q.sort ?? (q.q ? 'relevance' : point && !q.bbox ? 'distance' : 'top');
     const orderBy = {
       relevance: `(r.search_text like ${keyParam} || '%') desc, word_similarity(${keyParam}, r.search_text) desc, r.ranking_score desc`,
       top: `r.ranking_score desc, r.review_count desc`,
@@ -93,7 +129,7 @@ export function venueRoutes(app: FastifyInstance, { db }: { db: Db }) {
       params,
     );
     return {
-      items: rows.slice(0, q.limit).map(serializeVenueSummary),
+      items: rows.slice(0, q.limit).map((v) => serializeVenueSummary(v, photoUrls)),
       nextCursor: rows.length > q.limit ? encodeCursor({ o: offset + q.limit }) : null,
     };
   });
@@ -101,9 +137,18 @@ export function venueRoutes(app: FastifyInstance, { db }: { db: Db }) {
   app.get('/v1/venues/:venueId', async (req) => {
     const { venueId } = parse(venueParams, req.params);
     const { rows } = await db.query<
-      VenueRow & { phone: string | null; website: string | null; opening_hours: string | null; is_claimed: boolean; status: 'active' | 'closed' }
+      VenueRow & {
+        phone: string | null;
+        website: string | null;
+        opening_hours: string | null;
+        is_claimed: boolean;
+        status: 'active' | 'closed';
+        photo_count: number;
+      }
     >(
-      `select ${VENUE_SELECT}, r.phone, r.website, r.opening_hours, r.is_claimed, r.status
+      `select ${VENUE_SELECT}, r.phone, r.website, r.opening_hours, r.is_claimed, r.status,
+              (select count(*)::int from review_photos ph join reviews prv on prv.id = ph.review_id
+                where prv.restaurant_id = r.id and prv.status = 'published') as photo_count
          from restaurants_with_scores r
          join cities c on c.id = r.city_id
         where r.id = $1 and r.status <> 'hidden' and venue_is_listed(r.verification_status)`,
@@ -113,23 +158,35 @@ export function venueRoutes(app: FastifyInstance, { db }: { db: Db }) {
     if (!v) throw notFound('Venue');
 
     let myReview = null;
+    let myListIds: string[] | undefined;
     if (req.auth) {
-      const mine = await db.query<ReviewRow>(
-        `select ${REVIEW_SELECT} from reviews rv join profiles p on p.id = rv.profile_id
-          where rv.restaurant_id = $1 and rv.profile_id = $2`,
-        [venueId, req.auth.profileId],
-      );
-      if (mine.rows[0]) myReview = serializeReview(mine.rows[0]);
+      const [mine, lists] = await Promise.all([
+        db.query<ReviewRow>(
+          `select ${REVIEW_SELECT} from reviews rv join profiles p on p.id = rv.profile_id
+            where rv.restaurant_id = $1 and rv.profile_id = $2`,
+          [venueId, req.auth.profileId],
+        ),
+        db.query<{ id: string }>(
+          `select l.id from lists l join list_items li on li.list_id = l.id
+            where l.profile_id = $1 and li.restaurant_id = $2
+            order by ${LIST_ORDER}`,
+          [req.auth.profileId, venueId],
+        ),
+      ]);
+      if (mine.rows[0]) myReview = (await serializeReviews(db, mine.rows, photoUrls))[0];
+      myListIds = lists.rows.map((l) => l.id);
     }
 
     return {
-      ...serializeVenueSummary(v),
+      ...serializeVenueSummary(v, photoUrls),
       phone: v.phone,
       website: v.website,
       openingHours: v.opening_hours,
       isClaimed: v.is_claimed,
       status: v.status,
+      photoCount: v.photo_count,
       myReview,
+      ...(myListIds ? { myListIds } : {}),
     };
   });
 }

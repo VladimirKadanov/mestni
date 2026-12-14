@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import cors from '@fastify/cors';
+import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
@@ -10,9 +11,14 @@ import type { Config } from './config.js';
 import type { Db } from './db.js';
 import { createMailer, type Mailer } from './lib/email.js';
 import { registerErrorHandler } from './lib/errors.js';
+import { photoUrlBuilder } from './lib/serialize.js';
+import { createStorage, type ObjectStorage } from './lib/storage.js';
 import { registerAuth } from './plugins/auth.js';
 import { authRoutes, CODE_TTL_SEC } from './routes/auth.js';
+import { listRoutes } from './routes/lists.js';
 import { meRoutes } from './routes/me.js';
+import { photoRoutes } from './routes/photos.js';
+import { rankingRoutes } from './routes/rankings.js';
 import { referenceRoutes } from './routes/reference.js';
 import { reviewRoutes } from './routes/reviews.js';
 import { venueRoutes } from './routes/venues.js';
@@ -23,10 +29,12 @@ export interface AppDeps {
   cfg: Config;
   db: Db;
   mailer?: Mailer;
+  /** Defaults to S3 from the config (null if not configured). Tests pass MemoryStorage. */
+  storage?: ObjectStorage | null;
   logger?: FastifyServerOptions['logger'];
 }
 
-export async function buildApp({ cfg, db, mailer, logger }: AppDeps) {
+export async function buildApp({ cfg, db, mailer, storage, logger }: AppDeps) {
   const app = Fastify({
     logger: logger ?? { level: cfg.LOG_LEVEL, redact: ['req.headers.authorization'] },
     trustProxy: cfg.TRUST_PROXY,
@@ -38,8 +46,9 @@ export async function buildApp({ cfg, db, mailer, logger }: AppDeps) {
   await app.register(cors, {
     origin: cfg.CORS_ORIGINS ? cfg.CORS_ORIGINS.split(',').map((s) => s.trim()) : false,
     // The default is GET, HEAD, POST only; PATCH /v1/me, PATCH and DELETE on
-    // reviews and DELETE /v1/me need preflight approval in browsers (Expo web).
-    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE'],
+    // reviews, PUT on list items and DELETE /v1/me need preflight approval in
+    // browsers (Expo web).
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
   });
   await app.register(rateLimit, {
     global: true,
@@ -47,6 +56,11 @@ export async function buildApp({ cfg, db, mailer, logger }: AppDeps) {
     max: 300,
     timeWindow: '1 minute',
     enableDraftSpec: false,
+  });
+
+  // Photo uploads: one file per request, nothing else in the form.
+  await app.register(multipart, {
+    limits: { fileSize: cfg.PHOTO_MAX_BYTES, files: 1, fields: 0, parts: 1, fieldSize: 1024, headerPairs: 20 },
   });
 
   // Serve the contract and an explorer at /docs.
@@ -61,12 +75,21 @@ export async function buildApp({ cfg, db, mailer, logger }: AppDeps) {
     return { status: 'ok' };
   });
 
-  const deps = { db, cfg, mailer: mailer ?? createMailer(cfg, app.log, CODE_TTL_SEC / 60) };
+  const deps = {
+    db,
+    cfg,
+    mailer: mailer ?? createMailer(cfg, app.log, CODE_TTL_SEC / 60),
+    storage: storage === undefined ? createStorage(cfg) : storage,
+    photoUrls: photoUrlBuilder(cfg.PUBLIC_BASE_URL),
+  };
   authRoutes(app, deps);
   meRoutes(app, deps);
   referenceRoutes(app, deps);
   venueRoutes(app, deps);
   reviewRoutes(app, deps);
+  photoRoutes(app, deps);
+  listRoutes(app, deps);
+  rankingRoutes(app, deps);
 
   return app;
 }

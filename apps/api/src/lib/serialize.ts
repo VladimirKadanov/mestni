@@ -1,5 +1,54 @@
 // Row -> API shape mappers. Field names follow packages/api-contract/openapi.yaml.
 
+import type { Queryable } from '../db.js';
+
+export interface PhotoRow {
+  id: string;
+  width: number;
+  height: number;
+}
+
+/** Builds the public URLs of a photo's variants (see PUBLIC_BASE_URL). */
+export type PhotoUrls = (photoId: string) => { large: string; thumb: string };
+
+export function photoUrlBuilder(publicBaseUrl: string): PhotoUrls {
+  return (id) => ({
+    large: `${publicBaseUrl}/v1/photos/${id}/large`,
+    thumb: `${publicBaseUrl}/v1/photos/${id}/thumb`,
+  });
+}
+
+export function serializePhoto(p: PhotoRow, urls: PhotoUrls) {
+  return { id: p.id, width: p.width, height: p.height, urls: urls(p.id) };
+}
+
+export type SerializedPhoto = ReturnType<typeof serializePhoto>;
+
+/**
+ * Photos of the given reviews, in upload order, keyed by review id: one query
+ * for a whole page of reviews.
+ */
+export async function loadReviewPhotos(
+  db: Queryable,
+  reviewIds: string[],
+  urls: PhotoUrls,
+): Promise<Map<string, SerializedPhoto[]>> {
+  const byReview = new Map<string, SerializedPhoto[]>();
+  if (reviewIds.length === 0) return byReview;
+  const { rows } = await db.query<PhotoRow & { review_id: string }>(
+    `select id, review_id, width, height from review_photos
+      where review_id = any($1::uuid[])
+      order by created_at, id`,
+    [reviewIds],
+  );
+  for (const r of rows) {
+    const list = byReview.get(r.review_id) ?? [];
+    list.push(serializePhoto(r, urls));
+    byReview.set(r.review_id, list);
+  }
+  return byReview;
+}
+
 export interface ProfileRow {
   id: string;
   email: string;
@@ -49,7 +98,7 @@ export const REVIEW_SELECT = `
   p.id as author_id, p.display_name as author_display_name,
   p.avatar_url as author_avatar_url, p.review_count as author_review_count`;
 
-export function serializeReview(r: ReviewRow) {
+export function serializeReview(r: ReviewRow, photos: SerializedPhoto[]) {
   return {
     id: r.id,
     venueId: r.restaurant_id,
@@ -65,7 +114,18 @@ export function serializeReview(r: ReviewRow) {
       avatarUrl: r.author_avatar_url,
       reviewCount: r.author_review_count,
     },
+    photos,
   };
+}
+
+/** Serializes reviews with their photos (one extra query for all of them), in the same order. */
+export async function serializeReviews(db: Queryable, rows: ReviewRow[], urls: PhotoUrls) {
+  const photos = await loadReviewPhotos(
+    db,
+    rows.map((r) => r.id),
+    urls,
+  );
+  return rows.map((r) => serializeReview(r, photos.get(r.id) ?? []));
 }
 
 export interface VenueRow {
@@ -80,6 +140,7 @@ export interface VenueRow {
   cuisines: { slug: string; nameBg: string; nameEn: string }[];
   score: number | null;
   review_count: number;
+  cover_photo: PhotoRow | null;
   distance_m?: number | null;
 }
 
@@ -92,9 +153,16 @@ export const VENUE_SELECT = `
     select json_agg(json_build_object('slug', cu.slug, 'nameBg', cu.name_bg, 'nameEn', cu.name_en) order by cu.slug)
     from restaurant_cuisines rc join cuisines cu on cu.id = rc.cuisine_id
     where rc.restaurant_id = r.id
-  ), '[]'::json) as cuisines`;
+  ), '[]'::json) as cuisines,
+  (
+    select json_build_object('id', ph.id, 'width', ph.width, 'height', ph.height)
+    from reviews prv join review_photos ph on ph.review_id = prv.id
+    where prv.restaurant_id = r.id and prv.status = 'published'
+    order by ph.created_at desc, ph.id desc
+    limit 1
+  ) as cover_photo`;
 
-export function serializeVenueSummary(v: VenueRow) {
+export function serializeVenueSummary(v: VenueRow, urls: PhotoUrls) {
   return {
     id: v.id,
     name: v.name,
@@ -105,6 +173,7 @@ export function serializeVenueSummary(v: VenueRow) {
     location: { lat: v.lat, lng: v.lng },
     cuisines: v.cuisines,
     score: { value: v.score, reviewCount: v.review_count },
+    coverPhoto: v.cover_photo ? serializePhoto(v.cover_photo, urls) : null,
     ...(v.distance_m != null ? { distanceM: Math.round(v.distance_m) } : {}),
   };
 }

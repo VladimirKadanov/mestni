@@ -1,9 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { Db } from '../db.js';
+import { withTransaction, type Db } from '../db.js';
+import type { RouteDeps } from '../deps.js';
 import { decodeCursor, encodeCursor } from '../lib/cursor.js';
 import { ApiError, forbidden, notFound, parse } from '../lib/errors.js';
-import { REVIEW_SELECT, serializeReview, type ReviewRow } from '../lib/serialize.js';
+import { deleteStoredPhotos, photoKeysOfReviews } from '../lib/photos.js';
+import { REVIEW_SELECT, serializeReview, serializeReviews, type ReviewRow } from '../lib/serialize.js';
 import { requireAuth } from '../plugins/auth.js';
 
 export const pageQuery = z.object({
@@ -59,12 +61,12 @@ async function loadReview(db: Db, id: string) {
   return rows[0];
 }
 
-async function assertVenueExists(db: Db, venueId: string) {
+export async function assertVenueExists(db: Db, venueId: string) {
   const { rowCount } = await db.query(`select 1 from restaurants where id = $1 and status <> 'hidden' and venue_is_listed(verification_status)`, [venueId]);
   if (!rowCount) throw notFound('Venue');
 }
 
-export function reviewRoutes(app: FastifyInstance, { db }: { db: Db }) {
+export function reviewRoutes(app: FastifyInstance, { db, storage, photoUrls }: RouteDeps) {
   app.get('/v1/venues/:venueId/reviews', async (req) => {
     const { venueId } = parse(venueParams, req.params);
     const q = parse(pageQuery, req.query);
@@ -82,7 +84,7 @@ export function reviewRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const page = rows.slice(0, q.limit);
     const last = page.at(-1);
     return {
-      items: page.map(serializeReview),
+      items: await serializeReviews(db, page, photoUrls),
       nextCursor: rows.length > q.limit && last ? encodeCursor({ t: last.cursor_t, id: last.id }) : null,
     };
   });
@@ -115,7 +117,7 @@ export function reviewRoutes(app: FastifyInstance, { db }: { db: Db }) {
       if (!inserted.rows[0]) {
         throw new ApiError(409, 'review_exists', 'You have already reviewed this venue; edit your review instead');
       }
-      return reply.code(201).send(serializeReview((await loadReview(db, inserted.rows[0].id))!));
+      return reply.code(201).send(serializeReview((await loadReview(db, inserted.rows[0].id))!, []));
     },
   );
 
@@ -134,7 +136,7 @@ export function reviewRoutes(app: FastifyInstance, { db }: { db: Db }) {
        where id = $1`,
       [reviewId, body.rating ?? null, body.body ?? null, body.visitedOn ?? null],
     );
-    return serializeReview((await loadReview(db, reviewId))!);
+    return (await serializeReviews(db, [(await loadReview(db, reviewId))!], photoUrls))[0];
   });
 
   app.delete('/v1/reviews/:reviewId', async (req, reply) => {
@@ -143,7 +145,14 @@ export function reviewRoutes(app: FastifyInstance, { db }: { db: Db }) {
     const existing = await loadReview(db, reviewId);
     if (!existing) throw notFound('Review');
     if (existing.author_id !== auth.profileId) throw forbidden();
-    await db.query(`delete from reviews where id = $1`, [reviewId]);
+    const keys = await withTransaction(db, async (tx) => {
+      // Uploads lock the review row too, so no photo slips in between.
+      await tx.query(`select 1 from reviews where id = $1 for update`, [reviewId]);
+      const photoKeys = await photoKeysOfReviews(tx, `rv.id = $1`, [reviewId]);
+      await tx.query(`delete from reviews where id = $1`, [reviewId]);
+      return photoKeys;
+    });
+    await deleteStoredPhotos(storage, keys, req.log);
     return reply.code(204).send();
   });
 
