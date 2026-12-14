@@ -67,6 +67,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f apps/api/Dockerfile -t mestni-api .
+      - name: Photo processing (sharp) works in the image
+        run: >-
+          docker run --rm mestni-api node -e
+          "import('sharp').then(m => m.default({create:{width:8,height:8,channels:3,background:'#fff'}}).jpeg().toBuffer()).then(b => console.log('sharp ok', b.length))"
       - run: docker build -t mestni-backup infra/backup
 
   mobile:
