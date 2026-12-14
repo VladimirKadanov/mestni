@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Db } from '../db.js';
-import { unauthorized } from '../lib/errors.js';
+import { forbidden, unauthorized } from '../lib/errors.js';
 import { hashSessionToken } from '../lib/tokens.js';
 
 export interface AuthUser {
@@ -39,4 +39,16 @@ export function registerAuth(app: FastifyInstance, db: Db) {
 export function requireAuth(req: FastifyRequest): AuthUser {
   if (!req.auth) throw unauthorized();
   return req.auth;
+}
+
+/** For profiles with role 'admin' (set by hand; see docs/operations.md). Returns the profile id. */
+export async function requireAdmin(db: Db, req: FastifyRequest): Promise<string> {
+  const auth = requireAuth(req);
+  if (!(await isAdmin(db, auth.profileId))) throw forbidden();
+  return auth.profileId;
+}
+
+export async function isAdmin(db: Db, profileId: string): Promise<boolean> {
+  const { rows } = await db.query<{ role: string }>(`select role from profiles where id = $1`, [profileId]);
+  return rows[0]?.role === 'admin';
 }

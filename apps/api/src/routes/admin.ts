@@ -1,11 +1,20 @@
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { withTransaction, type Db, type Queryable } from '../db.js';
+import { withTransaction } from '../db.js';
 import type { RouteDeps } from '../deps.js';
-import type { Mailer, Notice } from '../lib/email.js';
-import { ApiError, forbidden, notFound, parse } from '../lib/errors.js';
-import { HIDE_REASONS, hiddenNotice, restoredNotice } from '../lib/moderation.js';
-import { requireAuth } from '../plugins/auth.js';
+import type { Mailer } from '../lib/email.js';
+import { ApiError, notFound, parse } from '../lib/errors.js';
+import {
+  HIDE_REASONS,
+  hideLockedReview,
+  lockReview,
+  notifyModeration,
+  restoredNotice,
+  sendHiddenNotice,
+  venueNameFor,
+  type ModerationActionRow,
+} from '../lib/moderation.js';
+import { requireAdmin } from '../plugins/auth.js';
 
 // Moderation for profiles with role 'admin' (set by hand in the database; see
 // docs/operations.md). Hiding a review emails its author the statement of
@@ -17,65 +26,7 @@ const explanation = z.string().trim().min(1).max(1000);
 const hideBody = z.strictObject({ reason: z.enum(HIDE_REASONS), explanation });
 const restoreBody = z.strictObject({ explanation });
 
-async function requireAdmin(db: Db, req: FastifyRequest): Promise<string> {
-  const auth = requireAuth(req);
-  const { rows } = await db.query<{ role: string }>(`select role from profiles where id = $1`, [auth.profileId]);
-  if (rows[0]?.role !== 'admin') throw forbidden();
-  return auth.profileId;
-}
-
-interface ReviewForNotice {
-  status: 'published' | 'hidden';
-  profile_id: string;
-  restaurant_id: string;
-  visited_on: string;
-  email: string;
-  display_name: string | null;
-  locale: 'bg' | 'en';
-  venue_name: string;
-  venue_name_latin: string | null;
-}
-
-/** Locks the review and loads what the author's email needs. */
-async function lockReview(tx: Queryable, reviewId: string) {
-  const { rows } = await tx.query<ReviewForNotice>(
-    `select rv.status, rv.profile_id, rv.restaurant_id, rv.visited_on, p.email, p.display_name, p.locale,
-            r.name as venue_name, r.name_latin as venue_name_latin
-       from reviews rv
-       join profiles p on p.id = rv.profile_id
-       join restaurants r on r.id = rv.restaurant_id
-      where rv.id = $1
-      for update of rv`,
-    [reviewId],
-  );
-  if (!rows[0]) throw notFound('Review');
-  return rows[0];
-}
-
-/** Sends after the commit; a failed send is logged and leaves notified_at null. */
-async function notify(db: Db, mailer: Mailer, req: FastifyRequest, actionId: string, to: string, notice: Notice) {
-  try {
-    await mailer.sendNotice(to, notice);
-  } catch (err) {
-    req.log.error({ err, actionId }, 'moderation email not sent');
-    return false;
-  }
-  try {
-    await db.query(`update moderation_actions set notified_at = now() where id = $1`, [actionId]);
-  } catch (err) {
-    req.log.error({ err, actionId }, 'moderation email sent, but notified_at not recorded');
-  }
-  return true;
-}
-
-function serializeAction(row: {
-  id: string;
-  review_id: string;
-  action: string;
-  reason: string | null;
-  explanation: string;
-  created_at: Date;
-}, emailSent: boolean) {
+function serializeAction(row: ModerationActionRow, emailSent: boolean) {
   return {
     id: row.id,
     reviewId: row.review_id,
@@ -140,35 +91,11 @@ export function adminRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Ma
     const moderatorId = await requireAdmin(db, req);
     const { reviewId } = parse(reviewParams, req.params);
     const body = parse(hideBody, req.body);
-    const { review, action, reported } = await withTransaction(db, async (tx) => {
-      const review = await lockReview(tx, reviewId);
-      if (review.status === 'hidden') throw new ApiError(409, 'already_hidden', 'The review is already hidden');
-      await tx.query(`update reviews set status = 'hidden' where id = $1`, [reviewId]);
-      const reports = await tx.query(
-        `update reports set status = 'action_taken', resolved_at = now()
-          where review_id = $1 and status = 'open'`,
-        [reviewId],
-      );
-      const { rows } = await tx.query(
-        `insert into moderation_actions (review_id, profile_id, restaurant_id, action, reason, explanation, moderator_id)
-         values ($1, $2, $3, 'hide', $4, $5, $6)
-         returning id, review_id, action, reason, explanation, created_at`,
-        [reviewId, review.profile_id, review.restaurant_id, body.reason, body.explanation, moderatorId],
-      );
-      return { review, action: rows[0], reported: (reports.rowCount ?? 0) > 0 };
-    });
-    const notice = hiddenNotice(body.reason, {
-      locale: review.locale,
-      displayName: review.display_name,
-      venueName: review.locale === 'en' ? (review.venue_name_latin ?? review.venue_name) : review.venue_name,
-      visitedOn: review.visited_on,
-      explanation: body.explanation,
-      reported,
-      contactEmail: cfg.CONTACT_EMAIL,
-      legalBaseUrl: cfg.LEGAL_BASE_URL,
-    });
-    const sent = await notify(db, mailer, req, action.id, review.email, notice);
-    return serializeAction(action, sent);
+    const hidden = await withTransaction(db, async (tx) =>
+      hideLockedReview(tx, await lockReview(tx, reviewId), { ...body, moderatorId }),
+    );
+    const sent = await sendHiddenNotice(db, mailer, cfg, req.log, hidden);
+    return serializeAction(hidden.action, sent);
   });
 
   app.post('/v1/admin/reviews/:reviewId/restore', async (req) => {
@@ -179,24 +106,24 @@ export function adminRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Ma
       const review = await lockReview(tx, reviewId);
       if (review.status !== 'hidden') throw new ApiError(409, 'not_hidden', 'The review is not hidden');
       await tx.query(`update reviews set status = 'published' where id = $1`, [reviewId]);
-      const { rows } = await tx.query(
+      const { rows } = await tx.query<ModerationActionRow>(
         `insert into moderation_actions (review_id, profile_id, restaurant_id, action, explanation, moderator_id)
          values ($1, $2, $3, 'restore', $4, $5)
          returning id, review_id, action, reason, explanation, created_at`,
         [reviewId, review.profile_id, review.restaurant_id, body.explanation, moderatorId],
       );
-      return { review, action: rows[0] };
+      return { review, action: rows[0]! };
     });
     const notice = restoredNotice({
       locale: review.locale,
       displayName: review.display_name,
-      venueName: review.locale === 'en' ? (review.venue_name_latin ?? review.venue_name) : review.venue_name,
+      venueName: venueNameFor(review.locale, review.venue_name, review.venue_name_latin),
       visitedOn: review.visited_on,
       explanation: body.explanation,
       contactEmail: cfg.CONTACT_EMAIL,
       legalBaseUrl: cfg.LEGAL_BASE_URL,
     });
-    const sent = await notify(db, mailer, req, action.id, review.email, notice);
+    const sent = await notifyModeration(db, mailer, req.log, action.id, review.email, notice);
     return serializeAction(action, sent);
   });
 
