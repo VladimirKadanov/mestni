@@ -26,6 +26,10 @@ export interface VenueSearch {
   q?: string;
   city?: string;
   cuisine?: string;
+  /** With `lng`: only venues within `radiusM` (default 3000) of this point, each with `distanceM`. */
+  lat?: number;
+  lng?: number;
+  radiusM?: number;
   sort?: 'relevance' | 'top' | 'distance' | 'reviews' | 'newest';
 }
 

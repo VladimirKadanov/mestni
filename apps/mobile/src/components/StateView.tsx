@@ -24,13 +24,21 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   );
 }
 
-export function EmptyState({ message }: { message: string }) {
+export interface EmptyAction {
+  label: string;
+  onPress: () => void;
+}
+
+export function EmptyState({ message, actions = [] }: { message: string; actions?: EmptyAction[] }) {
   return (
     <View style={styles.center}>
       <ShevitsaMark size={35} />
       <Text variant="body" tone="secondary" style={styles.text}>
         {message}
       </Text>
+      {actions.map((a) => (
+        <Button key={a.label} label={a.label} variant="secondary" fullWidth={false} onPress={a.onPress} />
+      ))}
     </View>
   );
 }

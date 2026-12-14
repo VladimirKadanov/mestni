@@ -6,20 +6,22 @@ import { VenueCard, colors, space } from '@mestni/ui';
 import { useI18n } from '@/i18n/I18nProvider';
 import { reviewCountLabel, scoreLabel, venueMeta, venueName } from '@/lib/format';
 import type { VenueSummary } from '@/lib/types';
-import { EmptyState, ErrorState, Loading } from './StateView';
+import { EmptyState, ErrorState, Loading, type EmptyAction } from './StateView';
 
 type Page = { items: VenueSummary[]; nextCursor: string | null };
 
 interface VenueListProps {
   query: UseInfiniteQueryResult<InfiniteData<Page>>;
   emptyMessage: string;
+  /** Buttons under the empty message, e.g. clear the cuisine filter or widen the radius. */
+  emptyActions?: EmptyAction[];
   header?: ReactElement;
   /** Shown while the query is disabled (e.g. search with nothing typed yet). */
   idle?: ReactElement;
 }
 
 /** Venue results with paging, pull-to-refresh and the loading, error and empty states. */
-export function VenueList({ query, emptyMessage, header, idle }: VenueListProps) {
+export function VenueList({ query, emptyMessage, emptyActions, header, idle }: VenueListProps) {
   const { t, locale } = useI18n();
   const router = useRouter();
   const items = query.data?.pages.flatMap((p) => p.items) ?? [];
@@ -27,7 +29,7 @@ export function VenueList({ query, emptyMessage, header, idle }: VenueListProps)
   let body: ReactElement | null = null;
   if (query.isPending) body = query.fetchStatus === 'idle' ? (idle ?? null) : <Loading />;
   else if (query.isError && !items.length) body = <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
-  else if (query.isSuccess && !items.length) body = <EmptyState message={emptyMessage} />;
+  else if (query.isSuccess && !items.length) body = <EmptyState message={emptyMessage} actions={emptyActions} />;
 
   return (
     <FlatList

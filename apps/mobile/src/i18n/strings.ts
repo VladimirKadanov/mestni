@@ -59,6 +59,32 @@ const bg = {
     resultsIn: 'Резултати в {city}',
   },
 
+  filters: {
+    cuisineEmpty: 'Няма места с кухня „{cuisine}“ тук.',
+    clearCuisine: 'Покажи всички кухни',
+  },
+
+  near: {
+    toggle: 'Близо до мен',
+    sortLabel: 'Подредба',
+    top: 'Най-добри',
+    radiusLabel: 'Разстояние от теб',
+    within: 'До {distance} от теб',
+    locating: 'Търсим къде си…',
+    empty: 'Няма места до {distance} от теб.',
+    widen: 'Търси до {distance}',
+    deniedTitle: 'Нямаме достъп до местоположението ти',
+    denied: 'За да покажем места наоколо, разреши достъп до местоположението. Ползваме го само докато приложението е отворено.',
+    blocked: 'Достъпът до местоположението е изключен за Местни. Можеш да го разрешиш от настройките на телефона.',
+    blockedWeb: 'Браузърът блокира достъпа до местоположението. Разреши го от настройките на сайта и опитай пак.',
+    servicesOff: 'Местоположението на телефона е изключено. Включи го от настройките и опитай пак.',
+    timeout: 'Не успяхме да те намерим навреме. Опитай пак, на открито става по-бързо.',
+    unavailable: 'Това устройство не може да покаже местоположението си.',
+    allow: 'Разреши достъп',
+    openSettings: 'Към настройките',
+  },
+
+
   venue: {
     score: 'Оценка {score} от 5',
     noScore: 'Все още няма достатъчно ревюта',
@@ -246,6 +272,32 @@ const en: Strings = {
     noResults: 'Nothing found for “{q}”.',
     resultsIn: 'Results in {city}',
   },
+
+  filters: {
+    cuisineEmpty: 'No “{cuisine}” places here.',
+    clearCuisine: 'Show all cuisines',
+  },
+
+  near: {
+    toggle: 'Near me',
+    sortLabel: 'Sort',
+    top: 'Top rated',
+    radiusLabel: 'Distance from you',
+    within: 'Within {distance} of you',
+    locating: 'Finding your location…',
+    empty: 'No places within {distance} of you.',
+    widen: 'Search within {distance}',
+    deniedTitle: "We can't see your location",
+    denied: 'To show places around you, allow location access. We only use it while the app is open.',
+    blocked: 'Location access is turned off for Mestni. You can allow it in your phone settings.',
+    blockedWeb: 'Your browser is blocking location access. Allow it in the site settings and try again.',
+    servicesOff: 'Location is turned off on your phone. Turn it on in settings and try again.',
+    timeout: "We couldn't find you in time. Try again; it's quicker outdoors.",
+    unavailable: "This device can't share its location.",
+    allow: 'Allow access',
+    openSettings: 'Open settings',
+  },
+
 
   venue: {
     score: 'Score {score} out of 5',
