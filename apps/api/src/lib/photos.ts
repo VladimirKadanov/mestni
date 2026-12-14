@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import type { FastifyBaseLogger } from 'fastify';
+import type { FastifyRequest } from 'fastify';
 import type { Queryable } from '../db.js';
 import { ApiError } from './errors.js';
 import type { ObjectStorage } from './storage.js';
@@ -46,6 +46,14 @@ export interface ProcessedVariant {
  * to keep it; never add withMetadata()/keepExif() here.
  */
 export async function processPhoto(input: Buffer): Promise<Record<PhotoVariant, ProcessedVariant>> {
+  return processImage(input, PHOTO_VARIANTS);
+}
+
+/** processPhoto with any set of sizes (longer side in pixels); claim proofs use one. */
+export async function processImage<K extends string>(
+  input: Buffer,
+  sizes: Record<K, number>,
+): Promise<Record<K, ProcessedVariant>> {
   if (!sniffImageType(input)) {
     throw new ApiError(415, 'unsupported_image_type', 'Only JPEG, PNG and WebP images are accepted');
   }
@@ -61,8 +69,9 @@ export async function processPhoto(input: Buffer): Promise<Record<PhotoVariant, 
         .toBuffer({ resolveWithObject: true });
       return { data, width: info.width, height: info.height };
     };
-    const [large, thumb] = await Promise.all([render(PHOTO_VARIANTS.large), render(PHOTO_VARIANTS.thumb)]);
-    return { large, thumb };
+    const names = Object.keys(sizes) as K[];
+    const rendered = await Promise.all(names.map((n) => render(sizes[n])));
+    return Object.fromEntries(names.map((n, i) => [n, rendered[i]])) as Record<K, ProcessedVariant>;
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     if (/pixel limit/i.test(message)) {
@@ -73,16 +82,58 @@ export async function processPhoto(input: Buffer): Promise<Record<PhotoVariant, 
 }
 
 /**
+ * Reads the one image of a multipart upload (field "file"), with the size and
+ * part limits set in app.ts mapped to API errors.
+ */
+export async function readImageUpload(req: FastifyRequest, maxBytes: number): Promise<Buffer> {
+  if (!req.isMultipart()) {
+    throw new ApiError(400, 'validation_error', 'Send the image as multipart/form-data in the field "file"');
+  }
+  try {
+    const file = await req.file();
+    if (!file || file.fieldname !== 'file') {
+      throw new ApiError(400, 'validation_error', 'Send the image in the multipart field "file"', [
+        { path: 'file', message: 'Required' },
+      ]);
+    }
+    return await file.toBuffer();
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    const code = (err as { code?: string }).code;
+    if (code === 'FST_REQ_FILE_TOO_LARGE') {
+      throw new ApiError(413, 'photo_too_large', `The image is larger than ${Math.floor(maxBytes / 1024 / 1024)} MB`);
+    }
+    if (code === 'FST_FILES_LIMIT' || code === 'FST_PARTS_LIMIT' || code === 'FST_FIELDS_LIMIT') {
+      throw new ApiError(400, 'validation_error', 'Send exactly one image per request, in the field "file"');
+    }
+    throw err;
+  }
+}
+
+export const storageUnavailable = () =>
+  new ApiError(503, 'photo_storage_unavailable', 'Photo uploads are not available right now');
+
+/** Enough of a logger for best-effort file deletes (FastifyBaseLogger fits). */
+export interface ErrorLog {
+  error(obj: object, msg: string): void;
+}
+
+/**
  * Deletes the stored files of photos whose rows are already gone. Best effort:
  * runs after the database commit, logs and swallows failures.
  */
 export async function deleteStoredPhotos(
   storage: ObjectStorage | null,
   storageKeys: string[],
-  log: FastifyBaseLogger,
+  log: ErrorLog,
 ): Promise<void> {
-  if (!storage || storageKeys.length === 0) return;
   const keys = storageKeys.flatMap((k) => (Object.keys(PHOTO_VARIANTS) as PhotoVariant[]).map((v) => variantKey(k, v)));
+  await deleteStoredFiles(storage, keys, log);
+}
+
+/** Deletes stored objects by their exact keys; same best-effort rules as deleteStoredPhotos. */
+export async function deleteStoredFiles(storage: ObjectStorage | null, keys: string[], log: ErrorLog): Promise<void> {
+  if (!storage || keys.length === 0) return;
   // A few at a time, so deleting an account with many photos doesn't flood storage.
   for (let i = 0; i < keys.length; i += 10) {
     const results = await Promise.allSettled(keys.slice(i, i + 10).map((k) => storage.delete(k)));

@@ -96,7 +96,10 @@ export interface paths {
         post?: never;
         /**
          * Delete the account and everything it wrote (GDPR)
-         * @description Permanent. Deletes the profile, its reviews (with their photos), reports, lists and sessions.
+         * @description Permanent. Deletes the profile, its reviews (with their photos),
+         *     reports, lists, sessions, venue claims (with their proof images),
+         *     ownerships and replies to reviews. A venue whose last owner is deleted
+         *     is no longer `isClaimed`.
          */
         delete: operations["deleteMe"];
         options?: never;
@@ -119,6 +122,77 @@ export interface paths {
         get: operations["listMyReviews"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in user's venue claims, newest first */
+        get: operations["listMyClaims"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/claims/{claimId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claimId: components["parameters"]["ClaimId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Withdraw a pending claim
+         * @description Its proof images are deleted. 409 `claim_not_pending` once decided.
+         */
+        delete: operations["withdrawClaim"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/claims/{claimId}/proofs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claimId: components["parameters"]["ClaimId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a proof image to your pending claim
+         * @description A photo of a receipt, an invoice or the venue's sign that shows you run
+         *     the venue. Same upload rules as review photos (one image per request in
+         *     the multipart field `file`, JPEG, PNG or WebP, up to 10 MB and 50
+         *     megapixels; metadata is removed). At most 3 per claim, only while the
+         *     claim is pending. Proof images are never public: only administrators
+         *     can see them, and they are deleted 90 days after the decision (at once
+         *     when the claim is withdrawn).
+         *
+         *     Errors: 409 `claim_not_pending`, 413 `photo_too_large`,
+         *     415 `unsupported_image_type`, 422 `invalid_image`, `image_too_large`
+         *     or `proof_limit_reached`, 503 `photo_storage_unavailable`.
+         */
+        post: operations["uploadClaimProof"];
         delete?: never;
         options?: never;
         head?: never;
@@ -314,11 +388,47 @@ export interface paths {
          * @description Includes `myReview` when the caller is signed in and has reviewed this
          *     venue, so the app can show "Edit your review" instead of "Write a review".
          *     Signed-in callers also get `myListIds`, the ids of their lists that
-         *     contain the venue.
+         *     contain the venue. `viewer.isOwner` says whether the caller is a
+         *     confirmed owner (false when signed out): show the edit and reply
+         *     controls then, and hide "Are you the owner?".
          */
         get: operations["getVenue"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit a venue's details (owners and admins)
+         * @description For a confirmed owner of the venue or an admin (403 otherwise). Send
+         *     only the fields to change; `null` clears one. After any change the
+         *     venue is no longer updated from OpenStreetMap, so imports can't
+         *     overwrite the owner's details. Every change is logged with who made it.
+         */
+        patch: operations["updateVenue"];
+        trace?: never;
+    };
+    "/v1/venues/{venueId}/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Claim a venue ("Are you the owner?")
+         * @description Starts a claim with contact details; then upload proof with
+         *     `POST /v1/me/claims/{claimId}/proofs` (an administrator approves only
+         *     claims with at least one proof image). No display name needed.
+         *     409 `venue_claimed` if the venue already has an owner, 409
+         *     `claim_pending` if you already have a pending claim for it.
+         *     At most 5 claims a day.
+         */
+        post: operations["claimVenue"];
         delete?: never;
         options?: never;
         head?: never;
@@ -341,7 +451,8 @@ export interface paths {
          * Write a review
          * @description One review per user per venue: a second one is refused with 409
          *     `review_exists` (edit the existing one instead). The user must have a
-         *     display name first, otherwise 422 `display_name_required`.
+         *     display name first, otherwise 422 `display_name_required`. Owners of
+         *     the venue can't review it (422 `owner_cannot_review`).
          *     `visitedOn` can't be in the future.
          */
         post: operations["createReview"];
@@ -388,6 +499,32 @@ export interface paths {
         head?: never;
         /** Edit your own review */
         patch: operations["updateReview"];
+        trace?: never;
+    };
+    "/v1/reviews/{reviewId}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: components["parameters"]["ReviewId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reply to a review of your venue, or change the reply
+         * @description For confirmed owners of the review's venue (403 otherwise), on
+         *     published reviews only (404 otherwise). One reply per review; sending
+         *     again replaces it. The reply appears as `ownerReply` on the review,
+         *     as the venue's answer, without the owner's name.
+         */
+        put: operations["putReviewReply"];
+        post?: never;
+        /** Delete the reply to a review (owners and admins) */
+        delete: operations["deleteReviewReply"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/reviews/{reviewId}/photos": {
@@ -637,6 +774,121 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Venue claims by status (at most 100)
+         * @description Pending claims oldest first; decided ones most recently decided first.
+         */
+        get: operations["listClaims"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/claims/{claimId}/proofs/{proofId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claimId: components["parameters"]["ClaimId"];
+                proofId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The image file of a proof
+         * @description Never cached. 404 once the file was deleted (withdrawal or retention).
+         */
+        get: operations["getClaimProof"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/claims/{claimId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claimId: components["parameters"]["ClaimId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a claim; the claimant becomes an owner
+         * @description Needs at least one proof image (422 `proof_required`). The venue
+         *     becomes `isClaimed`, other pending claims for it are rejected (their
+         *     claimants are emailed), and the new owner's own published review of
+         *     the venue, if any, is hidden with reason `conflict_of_interest` and the
+         *     usual statement of reasons. The claimant is emailed in their language,
+         *     with `note` if given. 409 `claim_not_pending`.
+         */
+        post: operations["approveClaim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/claims/{claimId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claimId: components["parameters"]["ClaimId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a claim and email the claimant why
+         * @description 409 `claim_not_pending`.
+         */
+        post: operations["rejectClaim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/venues/{venueId}/owners/{profileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                profileId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove an owner from a venue
+         * @description The venue stops being `isClaimed` when no owner is left. Their replies stay.
+         */
+        delete: operations["removeVenueOwner"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -672,6 +924,12 @@ export interface components {
                  * @example visit_too_old
                  * @example location_inaccurate
                  * @example too_far
+                 * @example owner_cannot_review
+                 * @example venue_claimed
+                 * @example claim_pending
+                 * @example claim_not_pending
+                 * @example proof_limit_reached
+                 * @example proof_required
                  * @example internal_error
                  */
                 code: string;
@@ -705,9 +963,16 @@ export interface components {
             displayName: string | null;
             avatarUrl: string | null;
             locale: components["schemas"]["Locale"];
+            /**
+             * @description `admin` can use the admin endpoints
+             * @enum {string}
+             */
+            role: "user" | "admin";
             reviewCount: number;
             /** Format: date-time */
             createdAt: string;
+            /** @description Venues the user is a confirmed owner of, by name */
+            ownedVenues: components["schemas"]["VenueRef"][];
         };
         City: {
             id: number;
@@ -739,6 +1004,12 @@ export interface components {
             value: number | null;
             reviewCount: number;
         };
+        VenueRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            nameLatin: string | null;
+        };
         VenueSummary: {
             /** Format: uuid */
             id: string;
@@ -753,6 +1024,8 @@ export interface components {
             location: components["schemas"]["LatLng"];
             cuisines: components["schemas"]["Cuisine"][];
             score: components["schemas"]["Score"];
+            /** @description Confirmed by the owner (an administrator approved an owner's claim). Show a badge. */
+            isClaimed: boolean;
             /**
              * @description The newest photo of the venue's published reviews, or null. Always
              *     sent by the server (optional here only for older clients).
@@ -766,8 +1039,8 @@ export interface components {
             website: string | null;
             /** @description OpenStreetMap `opening_hours` syntax, e.g. `Mo-Fr 11:00-23:00; Sa,Su 12:00-23:00` */
             openingHours: string | null;
-            /** @description The owner has claimed this profile (stage 3) */
-            isClaimed: boolean;
+            /** @description Link to the menu, set by the owner (https) */
+            menuUrl: string | null;
             /** @enum {string} */
             status: "active" | "closed";
             /** @description Photos in the venue's published reviews */
@@ -775,6 +1048,10 @@ export interface components {
             myReview: components["schemas"]["Review"] | null;
             /** @description Only for signed-in callers, the caller's lists that contain this venue */
             myListIds?: string[];
+            viewer: {
+                /** @description The caller is a confirmed owner of this venue (false when signed out) */
+                isOwner: boolean;
+            };
         };
         RankedVenue: components["schemas"]["VenueSummary"] & {
             /** @description 1 = best */
@@ -862,6 +1139,16 @@ export interface components {
             author: components["schemas"]["ReviewAuthor"];
             /** @description In upload order, at most 6 */
             photos: components["schemas"]["Photo"][];
+            /** @description The venue's public reply, or null. Show it as the venue's answer. */
+            ownerReply: components["schemas"]["OwnerReply"] | null;
+        };
+        /** @description A reply by the venue's owner. Who wrote it is never sent. */
+        OwnerReply: {
+            body: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
         };
         MyReview: components["schemas"]["Review"] & {
             venue: {
@@ -927,6 +1214,60 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        /** @enum {string} */
+        ClaimStatus: "pending" | "approved" | "rejected" | "withdrawn";
+        Claim: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["ClaimStatus"];
+            venue: components["schemas"]["VenueRef"];
+            /** Format: email */
+            contactEmail: string;
+            contactPhone: string;
+            note: string | null;
+            /** @description Proof images still stored (0 after withdrawal or once deleted for retention) */
+            proofCount: number;
+            /** @description The administrator's note; always set for `rejected` */
+            decisionNote: string | null;
+            /** Format: date-time */
+            decidedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ClaimProof: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdminClaim: components["schemas"]["Claim"] & {
+            venue: components["schemas"]["VenueRef"] & {
+                isClaimed: boolean;
+            };
+            claimant: {
+                /** Format: uuid */
+                id: string;
+                /**
+                 * Format: email
+                 * @description The account's sign-in email
+                 */
+                email: string;
+                displayName: string | null;
+            };
+            /** @description Fetch each with `GET /v1/admin/claims/{claimId}/proofs/{proofId}` */
+            proofIds: string[];
+        };
+        ClaimDecision: components["schemas"]["Claim"] & {
+            /** @description Whether the claimant's email went out */
+            emailSent: boolean;
+            /**
+             * Format: uuid
+             * @description The new owner's own review of the venue, hidden on approval
+             */
+            hiddenReviewId: string | null;
+            /** @description Other pending claims for the venue, rejected on approval */
+            rejectedClaimIds: string[];
+        };
     };
     responses: {
         /** @description `validation_error`: the request is malformed; `details` lists the fields */
@@ -983,6 +1324,7 @@ export interface components {
         ReviewId: string;
         ListId: string;
         PhotoId: string;
+        ClaimId: string;
     };
     requestBodies: never;
     headers: never;
@@ -1209,6 +1551,139 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    listMyClaims: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All claims (no paging) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Claim"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    withdrawClaim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claimId: components["parameters"]["ClaimId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Withdrawn */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description `claim_not_pending` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    uploadClaimProof: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claimId: components["parameters"]["ClaimId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Stored */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimProof"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description `claim_not_pending` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `photo_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `unsupported_image_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `invalid_image`, `image_too_large` or `proof_limit_reached` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            /** @description `photo_storage_unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     listMyLists: {
@@ -1547,6 +2022,95 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    updateVenue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example +359 2 123 4567 */
+                    phone?: string | null;
+                    /** Format: uri */
+                    website?: string | null;
+                    /** @description OpenStreetMap `opening_hours` syntax, e.g. `Mo-Fr 11:00-23:00; Sa,Su 12:00-23:00` */
+                    openingHours?: string | null;
+                    priceLevel?: number | null;
+                    /**
+                     * Format: uri
+                     * @description Must be an https URL.
+                     */
+                    menuUrl?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The updated venue page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueDetail"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    claimVenue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    contactEmail: string;
+                    contactPhone: string;
+                    /** @description Anything that helps the administrator, e.g. your role at the venue */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Claim created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Claim"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description `venue_claimed` or `claim_pending` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+        };
+    };
     listVenueReviews: {
         parameters: {
             query?: {
@@ -1614,8 +2178,9 @@ export interface operations {
                 };
             };
             /**
-             * @description `display_name_required`; `review_hidden`: the author's earlier
-             *     review of this venue was hidden by moderation and then deleted
+             * @description `display_name_required`; `owner_cannot_review`; `review_hidden`:
+             *     the author's earlier review of this venue was hidden by moderation
+             *     and then deleted
              */
             422: {
                 headers: {
@@ -1714,6 +2279,65 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    putReviewReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: components["parameters"]["ReviewId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Leading and trailing spaces are removed */
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerReply"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    deleteReviewReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: components["parameters"]["ReviewId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
         };
     };
     uploadReviewPhoto: {
@@ -2101,6 +2725,179 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    listClaims: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["ClaimStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Claims with the claimant and proof ids */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["AdminClaim"][];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getClaimProof: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claimId: components["parameters"]["ClaimId"];
+                proofId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JPEG image */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    approveClaim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claimId: components["parameters"]["ClaimId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description Sent to the claimant as written */
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Approved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimDecision"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `claim_not_pending` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `proof_required` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    rejectClaim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claimId: components["parameters"]["ClaimId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The reason, in the claimant's language. Sent to them as written. */
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Rejected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimDecision"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `claim_not_pending` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    removeVenueOwner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                profileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
 }

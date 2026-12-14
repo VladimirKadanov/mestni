@@ -1,4 +1,8 @@
-import type { Notice } from './email.js';
+import type { FastifyBaseLogger } from 'fastify';
+import type { Config } from '../config.js';
+import type { Db, Queryable } from '../db.js';
+import type { Mailer, Notice } from './email.js';
+import { ApiError, notFound } from './errors.js';
 
 /**
  * Why a review was hidden. Each code names the review rules of the terms of
@@ -138,4 +142,128 @@ export function restoredNotice(c: Omit<NoticeContext, 'reported'>): Notice {
       'Местни',
     ].join('\n\n'),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Hiding a review. Used by POST /v1/admin/reviews/{id}/hide and by claim
+// approval (an owner's own review of their venue).
+// ---------------------------------------------------------------------------
+
+export interface ReviewForNotice {
+  id: string;
+  status: 'published' | 'hidden';
+  profile_id: string;
+  restaurant_id: string;
+  visited_on: string;
+  email: string;
+  display_name: string | null;
+  locale: Locale;
+  venue_name: string;
+  venue_name_latin: string | null;
+}
+
+export interface ModerationActionRow {
+  id: string;
+  review_id: string;
+  action: string;
+  reason: string | null;
+  explanation: string;
+  created_at: Date;
+}
+
+/** Locks the review and loads what the author's email needs. */
+export async function lockReview(tx: Queryable, reviewId: string): Promise<ReviewForNotice> {
+  const { rows } = await tx.query<ReviewForNotice>(
+    `select rv.id, rv.status, rv.profile_id, rv.restaurant_id, rv.visited_on, p.email, p.display_name, p.locale,
+            r.name as venue_name, r.name_latin as venue_name_latin
+       from reviews rv
+       join profiles p on p.id = rv.profile_id
+       join restaurants r on r.id = rv.restaurant_id
+      where rv.id = $1
+      for update of rv`,
+    [reviewId],
+  );
+  if (!rows[0]) throw notFound('Review');
+  return rows[0];
+}
+
+export interface HiddenReview {
+  review: ReviewForNotice;
+  action: ModerationActionRow;
+  reason: HideReason;
+  reported: boolean;
+}
+
+/**
+ * Hides a review locked with lockReview, inside the caller's transaction:
+ * closes its open reports and records the decision. Send the notice with
+ * sendHiddenNotice after the commit.
+ */
+export async function hideLockedReview(
+  tx: Queryable,
+  review: ReviewForNotice,
+  { reason, explanation, moderatorId }: { reason: HideReason; explanation: string; moderatorId: string },
+): Promise<HiddenReview> {
+  if (review.status === 'hidden') throw new ApiError(409, 'already_hidden', 'The review is already hidden');
+  await tx.query(`update reviews set status = 'hidden' where id = $1`, [review.id]);
+  const reports = await tx.query(
+    `update reports set status = 'action_taken', resolved_at = now()
+      where review_id = $1 and status = 'open'`,
+    [review.id],
+  );
+  const { rows } = await tx.query<ModerationActionRow>(
+    `insert into moderation_actions (review_id, profile_id, restaurant_id, action, reason, explanation, moderator_id)
+     values ($1, $2, $3, 'hide', $4, $5, $6)
+     returning id, review_id, action, reason, explanation, created_at`,
+    [review.id, review.profile_id, review.restaurant_id, reason, explanation, moderatorId],
+  );
+  return { review, action: rows[0]!, reason, reported: (reports.rowCount ?? 0) > 0 };
+}
+
+/** Venue name in the reader's language. */
+export const venueNameFor = (locale: Locale, name: string, nameLatin: string | null) =>
+  locale === 'en' ? (nameLatin ?? name) : name;
+
+/** Emails the statement of reasons for a hide; returns whether it went out. */
+export async function sendHiddenNotice(
+  db: Db,
+  mailer: Mailer,
+  cfg: Pick<Config, 'CONTACT_EMAIL' | 'LEGAL_BASE_URL'>,
+  log: FastifyBaseLogger,
+  { review, action, reason, reported }: HiddenReview,
+): Promise<boolean> {
+  const notice = hiddenNotice(reason, {
+    locale: review.locale,
+    displayName: review.display_name,
+    venueName: venueNameFor(review.locale, review.venue_name, review.venue_name_latin),
+    visitedOn: review.visited_on,
+    explanation: action.explanation,
+    reported,
+    contactEmail: cfg.CONTACT_EMAIL,
+    legalBaseUrl: cfg.LEGAL_BASE_URL,
+  });
+  return notifyModeration(db, mailer, log, action.id, review.email, notice);
+}
+
+/** Sends after the commit; a failed send is logged and leaves notified_at null. */
+export async function notifyModeration(
+  db: Db,
+  mailer: Mailer,
+  log: FastifyBaseLogger,
+  actionId: string,
+  to: string,
+  notice: Notice,
+): Promise<boolean> {
+  try {
+    await mailer.sendNotice(to, notice);
+  } catch (err) {
+    log.error({ err, actionId }, 'moderation email not sent');
+    return false;
+  }
+  try {
+    await db.query(`update moderation_actions set notified_at = now() where id = $1`, [actionId]);
+  } catch (err) {
+    log.error({ err, actionId }, 'moderation email sent, but notified_at not recorded');
+  }
+  return true;
 }

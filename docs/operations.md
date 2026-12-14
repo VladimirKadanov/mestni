@@ -53,7 +53,7 @@ SQL files in `apps/api/migrations`, applied in name order on API start (or
 
 ## Photo storage
 
-Review photos live in the `S3_BUCKET` bucket of the `storage` service
+Review photos (and venue claim proofs, see below) live in the `S3_BUCKET` bucket of the `storage` service
 (`storage-data` volume). The bucket is private: the API serves every photo at
 `/v1/photos/{id}/{large|thumb}` and only while its review is published, with a
 one-year `immutable` cache header, so a CDN or the reverse proxy can cache them.
@@ -173,6 +173,76 @@ docker compose exec db psql -U mestni -c "update app_settings set value = 250 wh
 The phone's coordinates are used for one distance check and are not stored or
 logged; keep it that way if you add logging (the privacy policy promises it).
 
+## Venue claims and owners
+
+A person taps "Are you the owner?" on a venue page, gives a contact email and
+phone, and uploads up to 3 proof images (a receipt, an invoice, the sign).
+An admin then approves or rejects the claim. Same tokens and tag `admin` in
+`/docs` as for moderation:
+
+```sh
+curl -H "Authorization: Bearer $T" $API/v1/admin/claims                     # pending, oldest first
+curl -H "Authorization: Bearer $T" "$API/v1/admin/claims?status=approved"   # or rejected, withdrawn
+curl -H "Authorization: Bearer $T" -o proof.jpg \
+  $API/v1/admin/claims/<claimId>/proofs/<proofId>                           # ids from proofIds
+curl -H "Authorization: Bearer $T" -H 'Content-Type: application/json' \
+  -d '{"note":"The invoice matches the venue."}' \
+  $API/v1/admin/claims/<claimId>/approve                                    # note is optional
+curl -H "Authorization: Bearer $T" -H 'Content-Type: application/json' \
+  -d '{"note":"The photo does not show the venue name. Send an invoice or a photo of the sign."}' \
+  $API/v1/admin/claims/<claimId>/reject                                     # note is required
+```
+
+- Approving needs at least one proof image (422 `proof_required`). It makes
+  the claimant an owner (`venue_owners`), sets `is_claimed` (the "confirmed
+  by the owner" badge), rejects every other pending claim for the venue with
+  an automatic note, and hides the new owner's own published review of the
+  venue, if any, as `conflict_of_interest` with the usual statement of
+  reasons email. Owners can't post a new review of their venue.
+- The claimant is emailed the decision in their app language at their
+  sign-in address, with your note as written (so write it in their
+  language). Replies go to `CONTACT_EMAIL`. `venue_claims.notified_at` is
+  null where the email failed; resend those by hand.
+- Owners can edit phone, website, opening hours, price level and menu link
+  (`PATCH /v1/venues/{id}`; admins can too). The first edit sets
+  `osm_sync = false`, so OSM re-imports leave the venue's details alone.
+  Every edit is logged in `venue_edits` with the old and new values.
+- Owners can reply to reviews of their venue. Replies show as the venue's
+  answer, never with the owner's name. Admins can delete a reply:
+  `curl -X DELETE -H "Authorization: Bearer $T" $API/v1/reviews/<reviewId>/reply`.
+
+Removing an owner (e.g. they sold the venue); `is_claimed` turns false when
+no owner is left, their replies stay:
+
+```sh
+curl -X DELETE -H "Authorization: Bearer $T" $API/v1/admin/venues/<venueId>/owners/<profileId>
+```
+
+Find the profile id with
+`select vo.profile_id, p.email from venue_owners vo join profiles p on p.id = vo.profile_id where vo.restaurant_id = '<venueId>'`.
+
+**Proof images** are never public: they are stored once, re-encoded without
+metadata, under `claims/<claimId>/<proofId>.jpg` in the photo bucket, and
+only admins can fetch them (`Cache-Control: private, no-store`). Withdrawing
+a claim or deleting the account deletes them at once.
+
+**Retention.** Proof images are deleted 90 days after the decision
+(`claim_proof_retention_days` in `app_settings`); claims that don't back a
+current ownership (rejected, withdrawn, or approved for an owner who was
+since removed) are deleted at the same time. The approved claim of a current
+owner is kept, without its images. The API runs this purge once a day (first
+run 5 minutes after start) when the `S3_*` settings are present. To run it by
+hand:
+
+```sh
+pnpm --filter @mestni/api claims:purge                # from a checkout, with .env
+docker compose exec api node dist/claims-purge.js     # in the API container
+```
+
+Without the `S3_*` settings it does not run, so rows are never marked deleted
+while the files stay. A failed file delete is logged like a photo delete;
+delete the key by hand.
+
 ## Production checklist
 
 - Put Caddy or nginx in front of `api` for HTTPS and set `TRUST_PROXY=true`.
@@ -181,4 +251,5 @@ logged; keep it that way if you add logging (the privacy policy promises it).
 - Set `PUBLIC_BASE_URL` to the API's public https origin.
 - Uptime monitoring on `GET /v1/health`.
 - `AUTH_TEST_ACCOUNTS` only for the App Store / Google Play review account.
-- Set `CONTACT_EMAIL` to a mailbox someone reads (moderation objections go there).
+- Set `CONTACT_EMAIL` to a mailbox someone reads (moderation objections and claim questions go there).
+- Run `claims:purge` daily (cron on the host) until it is scheduled in the API.

@@ -39,6 +39,7 @@ const venue: VenueSummary = {
     { slug: 'wine', nameBg: 'Вино', nameEn: 'Wine' },
   ],
   score: { value: 4.314, reviewCount: 128 },
+  isClaimed: false,
 };
 
 describe('score', () => {

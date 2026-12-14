@@ -19,6 +19,8 @@ This policy explains how we process personal data when you use the Mestni mobile
 | Saved-place lists | You create them | Visible only to you |
 | Reports about reviews (reason and note) | You submit them | Moderation |
 | Moderation decisions (review hidden or restored, reason, explanation) | We create them | To email you about the decision and keep a record of it |
+| Venue claims: contact email and phone, note, proof photos (a receipt, an invoice or the venue's sign) | You submit them when you claim a venue as its owner | To check that you run the venue and to contact you about it. Only our administrators see them; proof photos are never published |
+| Venue details you change and replies to reviews (as a confirmed owner) | You enter them | Published on the venue page. Replies are shown as the venue's answer, not under your name. We keep a record of who changed which detail |
 | App language | You choose it | To show the app and emails in your language |
 | Location | Your device, only with your permission | To show venues "Near me". Coordinates are sent to our server only as part of the search request and are not stored with your account |
 | Visit confirmation | Your device, only when you choose to confirm a visit | The app sends your phone's current location once. Our server compares it with the venue's location and keeps only the fact and time of the confirmation, not the coordinates. Confirmed visits count more toward the venue's score |
@@ -28,7 +30,7 @@ We do not use ads, advertising identifiers or analytics tools. We do not sell pe
 
 ## 3. Legal bases
 
-- **Performance of a contract** (Art. 6(1)(b) GDPR): your account, sign-in, publishing reviews and photos, lists, language settings.
+- **Performance of a contract** (Art. 6(1)(b) GDPR): your account, sign-in, publishing reviews and photos, lists, language settings, venue claims and the features for venue owners.
 - **Legitimate interests** (Art. 6(1)(f) GDPR): service security, preventing fraud and fake reviews, content moderation, technical logs.
 - **Consent** (Art. 6(1)(a) GDPR): access to your device's location and to its camera or photos. You can withdraw consent at any time in your phone's settings.
 - **Legal obligation** (Art. 6(1)(c) GDPR): when a law or a competent authority requires us to keep or disclose data.
@@ -37,12 +39,14 @@ We do not use ads, advertising identifiers or analytics tools. We do not sell pe
 
 Your display name, reviews and photos are public to all app users. We never publish your email address.
 
+If you are a confirmed venue owner, your replies to reviews and the venue details you change are public. Replies are shown as the venue's answer, without your name or display name. The details of your claim (contact email and phone, note, proof photos) are never public.
+
 A venue's overall score is calculated from user reviews. To limit the effect of fake reviews, reviews carry different weight, calculated automatically from the account's age, its number of published reviews and confirmed visits, and any of its reviews hidden by moderation. This weight is not shown and only affects venue scores. This does not lead to decisions with legal or similarly significant effects on you.
 
 ## 5. Who receives your data
 
 - **Hosting**: \[HOSTING\], where the database and photos are stored, in the European Union.
-- **Email delivery**: \[EMAIL PROVIDER\], for sign-in codes and moderation notices.
+- **Email delivery**: \[EMAIL PROVIDER\], for sign-in codes, moderation notices and decisions on venue claims.
 - **Maps**: on iPhone the map is shown by Apple Maps, on Android by Google Maps. When you open the map, your device loads map tiles directly from Apple or Google, which receive your IP address and the area shown under their own privacy policies.
 - **App stores**: Apple App Store and Google Play process data when you download the app, under their own terms.
 - **Authorities**: when the law requires it.
@@ -57,7 +61,9 @@ Venue data (names, addresses, opening hours) comes from OpenStreetMap and is ava
 | --- | --- |
 | Sign-in codes (with IP address) | Deleted within 1 day of creation |
 | Sign-in sessions | Up to 180 days, or until you sign out |
-| Profile, reviews, photos, lists, reports | Until you delete your account |
+| Profile, reviews, photos, lists, reports, replies to reviews | Until you delete your account |
+| Proof photos sent with a venue claim | Deleted 90 days after we decide on the claim, or at once if you withdraw it |
+| Venue claim (contact email and phone, note, decision) | While you are a confirmed owner of the venue; other claims are deleted 90 days after the decision |
 | Moderation decisions | Until you delete your account, even if you delete the review itself |
 | Server technical logs | \[N\] days |
 | Backups | Up to \[N\] days, after which deleted data is gone from them too |
@@ -66,7 +72,7 @@ We may hide a review during moderation. A hidden review stays in your account un
 
 ## 7. Deleting your account
 
-You can delete your account at any time from Profile → "Delete account" in the app. We then immediately delete your email, display name, all your reviews, photos, lists, the reports you submitted and your sessions. Photos are also deleted from storage. You can also ask for deletion at \[EMAIL\].
+You can delete your account at any time from Profile → "Delete account" in the app. We then immediately delete your email, display name, all your reviews, photos, lists, the reports you submitted, your venue claims with their proof photos, your owner status, your replies to reviews and your sessions. Photos are also deleted from storage. You can also ask for deletion at \[EMAIL\].
 
 ## 8. Your rights
 

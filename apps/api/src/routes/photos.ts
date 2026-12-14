@@ -9,6 +9,8 @@ import {
   deleteStoredPhotos,
   PHOTO_VARIANTS,
   processPhoto,
+  readImageUpload,
+  storageUnavailable,
   variantKey,
   type PhotoVariant,
 } from '../lib/photos.js';
@@ -36,9 +38,7 @@ export function photoRoutes(app: FastifyInstance, { db, cfg, storage, photoUrls 
     async (req, reply) => {
       const auth = requireAuth(req);
       const { reviewId } = parse(reviewParams, req.params);
-      if (!storage) {
-        throw new ApiError(503, 'photo_storage_unavailable', 'Photo uploads are not available right now');
-      }
+      if (!storage) throw storageUnavailable();
 
       const review = await db.query<{ profile_id: string }>(`select profile_id from reviews where id = $1`, [
         reviewId,
@@ -53,29 +53,7 @@ export function photoRoutes(app: FastifyInstance, { db, cfg, storage, photoUrls 
       // Checked before reading the upload, and again (locked) before saving it.
       if ((await countNow()) >= maxPhotos) throw photoLimit(maxPhotos);
 
-      if (!req.isMultipart()) {
-        throw new ApiError(400, 'validation_error', 'Send the image as multipart/form-data in the field "file"');
-      }
-      let input: Buffer;
-      try {
-        const file = await req.file();
-        if (!file || file.fieldname !== 'file') {
-          throw new ApiError(400, 'validation_error', 'Send the image in the multipart field "file"', [
-            { path: 'file', message: 'Required' },
-          ]);
-        }
-        input = await file.toBuffer();
-      } catch (err) {
-        if (err instanceof ApiError) throw err;
-        const code = (err as { code?: string }).code;
-        if (code === 'FST_REQ_FILE_TOO_LARGE') {
-          throw new ApiError(413, 'photo_too_large', `The image is larger than ${Math.floor(cfg.PHOTO_MAX_BYTES / 1024 / 1024)} MB`);
-        }
-        if (code === 'FST_FILES_LIMIT' || code === 'FST_PARTS_LIMIT' || code === 'FST_FIELDS_LIMIT') {
-          throw new ApiError(400, 'validation_error', 'Send exactly one image per request, in the field "file"');
-        }
-        throw err;
-      }
+      const input = await readImageUpload(req, cfg.PHOTO_MAX_BYTES);
 
       const variants = await processPhoto(input);
       const photoId = randomUUID();
