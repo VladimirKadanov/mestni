@@ -16,6 +16,9 @@ info:
     - Lists are paginated with an opaque `cursor`: pass `nextCursor` from the
       previous page; `null` means there are no more pages.
     - Dates are ISO 8601. `visitedOn` is a calendar date (`YYYY-MM-DD`).
+    - Photo URLs (`urls.large`, `urls.thumb`) are absolute when the server has
+      `PUBLIC_BASE_URL` set, otherwise path-absolute (`/v1/photos/...`):
+      resolve them against the API base URL.
 servers:
   - url: http://localhost:3000
     description: Local Docker Compose
@@ -27,9 +30,15 @@ tags:
   - name: reference
     description: Cities and cuisines
   - name: venues
-    description: Discovery and venue page (F2, F3, F8)
+    description: Discovery, map and venue page (F2, F3, F8, F9)
   - name: reviews
     description: Reviews and reports (F4, F6)
+  - name: photos
+    description: Review photos (F10)
+  - name: lists
+    description: The signed-in user's lists (F11)
+  - name: rankings
+    description: City rankings (F13)
 
 paths:
   /v1/health:
@@ -179,7 +188,7 @@ paths:
       operationId: deleteMe
       tags: [me]
       summary: Delete the account and everything it wrote (GDPR)
-      description: Permanent. Deletes the profile, its reviews, reports, lists and sessions.
+      description: Permanent. Deletes the profile, its reviews (with their photos), reports, lists and sessions.
       responses:
         '204': { description: Deleted }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -207,6 +216,162 @@ paths:
                   nextCursor: { type: [string, 'null'] }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  # ---------------------------------------------------------------- lists
+  /v1/me/lists:
+    get:
+      operationId: listMyLists
+      tags: [lists, me]
+      summary: The signed-in user's lists
+      description: |
+        Default lists (`want_to_visit`, then `favorites`) come first, then the
+        user's own lists in the order they were made. Default lists have
+        `name: null`; the app shows its own translated name for them.
+        Pass `venueId` to get `containsVenue` on every list, for a
+        "save to list" sheet.
+      parameters:
+        - name: venueId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: All lists (no paging; at most 2 default + 50 own lists)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/List' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      operationId: createList
+      tags: [lists]
+      summary: Make a list of your own
+      description: At most 50 own lists per user (422 `list_limit_reached`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ListInput' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/List' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422':
+          description: '`list_limit_reached`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/me/lists/{listId}:
+    parameters:
+      - $ref: '#/components/parameters/ListId'
+    patch:
+      operationId: renameList
+      tags: [lists]
+      summary: Rename one of your own lists
+      description: Default lists can't be renamed (422 `default_list_immutable`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ListInput' }
+      responses:
+        '200':
+          description: Renamed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/List' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: '`default_list_immutable`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      operationId: deleteList
+      tags: [lists]
+      summary: Delete one of your own lists
+      description: Default lists can't be deleted (422 `default_list_immutable`).
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: '`default_list_immutable`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/me/lists/{listId}/venues:
+    parameters:
+      - $ref: '#/components/parameters/ListId'
+    get:
+      operationId: listListVenues
+      tags: [lists]
+      summary: Venues in a list, most recently added first
+      description: Venues that were hidden since they were added are left out.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of venues
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/ListVenue' }
+                  nextCursor: { type: [string, 'null'] }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/me/lists/{listId}/venues/{venueId}:
+    parameters:
+      - $ref: '#/components/parameters/ListId'
+      - $ref: '#/components/parameters/VenueId'
+    put:
+      operationId: addVenueToList
+      tags: [lists]
+      summary: Add a venue to a list
+      description: |
+        Idempotent: adding a venue that is already in the list changes nothing.
+        A list holds at most 500 venues (422 `list_full`).
+      responses:
+        '204': { description: The venue is in the list }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: '`list_full`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      operationId: removeVenueFromList
+      tags: [lists]
+      summary: Remove a venue from a list
+      description: Idempotent.
+      responses:
+        '204': { description: The venue is not in the list }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   # ---------------------------------------------------------------- reference
   /v1/cities:
     get:
@@ -232,10 +397,19 @@ paths:
       operationId: listCuisines
       tags: [reference]
       summary: All cuisines
+      description: |
+        With `city`, every cuisine also has `venueCount`: how many venues
+        `GET /v1/venues?city=…&cuisine=…` would find, so the app can hide
+        empty cuisines and order its chips by size. Unknown city: 404.
       security: []
+      parameters:
+        - name: city
+          in: query
+          description: City slug, e.g. `sofia`
+          schema: { type: string }
       responses:
         '200':
-          description: All cuisines
+          description: All cuisines, by English name
           content:
             application/json:
               schema:
@@ -244,7 +418,9 @@ paths:
                 properties:
                   items:
                     type: array
-                    items: { $ref: '#/components/schemas/Cuisine' }
+                    items: { $ref: '#/components/schemas/CuisineWithCount' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   # ---------------------------------------------------------------- venues
   /v1/venues:
@@ -257,10 +433,15 @@ paths:
           ("Щастливеца", "shtastlivetsa" and "shtastliveca" all match), and
           tolerates small typos. Send it 250 ms after the last keystroke.
         - `lat` + `lng` (both or neither) add `distanceM` to each result and
-          limit results to `radiusM` (default 3000).
+          limit results to `radiusM` (default 3000), unless `bbox` is sent.
+        - `bbox` (map viewport) limits results to venues inside the box. With
+          `bbox`, `lat` + `lng` only add `distanceM` and `radiusM` is ignored.
+          `limit` can go up to 200 with `bbox` (50 otherwise).
+        - All filters (`q`, `city`, `cuisine`, `bbox`) combine.
         - `sort` defaults to `relevance` when `q` is set, `distance` when a
-          location is set, otherwise `top`. `top` uses the ranking score, which
-          pulls venues with few reviews toward the city average.
+          location is set without `bbox`, otherwise `top`. `top` uses the
+          ranking score, which pulls venues with few reviews toward the city
+          average; it is the sort to use for a map viewport.
       security: []
       parameters:
         - name: q
@@ -283,11 +464,22 @@ paths:
         - name: radiusM
           in: query
           schema: { type: integer, minimum: 100, maximum: 50000, default: 3000 }
+        - name: bbox
+          in: query
+          description: |
+            Map viewport as `west,south,east,north` in degrees, e.g.
+            `23.28,42.67,23.36,42.71`. Needs west < east and south < north
+            (boxes across the antimeridian are not supported) and spans at most
+            10 degrees each way; otherwise 400.
+          schema: { type: string, examples: ['23.28,42.67,23.36,42.71'] }
         - name: sort
           in: query
           schema: { type: string, enum: [relevance, top, distance, reviews, newest] }
         - $ref: '#/components/parameters/Cursor'
-        - $ref: '#/components/parameters/Limit'
+        - name: limit
+          in: query
+          description: At most 50, or 200 when `bbox` is sent
+          schema: { type: integer, minimum: 1, maximum: 200, default: 20 }
       responses:
         '200':
           description: Page of venues
@@ -313,6 +505,8 @@ paths:
       description: |
         Includes `myReview` when the caller is signed in and has reviewed this
         venue, so the app can show "Edit your review" instead of "Write a review".
+        Signed-in callers also get `myListIds`, the ids of their lists that
+        contain the venue.
       security: [{}, { bearerAuth: [] }]
       responses:
         '200':
@@ -381,6 +575,33 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
 
+  /v1/venues/{venueId}/photos:
+    parameters:
+      - $ref: '#/components/parameters/VenueId'
+    get:
+      operationId: listVenuePhotos
+      tags: [photos, venues]
+      summary: Photos from a venue's published reviews, newest first
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of photos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/VenuePhoto' }
+                  nextCursor: { type: [string, 'null'] }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /v1/reviews/{reviewId}:
     parameters:
       - $ref: '#/components/parameters/ReviewId'
@@ -418,6 +639,106 @@ paths:
         '204': { description: Deleted }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/reviews/{reviewId}/photos:
+    parameters:
+      - $ref: '#/components/parameters/ReviewId'
+    post:
+      operationId: uploadReviewPhoto
+      tags: [photos]
+      summary: Add a photo to your own review
+      description: |
+        One image per request, as `multipart/form-data` in the field `file`.
+        JPEG, PNG or WebP, recognised by the file's content (the declared
+        content type and file name are ignored), up to 10 MB and 50 megapixels.
+        The server turns it upright, removes all metadata (including GPS
+        location) and stores JPEG copies up to 2048 px (`large`) and 480 px
+        (`thumb`). A review can have up to 6 photos.
+
+        Errors: 413 `photo_too_large`, 415 `unsupported_image_type`,
+        422 `invalid_image` (can't be decoded), `image_too_large` (too many
+        pixels) or `photo_limit_reached`, 503 `photo_storage_unavailable`.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Stored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Photo' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413':
+          description: '`photo_too_large`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '415':
+          description: '`unsupported_image_type`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: '`invalid_image`, `image_too_large` or `photo_limit_reached`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503':
+          description: '`photo_storage_unavailable`: photo storage is not set up or down'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/photos/{photoId}:
+    parameters:
+      - $ref: '#/components/parameters/PhotoId'
+    delete:
+      operationId: deletePhoto
+      tags: [photos]
+      summary: Delete a photo from your own review
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/photos/{photoId}/{variant}:
+    parameters:
+      - $ref: '#/components/parameters/PhotoId'
+      - name: variant
+        in: path
+        required: true
+        schema: { type: string, enum: [large, thumb] }
+    get:
+      operationId: getPhoto
+      tags: [photos]
+      summary: The image file of a photo
+      description: |
+        A JPEG, cacheable forever (the file behind a URL never changes). Use the
+        URLs from `Photo.urls` rather than building them. 404 when the photo
+        doesn't exist or its review is not published.
+      security: []
+      responses:
+        '200':
+          description: JPEG image
+          headers:
+            Cache-Control:
+              schema: { type: string, examples: ['public, max-age=31536000, immutable'] }
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/ValidationError' }
         '404': { $ref: '#/components/responses/NotFound' }
 
   /v1/reviews/{reviewId}/reports:
@@ -461,6 +782,47 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
 
+  # ---------------------------------------------------------------- rankings
+  /v1/rankings:
+    get:
+      operationId: getRankings
+      tags: [rankings]
+      summary: Top venues of a city, optionally of one cuisine
+      description: |
+        Ordered by the ranking score (see "Score"), which pulls venues with
+        few reviews toward the city average. Only venues whose score is shown
+        (at least 3 reviews) are ranked. Ties go to the higher score, then
+        more reviews, then the venue id, so the order is stable.
+        Unknown city or cuisine: 404.
+      security: []
+      parameters:
+        - name: city
+          in: query
+          required: true
+          description: City slug, e.g. `sofia`
+          schema: { type: string }
+        - name: cuisine
+          in: query
+          description: Cuisine slug, e.g. `bulgarian`
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Ranked venues, best first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/RankedVenue' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
 security:
   - bearerAuth: []
 
@@ -488,6 +850,16 @@ components:
       schema: { type: string, format: uuid }
     ReviewId:
       name: reviewId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ListId:
+      name: listId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    PhotoId:
+      name: photoId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -533,7 +905,9 @@ components:
               description: Stable machine-readable code
               examples: [validation_error, unauthorized, forbidden, not_found, rate_limited, invalid_code,
                 code_attempts_exceeded, review_exists, display_name_required, already_reported,
-                cannot_report_own_review, internal_error]
+                cannot_report_own_review, list_limit_reached, list_full, default_list_immutable,
+                photo_too_large, unsupported_image_type, invalid_image, image_too_large,
+                photo_limit_reached, photo_storage_unavailable, internal_error]
             message: { type: string }
             details:
               type: array
@@ -596,6 +970,15 @@ components:
         nameBg: { type: string }
         nameEn: { type: string }
 
+    CuisineWithCount:
+      allOf:
+        - $ref: '#/components/schemas/Cuisine'
+        - type: object
+          properties:
+            venueCount:
+              type: integer
+              description: Only when `city` was sent
+
     Score:
       type: object
       description: |
@@ -629,6 +1012,13 @@ components:
           type: array
           items: { $ref: '#/components/schemas/Cuisine' }
         score: { $ref: '#/components/schemas/Score' }
+        coverPhoto:
+          description: |
+            The newest photo of the venue's published reviews, or null. Always
+            sent by the server (optional here only for older clients).
+          oneOf:
+            - $ref: '#/components/schemas/Photo'
+            - type: 'null'
         distanceM:
           type: number
           description: Only present when `lat` and `lng` were sent
@@ -637,7 +1027,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/VenueSummary'
         - type: object
-          required: [phone, website, openingHours, isClaimed, status, myReview]
+          required: [phone, website, openingHours, isClaimed, status, photoCount, myReview]
           properties:
             phone: { type: [string, 'null'] }
             website: { type: [string, 'null'] }
@@ -650,10 +1040,92 @@ components:
             status:
               type: string
               enum: [active, closed]
+            photoCount:
+              type: integer
+              description: Photos in the venue's published reviews
             myReview:
               oneOf:
                 - $ref: '#/components/schemas/Review'
                 - type: 'null'
+            myListIds:
+              type: array
+              description: Only for signed-in callers, the caller's lists that contain this venue
+              items: { type: string, format: uuid }
+
+    RankedVenue:
+      allOf:
+        - $ref: '#/components/schemas/VenueSummary'
+        - type: object
+          required: [rank]
+          properties:
+            rank: { type: integer, minimum: 1, description: '1 = best' }
+
+    ListVenue:
+      allOf:
+        - $ref: '#/components/schemas/VenueSummary'
+        - type: object
+          required: [addedAt]
+          properties:
+            addedAt: { type: string, format: date-time }
+
+    ListKind:
+      type: string
+      enum: [want_to_visit, favorites, custom]
+
+    List:
+      type: object
+      required: [id, kind, name, itemCount, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/ListKind' }
+        name:
+          type: [string, 'null']
+          description: null for the default lists; the app shows its own translated name
+        itemCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+        containsVenue:
+          type: boolean
+          description: Only when `venueId` was sent
+
+    ListInput:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: Leading and trailing spaces are removed
+
+    Photo:
+      type: object
+      required: [id, width, height, urls]
+      properties:
+        id: { type: string, format: uuid }
+        width: { type: integer, description: Width of the `large` image in pixels }
+        height: { type: integer, description: Height of the `large` image in pixels }
+        urls:
+          type: object
+          required: [large, thumb]
+          properties:
+            large: { type: string, description: JPEG up to 2048 px on the longer side }
+            thumb: { type: string, description: JPEG up to 480 px on the longer side }
+
+    VenuePhoto:
+      allOf:
+        - $ref: '#/components/schemas/Photo'
+        - type: object
+          required: [reviewId, author, createdAt]
+          properties:
+            reviewId: { type: string, format: uuid }
+            author:
+              type: object
+              required: [id, displayName]
+              properties:
+                id: { type: string, format: uuid }
+                displayName: { type: [string, 'null'] }
+            createdAt: { type: string, format: date-time }
 
     ReviewInput:
       type: object
@@ -675,7 +1147,7 @@ components:
 
     Review:
       type: object
-      required: [id, venueId, rating, body, visitedOn, isVerifiedVisit, createdAt, updatedAt, author]
+      required: [id, venueId, rating, body, visitedOn, isVerifiedVisit, createdAt, updatedAt, author, photos]
       properties:
         id: { type: string, format: uuid }
         venueId: { type: string, format: uuid }
@@ -688,6 +1160,10 @@ components:
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
         author: { $ref: '#/components/schemas/ReviewAuthor' }
+        photos:
+          type: array
+          description: In upload order, at most 6
+          items: { $ref: '#/components/schemas/Photo' }
 
     MyReview:
       allOf:
