@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ShevitsaMark, Text, colors, radius, space, touch } from '@mestni/ui';
+import { ShevitsaMark, Text, colors, palette, radius, shadow, space, touch } from '@mestni/ui';
 import { ChipRow } from '@/components/ChipRow';
 import { NearMeControls } from '@/components/NearMeControls';
 import type { EmptyAction } from '@/components/StateView';
@@ -65,6 +65,26 @@ export default function DiscoverScreen() {
         <Text variant="body" tone="secondary">
           {t.discover.searchPlaceholder}
         </Text>
+      </Pressable>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${fill(t.rankings.entryTitle, { city: currentCity ? cityName(currentCity, locale) : '' })}. ${t.rankings.entryBody}`}
+        onPress={() => router.push('/rankings')}
+        style={({ pressed }) => [styles.rankings, pressed && { backgroundColor: colors.field }]}
+      >
+        <View style={styles.trophy}>
+          <Ionicons name="trophy" size={20} color={colors.text} />
+        </View>
+        <View style={styles.flex}>
+          <Text variant="bodyStrong">
+            {currentCity ? fill(t.rankings.entryTitle, { city: cityName(currentCity, locale) }) : t.rankings.title}
+          </Text>
+          <Text variant="caption" tone="secondary">
+            {t.rankings.entryBody}
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
       </Pressable>
 
       {cities.data && cities.data.length > 1 && !near.active ? (
@@ -134,4 +154,22 @@ const styles = StyleSheet.create({
     backgroundColor: colors.field,
   },
   section: { marginTop: space.xs },
+  rankings: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    padding: space.sm,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+    ...shadow.card,
+  },
+  trophy: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: palette.honey,
+  },
+  flex: { flex: 1 },
 });
