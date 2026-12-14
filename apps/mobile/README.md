@@ -3,8 +3,9 @@
 The Mestni (Местни) app for iPhone and Android: Expo SDK 58, TypeScript, Expo Router.
 
 Stage 1 covers discovery, search, the venue page, email-code sign-in and
-writing, editing and deleting a review. Stage 2 adds Near me, the map and the
-cuisine filter in search.
+writing, editing and deleting a review. Stage 2 adds Near me, the map, the
+cuisine filter in search, lists (Want to visit, Favorites and your own),
+review photos and the rankings.
 
 ## Run it
 
@@ -32,12 +33,16 @@ reviewing screens. It needs the API to allow the preview's origin
 ```
 src/app/            screens (Expo Router: every file is a route)
   (tabs)/           Discover, Search, Map, Profile
-  venue/[id]/       venue page, review form (modal)
+  venue/[id]/       venue page, review form and "save to a list" (modals), all photos
+  lists/            My lists, one list
+  rankings.tsx      top venues of the city, by cuisine (from Discover)
   sign-in/          email, then code (modals that replace each other)
   display-name.tsx  name shown next to reviews
   report/           report a review
 src/components/     shared pieces (lists, states, screen frame)
   map/              the map: VenueMap.tsx (native) and VenueMap.web.tsx (list)
+  photos/           thumbnails, the photo strip, the full-screen viewer, the review form's picker
+  lists/            list name form, list icons
 src/i18n/           Bulgarian and English strings, plural helper
 src/lib/            API client, auth, queries, formatting
 test/               unit tests for the plain TypeScript modules
@@ -113,6 +118,31 @@ crash). iPhone (Apple Maps) needs nothing.
 The key ends up inside the app (every Android maps key does): the package +
 SHA-1 restriction is what protects it.
 
+## Lists, photos and rankings
+
+- **Lists**: "Запази" on the venue page opens a sheet with every list and a
+  tick; a tap adds or removes at once (optimistic, undone if the server says
+  no, see `useSetListMembership` and `src/lib/listCache.ts`). Venue page
+  (`myListIds`), list counts and list contents follow. Signed-out people go
+  to sign in and come back to the sheet. My lists is in Profile.
+- **Photos** (`src/lib/photoUpload.ts`, one module for every platform): the
+  system photo picker (no permission needed) or the camera (asks the first
+  time it is used). Every photo is decoded and saved again as a JPEG of at
+  most 2048 px, quality 0.8, with expo-image-manipulator before upload, so
+  iPhone HEIC photos and 48 MP originals never reach the server as they are;
+  the iOS picker is also asked for the "compatible" (JPEG) representation.
+  The review is saved first (the upload needs its id), then photos marked for
+  deletion are deleted and new ones uploaded one at a time ("2 от 4"). If
+  some fail the review stays saved and the form offers "Опитай пак" or
+  "Продължи без тях". Photo URLs from the API may be path-absolute: they go
+  through `resolvePhotoUrl` (`src/lib/photos.ts`).
+- **Permission texts** for the camera and photos: Bulgarian in `app.json`
+  (expo-image-picker plugin, microphone off), per language in `locales/*.json`.
+- **Rankings**: the "Класация" card at the top of Discover. Only venues with
+  3+ reviews are ranked, so an empty ranking explains that and asks for a
+  review. No fifth tab: rankings are one more way to discover, not a place
+  people go to every day.
+
 ## Checks
 
 ```sh
@@ -125,5 +155,4 @@ pnpm --filter @mestni/mobile exec expo export --platform ios --platform android
 
 - App icon and splash are the Expo placeholders until the design is final.
 - No EAS project yet (`eas init` needs the Expo account owner).
-- Photos (stage 2).
-- Map markers use `lat`/`lng`/`radiusM` (50 at most) until the API has `bbox`.
+- Pinch-zoom in the photo viewer.
