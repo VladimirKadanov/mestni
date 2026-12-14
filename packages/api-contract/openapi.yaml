@@ -789,6 +789,61 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
 
+  /v1/reviews/{reviewId}/visit-verification:
+    parameters:
+      - $ref: '#/components/parameters/ReviewId'
+    post:
+      operationId: verifyReviewVisit
+      tags: [reviews]
+      summary: Confirm that you visited, with the phone's current location
+      description: |
+        Marks your own review as a verified visit when the phone is at the
+        venue now. Send the location once, when the user chooses to confirm;
+        the server uses it for one distance check and keeps only the fact and
+        time of the confirmation, never the coordinates. Verified visits count
+        more in the venue's score.
+
+        Rules, checked in this order:
+        - the review must be published (422 `review_hidden` otherwise);
+        - `visitedOn` must be today or yesterday in Bulgaria (422 `visit_too_old`);
+        - `accuracyM`, if sent, must be at most 200 m (422 `location_inaccurate`);
+        - the phone must be within 150 m of the venue, plus `accuracyM` up to
+          another 150 m (422 `too_far`; the distance is not returned).
+
+        Already verified: answers 200 with the review, without checking again.
+        Changing the review's `visitedOn` later removes the verification.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lat, lng]
+              additionalProperties: false
+              properties:
+                lat: { type: number, minimum: -90, maximum: 90 }
+                lng: { type: number, minimum: -180, maximum: 180 }
+                accuracyM:
+                  type: number
+                  minimum: 0
+                  description: The location's accuracy radius in metres, as the phone reports it.
+      responses:
+        '200':
+          description: Verified (or already was)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Review' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: '`review_hidden`, `visit_too_old`, `location_inaccurate` or `too_far`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
   # ---------------------------------------------------------------- rankings
   /v1/rankings:
     get:
@@ -1044,7 +1099,7 @@ components:
                 cannot_report_own_review, list_limit_reached, list_full, default_list_immutable,
                 photo_too_large, unsupported_image_type, invalid_image, image_too_large,
                 photo_limit_reached, photo_storage_unavailable, already_hidden, not_hidden, review_hidden,
-                report_resolved, internal_error]
+                report_resolved, visit_too_old, location_inaccurate, too_far, internal_error]
             message: { type: string }
             details:
               type: array
@@ -1293,7 +1348,9 @@ components:
         visitedOn: { type: string, format: date }
         isVerifiedVisit:
           type: boolean
-          description: Set by the server only (stage 3). Show a badge when true.
+          description: |
+            Set by the server only, through
+            `POST /v1/reviews/{reviewId}/visit-verification`. Show a badge when true.
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
         author: { $ref: '#/components/schemas/ReviewAuthor' }

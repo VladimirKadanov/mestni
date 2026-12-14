@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
+import type { FastifyInstance, FastifyServerOptions, LightMyRequestResponse } from 'fastify';
 import { expect } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 import { buildApp, OPENAPI_PATH } from '../src/app.js';
@@ -27,7 +27,9 @@ export interface TestContext {
  * Fresh schema + app with a mailer that records codes instead of sending them
  * and in-memory photo storage (pass `storage: null` for an app without it).
  */
-export async function setup(opts: { storage?: MemoryStorage | null; env?: Record<string, string> } = {}): Promise<TestContext> {
+export async function setup(
+  opts: { storage?: MemoryStorage | null; env?: Record<string, string>; logger?: FastifyServerOptions['logger'] } = {},
+): Promise<TestContext> {
   const db = createPool(TEST_DATABASE_URL);
   await db.query('drop schema if exists public cascade; create schema public;');
   await runMigrations(db, () => {});
@@ -47,7 +49,7 @@ export async function setup(opts: { storage?: MemoryStorage | null; env?: Record
     cfg,
     db,
     storage: storage satisfies ObjectStorage | null,
-    logger: false,
+    logger: opts.logger ?? false,
     mailer: {
       async sendSignInCode(to, code) {
         sentCodes.set(to, code);

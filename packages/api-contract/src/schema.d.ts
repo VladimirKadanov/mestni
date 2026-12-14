@@ -488,6 +488,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reviews/{reviewId}/visit-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: components["parameters"]["ReviewId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm that you visited, with the phone's current location
+         * @description Marks your own review as a verified visit when the phone is at the
+         *     venue now. Send the location once, when the user chooses to confirm;
+         *     the server uses it for one distance check and keeps only the fact and
+         *     time of the confirmation, never the coordinates. Verified visits count
+         *     more in the venue's score.
+         *
+         *     Rules, checked in this order:
+         *     - the review must be published (422 `review_hidden` otherwise);
+         *     - `visitedOn` must be today or yesterday in Bulgaria (422 `visit_too_old`);
+         *     - `accuracyM`, if sent, must be at most 200 m (422 `location_inaccurate`);
+         *     - the phone must be within 150 m of the venue, plus `accuracyM` up to
+         *       another 150 m (422 `too_far`; the distance is not returned).
+         *
+         *     Already verified: answers 200 with the review, without checking again.
+         *     Changing the review's `visitedOn` later removes the verification.
+         */
+        post: operations["verifyReviewVisit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/rankings": {
         parameters: {
             query?: never;
@@ -633,6 +669,9 @@ export interface components {
                  * @example not_hidden
                  * @example review_hidden
                  * @example report_resolved
+                 * @example visit_too_old
+                 * @example location_inaccurate
+                 * @example too_far
                  * @example internal_error
                  */
                 code: string;
@@ -811,7 +850,10 @@ export interface components {
             body: string;
             /** Format: date */
             visitedOn: string;
-            /** @description Set by the server only (stage 3). Show a badge when true. */
+            /**
+             * @description Set by the server only, through
+             *     `POST /v1/reviews/{reviewId}/visit-verification`. Show a badge when true.
+             */
             isVerifiedVisit: boolean;
             /** Format: date-time */
             createdAt: string;
@@ -1841,6 +1883,51 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    verifyReviewVisit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: components["parameters"]["ReviewId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lat: number;
+                    lng: number;
+                    /** @description The location's accuracy radius in metres, as the phone reports it. */
+                    accuracyM?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Verified (or already was) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `review_hidden`, `visit_too_old`, `location_inaccurate` or `too_far` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
         };
     };
     getRankings: {
