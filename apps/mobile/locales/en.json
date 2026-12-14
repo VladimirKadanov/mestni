@@ -2,6 +2,8 @@
   "ios": {
     "CFBundleDisplayName": "Mestni",
     "NSLocationWhenInUseUsageDescription": "Mestni uses your location only while the app is open, to show places to eat near you and where you are on the map.",
-    "NSLocationAlwaysAndWhenInUseUsageDescription": "Mestni uses your location only while the app is open, to show places to eat near you and where you are on the map."
+    "NSLocationAlwaysAndWhenInUseUsageDescription": "Mestni uses your location only while the app is open, to show places to eat near you and where you are on the map.",
+    "NSCameraUsageDescription": "Mestni uses the camera only when you choose to take a photo of the food or the place for your review.",
+    "NSPhotoLibraryUsageDescription": "Mestni opens your photos only so you can choose which ones to add to your review."
   }
 }
