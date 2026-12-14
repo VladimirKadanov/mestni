@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
-import { Button, Text, space } from '@mestni/ui';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text, space, touch } from '@mestni/ui';
 import { useI18n } from '@/i18n/I18nProvider';
 import { confirmDestructive } from '@/lib/confirm';
 import { errorCode } from '@/lib/errors';
@@ -33,16 +33,8 @@ export function OwnerReplyControls({ review, venueId }: { review: Review; venueI
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>
-        <Button label={hasReply ? t.ownerReply.edit : t.ownerReply.reply} variant="ghost" fullWidth={false} onPress={open} />
-        {hasReply ? (
-          <Button
-            label={t.ownerReply.delete}
-            variant="ghost"
-            fullWidth={false}
-            loading={save.isPending}
-            onPress={confirmDelete}
-          />
-        ) : null}
+        <Action label={hasReply ? t.ownerReply.edit : t.ownerReply.reply} onPress={open} />
+        {hasReply ? <Action label={t.ownerReply.delete} busy={save.isPending} onPress={confirmDelete} /> : null}
       </View>
       {save.error ? (
         <Text variant="caption" tone="primary" accessibilityLiveRegion="polite">
@@ -53,7 +45,26 @@ export function OwnerReplyControls({ review, venueId }: { review: Review; venueI
   );
 }
 
+/** A compact text action, like "Сигнал" on the review card. */
+function Action({ label, onPress, busy }: { label: string; onPress: () => void; busy?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ busy: !!busy }}
+      disabled={busy}
+      onPress={onPress}
+      hitSlop={8}
+      style={({ pressed }) => [styles.action, (pressed || busy) && { opacity: 0.6 }]}
+    >
+      <Text variant="label" tone="primary">
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   wrap: { gap: space.xxs },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  row: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg },
+  action: { minHeight: touch.min - 8, justifyContent: 'center' },
 });

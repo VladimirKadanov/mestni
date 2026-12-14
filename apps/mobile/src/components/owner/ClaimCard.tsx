@@ -48,7 +48,8 @@ export function ClaimCard({ claim }: { claim: Claim }) {
       <Text variant="caption" tone="secondary">
         {[
           fill(t.myClaims.sentOn, { date: longDate(sofiaISODate(new Date(claim.createdAt)), t) }),
-          claim.decidedAt ? fill(t.myClaims.decidedOn, { date: longDate(sofiaISODate(new Date(claim.decidedAt)), t) }) : null,
+          // A withdrawal sets decidedAt too, but it isn't a decision.
+          claim.decidedAt && claim.status !== 'withdrawn' ? fill(t.myClaims.decidedOn, { date: longDate(sofiaISODate(new Date(claim.decidedAt)), t) }) : null,
         ]
           .filter(Boolean)
           .join(' · ')}
@@ -77,7 +78,11 @@ export function ClaimCard({ claim }: { claim: Claim }) {
       {pending ? (
         <>
           <Text variant="caption" tone={claim.proofCount ? 'secondary' : 'primary'}>
-            {claim.proofCount ? plural(t.myClaims.proofs, claim.proofCount) : t.myClaims.noProofs}
+            {claim.proofCount
+              ? [plural(t.myClaims.proofs, claim.proofCount), left > 0 ? plural(t.myClaims.addMore, left) : null]
+                  .filter(Boolean)
+                  .join(' ')
+              : t.myClaims.noProofs}
           </Text>
           {left > 0 || proofs.photos.length ? (
             <ProofPicker
