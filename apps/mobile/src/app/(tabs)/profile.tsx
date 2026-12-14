@@ -6,6 +6,7 @@ import { Button, Card, Chip, RatingBars, ShevitsaMark, Text, colors, space } fro
 import { LegalLinks } from '@/components/LegalLinks';
 import { OsmAttribution } from '@/components/OsmAttribution';
 import { OwnerReply } from '@/components/reviews/OwnerReply';
+import { VerifiedVisitBadge } from '@/components/reviews/VerifiedVisitBadge';
 import { Screen } from '@/components/Screen';
 import { useI18n } from '@/i18n/I18nProvider';
 import { LOCALES } from '@/i18n/strings';
@@ -114,6 +115,7 @@ export default function ProfileScreen() {
                     {r.body}
                   </Text>
                 ) : null}
+                {r.isVerifiedVisit ? <VerifiedVisitBadge /> : null}
                 {r.ownerReply ? <OwnerReply reply={r.ownerReply} compact /> : null}
               </Card>
             </Pressable>
