@@ -10,6 +10,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** For `validation_error`: the fields the server refused (`path` is the field name). */
+    readonly details: readonly { path: string; message: string }[] = [],
   ) {
     super(message);
     this.name = 'ApiError';
@@ -23,10 +25,16 @@ export class ApiError extends Error {
   /** Build one from an openapi-fetch `error` body and the response. */
   static from(body: unknown, response: { status: number } | undefined): ApiError {
     const status = response?.status ?? 0;
-    const e = (body as { error?: { code?: unknown; message?: unknown } } | undefined)?.error;
+    const e = (body as { error?: { code?: unknown; message?: unknown; details?: unknown } } | undefined)?.error;
     const code = typeof e?.code === 'string' ? e.code : status >= 500 ? 'internal_error' : 'unknown_error';
     const message = typeof e?.message === 'string' ? e.message : `HTTP ${status}`;
-    return new ApiError(status, code, message);
+    const details = Array.isArray(e?.details)
+      ? e.details.filter(
+          (d): d is { path: string; message: string } =>
+            typeof d?.path === 'string' && typeof d?.message === 'string',
+        )
+      : [];
+    return new ApiError(status, code, message, details);
   }
 }
 

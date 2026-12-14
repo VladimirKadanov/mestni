@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 import { postForm } from './api';
 import { UPLOAD_JPEG_QUALITY, UPLOAD_MAX_SIDE } from './photos';
-import type { Photo } from './types';
+import type { ClaimProof, Photo } from './types';
 
 /**
  * Picking, preparing and uploading review photos: everything that differs
@@ -94,6 +94,15 @@ export async function preparePhoto(asset: Pick<ImagePicker.ImagePickerAsset, 'ur
  *   append it with a file name.
  */
 export async function uploadPhoto(reviewId: string, photo: PreparedPhoto): Promise<Photo> {
+  return uploadJpeg<Photo>(`/v1/reviews/${encodeURIComponent(reviewId)}/photos`, photo);
+}
+
+/** Send one prepared JPEG as proof for a pending venue claim (same rules as review photos). */
+export async function uploadClaimProof(claimId: string, photo: PreparedPhoto): Promise<ClaimProof> {
+  return uploadJpeg<ClaimProof>(`/v1/me/claims/${encodeURIComponent(claimId)}/proofs`, photo);
+}
+
+async function uploadJpeg<T>(path: string, photo: PreparedPhoto): Promise<T> {
   const form = new FormData();
   if (Platform.OS === 'web') {
     const blob = await (await fetch(photo.uri)).blob();
@@ -101,5 +110,5 @@ export async function uploadPhoto(reviewId: string, photo: PreparedPhoto): Promi
   } else {
     form.append('file', { uri: photo.uri, name: 'photo.jpg', type: 'image/jpeg' } as unknown as Blob);
   }
-  return postForm<Photo>(`/v1/reviews/${encodeURIComponent(reviewId)}/photos`, form);
+  return postForm<T>(path, form);
 }

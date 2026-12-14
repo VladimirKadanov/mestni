@@ -67,6 +67,14 @@ function RootStack() {
       <Stack.Screen name="sign-in/index" options={{ presentation: 'modal', title: t.auth.title }} />
       <Stack.Screen name="sign-in/code" options={{ presentation: 'modal', title: t.auth.title }} />
       <Stack.Screen name="display-name" options={{ presentation: 'modal', title: t.displayName.title }} />
+      {/* Venue owners and administration (stage 3) */}
+      <Stack.Screen name="venue/[id]/claim" options={{ presentation: 'modal', title: t.claim.title }} />
+      <Stack.Screen name="venue/[id]/edit" options={{ presentation: 'modal', title: t.venueEdit.title }} />
+      <Stack.Screen name="venue/[id]/reply" options={{ presentation: 'modal', title: t.ownerReply.titleNew }} />
+      <Stack.Screen name="claims/index" options={{ title: t.myClaims.title }} />
+      <Stack.Screen name="admin/index" options={{ title: t.admin.title }} />
+      <Stack.Screen name="admin/reports" options={{ title: t.admin.reports }} />
+      <Stack.Screen name="admin/claims" options={{ title: t.admin.claims }} />
     </Stack>
   );
 }

@@ -6,10 +6,10 @@ import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, View } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge, Button, Card, ReviewCard, ScoreTile, ShevitsaDivider, Text, colors, space, touch } from '@mestni/ui';
 import { OsmAttribution } from '@/components/OsmAttribution';
+import { ClaimLink, OwnerVenueActions, VenueReviewReply } from '@/components/owner/VenueOwnerParts';
 import { PhotoStrip, ReviewPhotos } from '@/components/photos/PhotoStrip';
 import { PhotoViewer, type ViewerPhoto } from '@/components/photos/PhotoViewer';
 import { ConfirmVisit } from '@/components/reviews/ConfirmVisit';
-import { OwnerReply } from '@/components/reviews/OwnerReply';
 import { VerifiedVisitBadge } from '@/components/reviews/VerifiedVisitBadge';
 import { ErrorState, Loading } from '@/components/StateView';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -119,7 +119,7 @@ export default function VenueScreen() {
             }
             reportLabel={t.review.report}
             onReport={me?.id === item.author.id ? undefined : () => report(item)}
-            reply={item.ownerReply ? <OwnerReply reply={item.ownerReply} /> : undefined}
+            reply={<VenueReviewReply review={item} venueId={v.id} isOwner={v.viewer.isOwner} />}
           />
         )}
         ListEmptyComponent={
@@ -207,13 +207,14 @@ function VenueHeader({
       {photos}
 
       <View style={styles.actions}>
-        {v.status === 'active' ? (
+        {v.status === 'active' && !v.viewer.isOwner ? (
           <View style={styles.flex}>
             <Button label={v.myReview ? t.venue.editReview : t.venue.writeReview} onPress={onWriteReview} />
           </View>
         ) : null}
-        <SaveButton saved={(v.myListIds?.length ?? 0) > 0} onPress={onSave} grow={v.status !== 'active'} />
+        <SaveButton saved={(v.myListIds?.length ?? 0) > 0} onPress={onSave} grow={v.status !== 'active' || v.viewer.isOwner} />
       </View>
+      {v.viewer.isOwner ? <OwnerVenueActions venue={v} /> : null}
 
       {v.myReview ? <ConfirmVisit review={v.myReview} venueId={v.id} /> : null}
 
@@ -257,6 +258,7 @@ function VenueHeader({
           />
         ) : null}
       </Card>
+      <ClaimLink venue={v} />
 
       <ShevitsaDivider />
       <Text variant="heading" accessibilityRole="header">
