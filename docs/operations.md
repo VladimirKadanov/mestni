@@ -5,7 +5,7 @@ Everything runs from `docker-compose.yml`, locally and on the server.
 | Service | What it is | Port (all bound to localhost) |
 | --- | --- | --- |
 | `db` | Postgres 17 + PostGIS 3.5 | 5432 |
-| `storage` | SeaweedFS with an S3 API, for photos from stage 2 | 8333 |
+| `storage` | SeaweedFS with an S3 API, for review photos | 8333 |
 | `api` | The TypeScript API; runs migrations on start | 3000 (localhost; put a reverse proxy in front) |
 | `backup` | Nightly `pg_dump`, optional off-site copy | — |
 | `mailpit` | Local inbox for sign-in emails (`--profile mail`) | 8025 |
@@ -51,6 +51,28 @@ SQL files in `apps/api/migrations`, applied in name order on API start (or
 `pnpm --filter @mestni/api migrate`). Never edit an applied file; add
 `0002_....sql` instead.
 
+## Photo storage
+
+Review photos live in the `S3_BUCKET` bucket of the `storage` service
+(`storage-data` volume). The bucket is private: the API serves every photo at
+`/v1/photos/{id}/{large|thumb}` and only while its review is published, with a
+one-year `immutable` cache header, so a CDN or the reverse proxy can cache them.
+
+- Uploads are re-encoded by the API (sharp): turned upright, all metadata
+  (including GPS) removed, stored as two JPEGs under
+  `reviews/<reviewId>/<photoId>/{large,thumb}.jpg`.
+- `PHOTO_MAX_BYTES` (default 10 MB) caps an upload; `max_photos_per_review` in
+  `app_settings` (default 6) caps photos per review, changeable without a deploy.
+- `PUBLIC_BASE_URL` (e.g. `https://api.mestni.app`) makes photo URLs in
+  responses absolute; leave it empty for path-absolute URLs.
+- Without `S3_*` settings the API still starts; uploads answer 503
+  `photo_storage_unavailable`. If the bucket can't be created at start the API
+  logs a warning and keeps running.
+- Deleting a photo, a review or an account deletes the files right after the
+  database change. A failed file delete is logged ("could not delete stored
+  photo") with the key; delete it by hand then. Files of hidden reviews stay
+  stored but are not served.
+
 ## Backups
 
 The `backup` service dumps the database every night at `BACKUP_TIME`
@@ -67,10 +89,21 @@ docker compose start api
 
 Test a restore every few months; an untested backup is a hope, not a backup.
 
+The nightly job backs up Postgres only, not the photo bucket. Until photo
+backups are automated, copy the bucket off-site with any S3 tool, e.g.:
+
+```sh
+aws --endpoint-url http://localhost:8333 s3 sync s3://mestni-photos ./photo-backup
+```
+
+A database restored from an older dump than the bucket just leaves some unused
+files; a bucket older than the database leaves photos that answer 404.
+
 ## Production checklist
 
 - Put Caddy or nginx in front of `api` for HTTPS and set `TRUST_PROXY=true`.
 - `EMAIL_TRANSPORT=smtp` with an EU mail provider; set SPF/DKIM for the sender domain.
-- Fill in `BACKUP_S3_*` for off-site copies.
+- Fill in `BACKUP_S3_*` for off-site copies, and copy the photo bucket off-site.
+- Set `PUBLIC_BASE_URL` to the API's public https origin.
 - Uptime monitoring on `GET /v1/health`.
 - `AUTH_TEST_ACCOUNTS` only for the App Store / Google Play review account.
