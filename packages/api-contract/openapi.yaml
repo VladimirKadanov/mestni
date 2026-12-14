@@ -575,7 +575,9 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '422':
-          description: '`display_name_required`'
+          description: |
+            `display_name_required`; `review_hidden`: the author's earlier
+            review of this venue was hidden by moderation and then deleted
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -1041,7 +1043,7 @@ components:
                 code_attempts_exceeded, review_exists, display_name_required, already_reported,
                 cannot_report_own_review, list_limit_reached, list_full, default_list_immutable,
                 photo_too_large, unsupported_image_type, invalid_image, image_too_large,
-                photo_limit_reached, photo_storage_unavailable, already_hidden, not_hidden,
+                photo_limit_reached, photo_storage_unavailable, already_hidden, not_hidden, review_hidden,
                 report_resolved, internal_error]
             message: { type: string }
             details:
@@ -1323,7 +1325,7 @@ components:
       type: string
       description: |
         The review rule (terms of use, section 3) the review breaks:
-        `fake` 1–2, `conflict_of_interest` 3, `paid` 4, `offensive` 5,
+        `fake` 1 and 2, `conflict_of_interest` 3, `paid` 3 and 4, `offensive` 5,
         `personal_data` 6, `spam` 7, `photo` 8, `illegal` 9.
       enum: [fake, conflict_of_interest, paid, offensive, personal_data, spam, photo, illegal]
 

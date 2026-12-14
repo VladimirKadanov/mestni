@@ -26,6 +26,8 @@ async function requireAdmin(db: Db, req: FastifyRequest): Promise<string> {
 
 interface ReviewForNotice {
   status: 'published' | 'hidden';
+  profile_id: string;
+  restaurant_id: string;
   visited_on: string;
   email: string;
   display_name: string | null;
@@ -37,7 +39,7 @@ interface ReviewForNotice {
 /** Locks the review and loads what the author's email needs. */
 async function lockReview(tx: Queryable, reviewId: string) {
   const { rows } = await tx.query<ReviewForNotice>(
-    `select rv.status, rv.visited_on, p.email, p.display_name, p.locale,
+    `select rv.status, rv.profile_id, rv.restaurant_id, rv.visited_on, p.email, p.display_name, p.locale,
             r.name as venue_name, r.name_latin as venue_name_latin
        from reviews rv
        join profiles p on p.id = rv.profile_id
@@ -54,12 +56,16 @@ async function lockReview(tx: Queryable, reviewId: string) {
 async function notify(db: Db, mailer: Mailer, req: FastifyRequest, actionId: string, to: string, notice: Notice) {
   try {
     await mailer.sendNotice(to, notice);
-    await db.query(`update moderation_actions set notified_at = now() where id = $1`, [actionId]);
-    return true;
   } catch (err) {
     req.log.error({ err, actionId }, 'moderation email not sent');
     return false;
   }
+  try {
+    await db.query(`update moderation_actions set notified_at = now() where id = $1`, [actionId]);
+  } catch (err) {
+    req.log.error({ err, actionId }, 'moderation email sent, but notified_at not recorded');
+  }
+  return true;
 }
 
 function serializeAction(row: {
@@ -144,10 +150,10 @@ export function adminRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Ma
         [reviewId],
       );
       const { rows } = await tx.query(
-        `insert into moderation_actions (review_id, action, reason, explanation, moderator_id)
-         values ($1, 'hide', $2, $3, $4)
+        `insert into moderation_actions (review_id, profile_id, restaurant_id, action, reason, explanation, moderator_id)
+         values ($1, $2, $3, 'hide', $4, $5, $6)
          returning id, review_id, action, reason, explanation, created_at`,
-        [reviewId, body.reason, body.explanation, moderatorId],
+        [reviewId, review.profile_id, review.restaurant_id, body.reason, body.explanation, moderatorId],
       );
       return { review, action: rows[0], reported: (reports.rowCount ?? 0) > 0 };
     });
@@ -174,10 +180,10 @@ export function adminRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Ma
       if (review.status !== 'hidden') throw new ApiError(409, 'not_hidden', 'The review is not hidden');
       await tx.query(`update reviews set status = 'published' where id = $1`, [reviewId]);
       const { rows } = await tx.query(
-        `insert into moderation_actions (review_id, action, explanation, moderator_id)
-         values ($1, 'restore', $2, $3)
+        `insert into moderation_actions (review_id, profile_id, restaurant_id, action, explanation, moderator_id)
+         values ($1, $2, $3, 'restore', $4, $5)
          returning id, review_id, action, reason, explanation, created_at`,
-        [reviewId, body.explanation, moderatorId],
+        [reviewId, review.profile_id, review.restaurant_id, body.explanation, moderatorId],
       );
       return { review, action: rows[0] };
     });

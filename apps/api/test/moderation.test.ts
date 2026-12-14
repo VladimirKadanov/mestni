@@ -96,7 +96,7 @@ describe('moderation', () => {
     expect(mail.to).toBe('author@mestni.test');
     expect(mail.subject).toBe('Ревюто ви за Кръчма Бор е скрито');
     expect(mail.text).toContain('Здравейте, Ани,');
-    expect(mail.text).toContain('посещение на 2026-12-01');
+    expect(mail.text).toContain('посещение на 1.12.2026 г.');
     expect(mail.text).toContain('раздел 3, правило 6');
     expect(mail.text).toContain('https://vladimirkadanov.github.io/mestni/terms/');
     expect(mail.text).toContain('Ревюто съдържа телефона и името на служител.');
@@ -159,6 +159,28 @@ describe('moderation', () => {
     expect(rows[0].status).toBe('hidden');
   });
 
+  it('keeps the decision when the author deletes the hidden review, and blocks a new one', async () => {
+    const del = await ctx.app.inject({ method: 'DELETE', url: `/v1/reviews/${reviewId}`, headers: bearer(author) });
+    expect(del.statusCode).toBe(204);
+    const { rows } = await ctx.db.query(
+      `select action, review_id from moderation_actions m join profiles p on p.id = m.profile_id
+        where p.email = 'author@mestni.test' order by m.created_at`,
+    );
+    expect(rows.map((r) => [r.action, r.review_id])).toEqual([
+      ['hide', null],
+      ['restore', null],
+      ['hide', null],
+    ]);
+    const again = await ctx.app.inject({
+      method: 'POST',
+      url: `/v1/venues/${venueId}/reviews`,
+      headers: bearer(author),
+      payload: { rating: 5, body: 'New', visitedOn: '2026-12-03' },
+    });
+    expectContract(again, 'POST', '/v1/venues/{venueId}/reviews', 422);
+    expect(again.json().error.code).toBe('review_hidden');
+  });
+
   it('rejects a report', async () => {
     const other = await signIn(ctx, 'other@mestni.test', 'Other');
     const created = await ctx.app.inject({
@@ -203,6 +225,7 @@ describe('hiddenNotice in English', () => {
     expect(n.subject).toBe('Your review of Krachma Bor has been hidden');
     expect(n.text.startsWith('Hello,')).toBe(true);
     expect(n.text).toContain('section 3, rule 3): https://example.com/legal/en/terms/');
+    expect(n.text).toContain('visit on 1 December 2026');
     expect(n.text).not.toContain('report from another user');
     expect(n.text).toContain('help@example.com within 6 months');
     expect(n.text).toContain('Article 21 of the EU Digital Services Act');

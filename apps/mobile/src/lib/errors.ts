@@ -52,6 +52,8 @@ export function errorMessage(err: unknown, t: Strings): string {
       return t.auth.attemptsExceeded;
     case 'review_exists':
       return t.review.exists;
+    case 'review_hidden':
+      return t.review.hiddenByModeration;
     case 'already_reported':
       return t.report.already;
     case 'cannot_report_own_review':

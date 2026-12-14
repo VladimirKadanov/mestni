@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { parseConnectionUrl } from 'nodemailer/lib/shared/index.js';
 import type { FastifyBaseLogger } from 'fastify';
 import type { Config } from '../config.js';
 
@@ -39,7 +40,13 @@ export function createMailer(cfg: Config, log: FastifyBaseLogger, codeTtlMinutes
       },
     };
   }
-  const transport = nodemailer.createTransport(cfg.SMTP_URL!);
+  // Fail within seconds instead of holding a request while SMTP stalls.
+  const transport = nodemailer.createTransport({
+    ...parseConnectionUrl(cfg.SMTP_URL!),
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 10_000,
+  });
   return {
     async sendSignInCode(to, code, locale) {
       const t = texts[locale];

@@ -631,6 +631,7 @@ export interface components {
                  * @example photo_storage_unavailable
                  * @example already_hidden
                  * @example not_hidden
+                 * @example review_hidden
                  * @example report_resolved
                  * @example internal_error
                  */
@@ -833,7 +834,7 @@ export interface components {
         ReportReason: "spam" | "fake" | "offensive" | "conflict_of_interest" | "other";
         /**
          * @description The review rule (terms of use, section 3) the review breaks:
-         *     `fake` 1–2, `conflict_of_interest` 3, `paid` 4, `offensive` 5,
+         *     `fake` 1 and 2, `conflict_of_interest` 3, `paid` 3 and 4, `offensive` 5,
          *     `personal_data` 6, `spam` 7, `photo` 8, `illegal` 9.
          * @enum {string}
          */
@@ -1570,7 +1571,10 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description `display_name_required` */
+            /**
+             * @description `display_name_required`; `review_hidden`: the author's earlier
+             *     review of this venue was hidden by moderation and then deleted
+             */
             422: {
                 headers: {
                     [name: string]: unknown;

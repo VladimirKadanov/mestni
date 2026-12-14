@@ -34,7 +34,8 @@ Reviews should help others choose where to eat. So:
 
 - Any user can report a review with a reason: spam, fake review, offensive content, conflict of interest or other. Notices of illegal content can also be sent to \[EMAIL\], including by people without an account.
 - We review reports and may hide a review or photo that breaks these terms or the law.
-- If we hide your content, we will email you the reason, unless the law forbids it. You can object at \[EMAIL\] within 6 months and we will review the decision again.
+- If we hide your content, we will email you the reason, unless the law forbids it. You can object at \[EMAIL\] within 6 months and we will review the decision again. You can also turn to a certified out-of-court dispute settlement body under Article 21 of the Digital Services Act, or to a court.
+- If your review is hidden and you then delete it, you cannot post a new review of the same venue.
 - For serious or repeated violations we may suspend or close an account. We may give less weight in venue scores to reviews that look untrustworthy.
 - We do not check every review in advance and are not liable for user content until we learn it is illegal.
 

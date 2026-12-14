@@ -18,6 +18,7 @@ This policy explains how we process personal data when you use the Mestni mobile
 | Review photos | You upload them | Published with the review. Before storing, we remove photo metadata (EXIF, including GPS location) |
 | Saved-place lists | You create them | Visible only to you |
 | Reports about reviews (reason and note) | You submit them | Moderation |
+| Moderation decisions (review hidden or restored, reason, explanation) | We create them | To email you about the decision and keep a record of it |
 | App language | You choose it | To show the app and emails in your language |
 | Location | Your device, only with your permission | To show venues "Near me". Coordinates are sent to our server only as part of the search request and are not stored with your account |
 | Technical data: IP address, device and app type (user agent), request times | Automatically | Security, abuse prevention, keeping you signed in |
@@ -40,7 +41,7 @@ A venue's overall score is calculated from user reviews. To limit the effect of 
 ## 5. Who receives your data
 
 - **Hosting**: \[HOSTING\], where the database and photos are stored, in the European Union.
-- **Email delivery**: \[EMAIL PROVIDER\], only for sign-in codes.
+- **Email delivery**: \[EMAIL PROVIDER\], for sign-in codes and moderation notices.
 - **Maps**: on iPhone the map is shown by Apple Maps, on Android by Google Maps. When you open the map, your device loads map tiles directly from Apple or Google, which receive your IP address and the area shown under their own privacy policies.
 - **App stores**: Apple App Store and Google Play process data when you download the app, under their own terms.
 - **Authorities**: when the law requires it.
@@ -56,6 +57,7 @@ Venue data (names, addresses, opening hours) comes from OpenStreetMap and is ava
 | Sign-in codes (with IP address) | Deleted within 1 day of creation |
 | Sign-in sessions | Up to 180 days, or until you sign out |
 | Profile, reviews, photos, lists, reports | Until you delete your account |
+| Moderation decisions | Until you delete your account, even if you delete the review itself |
 | Server technical logs | \[N\] days |
 | Backups | Up to \[N\] days, after which deleted data is gone from them too |
 
