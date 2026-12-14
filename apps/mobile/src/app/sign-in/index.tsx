@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 import { Button, ShevitsaMark, Text, TextField, colors } from '@mestni/ui';
+import { SocialSignIn } from '@/components/auth/SocialSignIn';
 import { Screen } from '@/components/Screen';
 import { useI18n } from '@/i18n/I18nProvider';
 import { api, call } from '@/lib/api';
@@ -46,6 +47,7 @@ export default function SignInEmailScreen() {
         <Text variant="title" accessibilityRole="header">
           {t.auth.title}
         </Text>
+        <SocialSignIn next={params.next} />
         <Text variant="body" tone="secondary">
           {t.auth.intro}
         </Text>

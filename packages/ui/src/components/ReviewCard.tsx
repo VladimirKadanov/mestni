@@ -18,6 +18,8 @@ export interface ReviewCardProps {
   media?: React.ReactNode;
   reportLabel?: string;
   onReport?: () => void;
+  /** Shown last, e.g. the venue's reply to the review. */
+  reply?: React.ReactNode;
 }
 
 export function ReviewCard({
@@ -30,6 +32,7 @@ export function ReviewCard({
   media,
   reportLabel,
   onReport,
+  reply,
 }: ReviewCardProps) {
   return (
     <Card style={styles.card}>
@@ -56,6 +59,7 @@ export function ReviewCard({
           </Text>
         </Pressable>
       ) : null}
+      {reply}
     </Card>
   );
 }

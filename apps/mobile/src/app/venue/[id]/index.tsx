@@ -8,6 +8,9 @@ import { Badge, Button, Card, ReviewCard, ScoreTile, ShevitsaDivider, Text, colo
 import { OsmAttribution } from '@/components/OsmAttribution';
 import { PhotoStrip, ReviewPhotos } from '@/components/photos/PhotoStrip';
 import { PhotoViewer, type ViewerPhoto } from '@/components/photos/PhotoViewer';
+import { ConfirmVisit } from '@/components/reviews/ConfirmVisit';
+import { OwnerReply } from '@/components/reviews/OwnerReply';
+import { VerifiedVisitBadge } from '@/components/reviews/VerifiedVisitBadge';
 import { ErrorState, Loading } from '@/components/StateView';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useAuth } from '@/lib/auth';
@@ -102,7 +105,7 @@ export default function VenueScreen() {
             rating={item.rating}
             ratingLabel={fill(t.rating.outOf, { rating: item.rating })}
             text={item.body}
-            badge={item.isVerifiedVisit ? <Badge label={t.review.verified} tone="trust" /> : undefined}
+            badge={item.isVerifiedVisit ? <VerifiedVisitBadge /> : undefined}
             media={
               item.photos.length ? (
                 <ReviewPhotos
@@ -116,6 +119,7 @@ export default function VenueScreen() {
             }
             reportLabel={t.review.report}
             onReport={me?.id === item.author.id ? undefined : () => report(item)}
+            reply={item.ownerReply ? <OwnerReply reply={item.ownerReply} /> : undefined}
           />
         )}
         ListEmptyComponent={
@@ -211,6 +215,8 @@ function VenueHeader({
         <SaveButton saved={(v.myListIds?.length ?? 0) > 0} onPress={onSave} grow={v.status !== 'active'} />
       </View>
 
+      {v.myReview ? <ConfirmVisit review={v.myReview} venueId={v.id} /> : null}
+
       <Card style={styles.facts}>
         {v.address ? <Fact icon="location-outline" label={t.venue.address} value={v.address} /> : null}
         {v.openingHours ? <Fact icon="time-outline" label={t.venue.hours} value={v.openingHours} /> : null}
@@ -240,6 +246,14 @@ function VenueHeader({
             label={t.venue.website}
             value={websiteLabel(v.website)}
             onPress={() => void Linking.openURL(websiteHref(v.website!))}
+          />
+        ) : null}
+        {v.menuUrl ? (
+          <Fact
+            icon="restaurant-outline"
+            label={t.venueExtras.menu}
+            value={t.venueExtras.menuValue}
+            onPress={() => void Linking.openURL(v.menuUrl!)}
           />
         ) : null}
       </Card>

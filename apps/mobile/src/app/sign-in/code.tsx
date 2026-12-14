@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { Button, CodeInput, Text, colors, space } from '@mestni/ui';
 import { Screen } from '@/components/Screen';
 import { useI18n } from '@/i18n/I18nProvider';
-import { finishAuth } from '@/lib/afterSignIn';
+import { afterSessionStart } from '@/lib/afterSignIn';
 import { api, call } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { errorCode, errorMessage } from '@/lib/errors';
@@ -35,11 +35,7 @@ export default function SignInCodeScreen() {
     try {
       const session = await call(api.POST('/v1/auth/email/verify', { body: { email, code: value } }));
       await signIn(session);
-      if (session.isNewUser || !session.user.displayName) {
-        router.replace({ pathname: '/display-name', params: params.next ? { next: params.next } : {} });
-      } else {
-        finishAuth(router, params.next);
-      }
+      afterSessionStart(router, session, params.next);
     } catch (err) {
       setError(err);
       setCode('');

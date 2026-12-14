@@ -69,8 +69,60 @@ async function readPosition(): Promise<LatLng> {
   return { lat: pos.coords.latitude, lng: pos.coords.longitude };
 }
 
+/**
+ * Permission and location services, shared by Near me, the map and "confirm
+ * your visit". Asks for "while using the app" permission only when `ask` is
+ * true (call it from a tap). Resolves with 'granted', the problem to explain,
+ * or null when permission is missing and `ask` is false.
+ * `onLocating` runs once the app starts waiting (prompt shown or GPS started).
+ */
+export async function ensureLocationAccess(
+  ask: boolean,
+  onLocating?: () => void,
+): Promise<'granted' | 'denied' | 'blocked' | 'servicesOff' | 'unavailable' | null> {
+  let perm = await Location.getForegroundPermissionsAsync().catch(() => null);
+  if (!perm?.granted) {
+    if (!ask) return null;
+    if (perm && !perm.canAskAgain) return 'blocked';
+    onLocating?.();
+    perm = await Location.requestForegroundPermissionsAsync();
+    if (!perm.granted) {
+      // The browser never asks twice, so a "no" there is final.
+      return Platform.OS === 'web' || !perm.canAskAgain ? 'blocked' : 'denied';
+    }
+  }
+  onLocating?.();
+  const servicesOn = await Location.hasServicesEnabledAsync().catch(() => true);
+  if (!servicesOn) return Platform.OS === 'web' ? 'unavailable' : 'servicesOff';
+  return 'granted';
+}
+
+/** What a failed attempt to read the position means for the person. */
+export async function locationErrorStatus(err: unknown): Promise<LocationProblem> {
+  if (err instanceof LocateTimeout) return 'timeout';
+  const web = Platform.OS === 'web' ? webErrorStatus(err) : null;
+  if (web) return web;
+  // Android reports switched-off location as an error from getCurrentPosition.
+  const servicesOn = await Location.hasServicesEnabledAsync().catch(() => true);
+  return servicesOn ? 'unavailable' : 'servicesOff';
+}
+
+const PRECISE_TIMEOUT_MS = 20_000;
+
+/**
+ * A fresh, high-accuracy fix (no cached position), for checks that need to
+ * know where the phone is now. Rejects after 20 s; see `locationErrorStatus`.
+ */
+export async function readPrecisePosition(): Promise<LatLng & { accuracyM: number | null }> {
+  const pos = await withTimeout(
+    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High, mayShowUserSettingsDialog: true }),
+    PRECISE_TIMEOUT_MS,
+  );
+  return { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracyM: pos.coords.accuracy ?? null };
+}
+
 /** Browsers report a refused or timed-out position as an error with a numeric code. */
-function webErrorStatus(err: unknown): LocationStatus | null {
+function webErrorStatus(err: unknown): LocationProblem | null {
   const code = (err as { code?: unknown } | null)?.code;
   if (code === 1) return 'blocked';
   if (code === 3) return 'timeout';
@@ -87,30 +139,15 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       setState((prev) => ({ status, coords: coords ?? prev.coords }));
       return coords;
     };
+    const markLocating = () => setState((prev) => ({ ...prev, status: 'locating' }));
     try {
-      let perm = await Location.getForegroundPermissionsAsync().catch(() => null);
-      if (!perm?.granted) {
-        if (!ask) return null;
-        if (perm && !perm.canAskAgain) return finish('blocked');
-        setState((prev) => ({ ...prev, status: 'locating' }));
-        perm = await Location.requestForegroundPermissionsAsync();
-        if (!perm.granted) {
-          // The browser never asks twice, so a "no" there is final.
-          return finish(Platform.OS === 'web' || !perm.canAskAgain ? 'blocked' : 'denied');
-        }
-      }
-      setState((prev) => ({ ...prev, status: 'locating' }));
-      const servicesOn = await Location.hasServicesEnabledAsync().catch(() => true);
-      if (!servicesOn) return finish(Platform.OS === 'web' ? 'unavailable' : 'servicesOff');
+      const access = await ensureLocationAccess(ask, markLocating);
+      if (access === null) return null;
+      if (access !== 'granted') return finish(access);
       const coords = await readPosition();
       return finish('ok', coords);
     } catch (err) {
-      if (err instanceof LocateTimeout) return finish('timeout');
-      const web = Platform.OS === 'web' ? webErrorStatus(err) : null;
-      if (web) return finish(web);
-      // Android reports switched-off location as an error from getCurrentPosition.
-      const servicesOn = await Location.hasServicesEnabledAsync().catch(() => true);
-      return finish(servicesOn ? 'unavailable' : 'servicesOff');
+      return finish(await locationErrorStatus(err));
     }
   }, []);
 

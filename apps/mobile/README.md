@@ -5,7 +5,9 @@ The Mestni (Местни) app for iPhone and Android: Expo SDK 58, TypeScript, E
 Stage 1 covers discovery, search, the venue page, email-code sign-in and
 writing, editing and deleting a review. Stage 2 adds Near me, the map, the
 cuisine filter in search, lists (Want to visit, Favorites and your own),
-review photos and the rankings.
+review photos and the rankings. Stage 3 adds "confirm your visit" (the
+verified visit badge), Sign in with Apple and Google, and shows the venue's
+replies to reviews and its menu link.
 
 ## Run it
 
@@ -42,6 +44,8 @@ src/app/            screens (Expo Router: every file is a route)
 src/components/     shared pieces (lists, states, screen frame)
   map/              the map: VenueMap.tsx (native) and VenueMap.web.tsx (list)
   photos/           thumbnails, the photo strip, the full-screen viewer, the review form's picker
+  reviews/          verified visit badge, "confirm your visit" card, the venue's reply
+  auth/             Apple and Google sign-in buttons
   lists/            list name form, list icons
 src/i18n/           Bulgarian and English strings, plural helper
 src/lib/            API client, auth, queries, formatting
@@ -142,6 +146,99 @@ SHA-1 restriction is what protects it.
   3+ reviews are ranked, so an empty ranking explains that and asks for a
   review. No fifth tab: rankings are one more way to discover, not a place
   people go to every day.
+
+## Confirm your visit
+
+- After a review is saved with a visit date of today or yesterday (in
+  Sofia), the form offers „Потвърди посещението“; the venue page offers it on
+  your own review while that is still true (`canConfirmVisit`,
+  `src/lib/visit.ts`). The server also checks that the phone is within about
+  150 m of the venue, and keeps only the fact, never the coordinates.
+- Location is asked for only after the tap, through the same permission
+  handling as Near me (`ensureLocationAccess` in `src/lib/location.tsx`).
+  The fix is fresh and high-accuracy (no cached position), with a 20 s
+  timeout, and is sent once with its accuracy (`useConfirmVisit`).
+- Every answer has its own message (`visitErrorMessage`): too far, not
+  precise enough (outdoors / Precise Location), too old, hidden review,
+  rate limited, and the location problems (denied, blocked with a button to
+  Settings, location off, timeout).
+- Verified reviews show `VerifiedVisitBadge` on the venue page and in
+  Profile. Changing a review's visit date removes the verification
+  (server side), so the offer can come back.
+
+## Sign in with Apple and Google
+
+The sign-in screen shows **Continue with Apple** (iPhone only) and Google's
+**Sign in with Google** button (iPhone and Android) above the email form.
+Each appears only when `GET /v1/auth/providers` says the API supports it
+**and** the build can do it; with nothing configured the screen is exactly
+the email form. Both end like the email code (`afterSessionStart`: new
+people and people without a name pick a display name first). Profile shows
+the linked methods in a quiet line ("Вход с: имейл, Apple").
+
+> **Not tried on a device yet.** Everything here typechecks, bundles and is
+> unit-tested where it is plain TypeScript, but neither sign-in has been run
+> on an iPhone or Android phone. Do that in a development build before a
+> release.
+
+**Apple** (`expo-apple-authentication`, `src/lib/appleSignIn.ts`): Apple's
+own button (`AppleAuthenticationButton`, "Continue", black), shown when
+`isAvailableAsync()` is true. Each attempt makes a random nonce; Apple gets
+its SHA-256 (lowercase hex), the API gets the raw value, the
+`authorizationCode` (used to revoke access when the account is deleted) and
+the name when Apple shares it (first time only). Cancelling is silent.
+`ios.usesAppleSignIn` and the plugin are always in `app.config.ts`.
+
+1. Apple Developer → Certificates, Identifiers & Profiles → Identifiers →
+   `bg.mestni.app` → enable **Sign in with Apple** (EAS Build also syncs this
+   capability when it signs the app).
+2. For account deletion: Keys → new key with Sign in with Apple for this app
+   id; give the API `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`.
+3. API: `APPLE_AUDIENCES=bg.mestni.app`.
+
+The Apple button follows the phone's language, not the language picked in
+the app (Apple's rule; `CFBundleAllowMixedLocalizations` is on).
+
+**Google** (`@react-native-google-signin/google-signin`, its free API,
+`src/lib/googleSignIn.ts`): Google's own button from the SDK (follows
+Google's branding rules, text in the phone's language). It needs a
+development or release build; in Expo Go and on the web there is no button,
+and the native module is only loaded when the build is configured, so a
+build without it still starts. The free version uses Google's legacy
+Sign-In SDK on Android (deprecated by Google in favour of Credential
+Manager, which this package offers only in its paid edition; the Expo docs
+also name `react-native-nitro-google-signin` as a Credential Manager
+alternative if this ever stops working).
+
+1. Google Cloud console → APIs & Services → OAuth consent screen: set it up
+   (app name Местни, support email, privacy policy link), publish it.
+2. Credentials → Create OAuth client ID, three times:
+   - **Web application** (no redirect URIs needed): its id is the
+     `webClientId`, the audience of the tokens the app sends.
+   - **iOS**, bundle id `bg.mestni.app`.
+   - **Android**, package `bg.mestni.app` and the **SHA-1** of each signing
+     certificate (EAS: `eas credentials` → Android → Keystore; Play: Play
+     Console → Test and release → App integrity → App signing key
+     certificate). One Android client per SHA-1.
+3. App build env (`.env` locally, `eas env:create` for EAS, like the maps
+   key): `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<web client id>` and
+   `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=<iOS client id>`. `app.config.ts`
+   derives the URL scheme (`com.googleusercontent.apps.<id>`) and adds the
+   config plugin only when the iOS id is set. Without the web id there is no
+   Google button anywhere; without the iOS id, none on iPhone. Make a new
+   build after changing them.
+4. API: `GOOGLE_CLIENT_IDS=<web id>,<iOS id>,<Android id(s)>`.
+
+See `docs/operations.md` ("Sign in with Apple and Google") for the API side.
+Deleting an account works as before (the API also revokes Apple access).
+
+## Venue replies and menu
+
+Reviews carry the venue's reply (`ownerReply`): `OwnerReply`
+(`src/components/reviews/`) shows it under the review as „Отговор от
+заведението“, on the venue page and, shortened, in Profile. It has an
+`actions` slot for the owner's controls. The venue page shows a „Меню“ row
+when the venue has `menuUrl`.
 
 ## App icon and splash
 

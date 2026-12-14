@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Button, Chip, RatingInput, Text, TextField, colors, radius, space, touch } from '@mestni/ui';
 import { ReviewPhotoPicker, type PhotoChanges } from '@/components/photos/ReviewPhotoPicker';
+import { ConfirmVisit } from '@/components/reviews/ConfirmVisit';
 import { Screen } from '@/components/Screen';
 import { ErrorState, Loading } from '@/components/StateView';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -14,9 +15,13 @@ import { photoErrorMessage, runUploads, setStatus, toUpload, uploadProgress, typ
 import { uploadPhoto } from '@/lib/photoUpload';
 import { deletePhoto, useDeleteReview, useInvalidateAfterReview, useSaveReview, useVenue } from '@/lib/queries';
 import type { Review, VenueDetail } from '@/lib/types';
+import { canConfirmVisit } from '@/lib/visit';
 
-/** Where the form is after "Publish": saving the text, deleting removed photos, uploading new ones. */
-type Phase = 'idle' | 'saving' | 'removing' | 'uploading' | 'failed';
+/**
+ * Where the form is after "Publish": saving the text, deleting removed photos,
+ * uploading new ones; then, for a visit today or yesterday, offering "confirm your visit".
+ */
+type Phase = 'idle' | 'saving' | 'removing' | 'uploading' | 'failed' | 'confirmVisit';
 
 const MAX_BODY = 4000;
 
@@ -38,6 +43,8 @@ function ReviewForm({ venue }: { venue: VenueDetail }) {
   const router = useRouter();
   // Once saved here, later saves (after a failed upload) edit that review.
   const [saved, setSaved] = useState<Review | null>(null);
+  // The review as last saved, for `finish` (state is a render behind there).
+  const lastSaved = useRef<Review | null>(null);
   const existing = saved ?? venue.myReview;
   // The server's "not in the future" check uses the date in Sofia.
   const today = sofiaISODate();
@@ -70,7 +77,8 @@ function ReviewForm({ venue }: { venue: VenueDetail }) {
 
   const finish = () => {
     invalidate(venue.id);
-    leave();
+    if (canConfirmVisit(lastSaved.current, today)) setPhase('confirmVisit');
+    else leave();
   };
 
   /** Delete the photos marked for deletion, then upload what is left to upload. */
@@ -126,6 +134,7 @@ function ReviewForm({ venue }: { venue: VenueDetail }) {
       { rating, body: body.trim(), visitedOn },
       {
         onSuccess: (review) => {
+          lastSaved.current = review;
           setSaved(review);
           void syncPhotos(review.id);
         },
@@ -180,6 +189,15 @@ function ReviewForm({ venue }: { venue: VenueDetail }) {
     save.error && !['display_name_required', 'unauthorized'].includes(errorCode(save.error) ?? '')
       ? errorMessage(save.error, t)
       : null;
+
+  if (phase === 'confirmVisit' && lastSaved.current) {
+    return (
+      <Screen scroll edges={['bottom']} contentStyle={styles.content}>
+        <Stack.Screen options={{ title: venueName(venue, locale) }} />
+        <ConfirmVisit review={lastSaved.current} venueId={venue.id} afterSave onDone={leave} />
+      </Screen>
+    );
+  }
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

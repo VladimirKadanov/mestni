@@ -326,6 +326,50 @@ const bg = {
       'юли', 'август', 'септември', 'октомври', 'ноември', 'декември',
     ] as Twelve,
   },
+
+  // Stage 3: "confirm your visit" (verified visit badge).
+  visit: {
+    badgeLabel: 'Потвърдено посещение: авторът е бил в заведението',
+    confirm: 'Потвърди посещението',
+    explain: 'Използваме местоположението на телефона само веднъж и не го пазим, а потвърдените посещения тежат повече в оценката.',
+    savedTitle: 'Ревюто е запазено',
+    savedBody: 'Още ли си в заведението? Потвърди посещението си.',
+    locating: 'Проверяваме къде си…',
+    checking: 'Потвърждаваме…',
+    verified: 'Посещението е потвърдено. Благодарим!',
+    notNow: 'Не сега',
+    done: 'Готово',
+    tooFar: 'Трябва да си в заведението, за да потвърдиш посещението.',
+    inaccurate: 'Местоположението не е достатъчно точно. Опитай пак на открито. Ако точното местоположение за Местни е изключено, включи го от настройките.',
+    tooOld: 'Посещение се потвърждава само в деня на посещението или на следващия ден.',
+    hidden: 'Ревюто е скрито при модерация, затова посещението не може да се потвърди.',
+    denied: 'За да потвърдим посещението, разреши достъп до местоположението. Ползваме го само веднъж.',
+    blocked: 'Достъпът до местоположението е изключен за Местни. Разреши го от настройките на телефона и опитай пак.',
+    timeout: 'Не успяхме да определим къде си навреме. Опитай пак, на открито става по-бързо.',
+  },
+
+  // Stage 3: sign in with Apple and Google.
+  socialAuth: {
+    orEmail: 'или с имейл',
+    failed: 'Входът не успя. Опитай пак или влез с имейл.',
+    invalidToken: 'Не успяхме да потвърдим входа. Опитай пак.',
+    emailRequired: 'За профила ни трябва имейл. Разреши да бъде споделен или влез с имейл.',
+    unavailable: 'Този начин на вход временно не работи. Влез с имейл.',
+    playServices: 'За вход с Google са нужни услугите на Google Play. Влез с имейл.',
+    signingIn: 'Влизаме…',
+    methodsLine: 'Вход с: {methods}',
+    methods: { email: 'имейл', apple: 'Apple', google: 'Google' },
+  },
+
+  // Stage 3: the venue's reply under a review, and venue extras.
+  ownerReply: {
+    title: 'Отговор от заведението',
+    label: 'Отговор от заведението, {date}: {body}',
+  },
+  venueExtras: {
+    menu: 'Меню',
+    menuValue: 'Виж менюто',
+  },
 };
 
 export type Strings = typeof bg;
@@ -644,6 +688,47 @@ const en: Strings = {
       'January', 'February', 'March', 'April', 'May', 'June',
       'July', 'August', 'September', 'October', 'November', 'December',
     ],
+  },
+
+  visit: {
+    badgeLabel: 'Verified visit: the author was at the venue',
+    confirm: 'Confirm your visit',
+    explain: "We use your phone's location once and don't store it; confirmed visits count more in the score.",
+    savedTitle: 'Your review is saved',
+    savedBody: 'Still at the venue? Confirm your visit.',
+    locating: 'Finding where you are…',
+    checking: 'Confirming…',
+    verified: 'Visit confirmed. Thank you!',
+    notNow: 'Not now',
+    done: 'Done',
+    tooFar: 'You need to be at the venue to confirm your visit.',
+    inaccurate: "Your location isn't precise enough. Try again outdoors. If Precise Location is off for Mestni, turn it on in Settings.",
+    tooOld: 'A visit can only be confirmed on the day of the visit or the day after.',
+    hidden: "This review was hidden by moderation, so the visit can't be confirmed.",
+    denied: 'To confirm your visit, allow access to your location. We use it only once.',
+    blocked: "Location access is off for Mestni. Allow it in your phone's settings and try again.",
+    timeout: "We couldn't find you in time. Try again; it's quicker outdoors.",
+  },
+
+  socialAuth: {
+    orEmail: 'or with email',
+    failed: "Sign-in didn't work. Try again or sign in with email.",
+    invalidToken: "We couldn't confirm the sign-in. Try again.",
+    emailRequired: 'We need an email address for your account. Allow sharing it, or sign in with email.',
+    unavailable: "This sign-in method isn't working right now. Sign in with email.",
+    playServices: 'Google sign-in needs Google Play services. Sign in with email.',
+    signingIn: 'Signing in…',
+    methodsLine: 'Sign-in: {methods}',
+    methods: { email: 'email', apple: 'Apple', google: 'Google' },
+  },
+
+  ownerReply: {
+    title: 'Reply from the venue',
+    label: 'Reply from the venue, {date}: {body}',
+  },
+  venueExtras: {
+    menu: 'Menu',
+    menuValue: 'See the menu',
   },
 };
 

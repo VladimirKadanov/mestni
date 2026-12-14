@@ -5,6 +5,8 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Button, Card, Chip, RatingBars, ShevitsaMark, Text, colors, space } from '@mestni/ui';
 import { LegalLinks } from '@/components/LegalLinks';
 import { OsmAttribution } from '@/components/OsmAttribution';
+import { OwnerReply } from '@/components/reviews/OwnerReply';
+import { VerifiedVisitBadge } from '@/components/reviews/VerifiedVisitBadge';
 import { Screen } from '@/components/Screen';
 import { useI18n } from '@/i18n/I18nProvider';
 import { LOCALES } from '@/i18n/strings';
@@ -13,6 +15,7 @@ import { useAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
 import { relativeDate, venueName } from '@/lib/format';
 import { useMyReviews } from '@/lib/queries';
+import { signInMethodsLabel } from '@/lib/socialAuth';
 
 export default function ProfileScreen() {
   const { t, locale, setLocale, plural, fill } = useI18n();
@@ -61,6 +64,11 @@ export default function ProfileScreen() {
                 {[me.displayName ? me.email : null, plural(t.profile.reviewCount, me.reviewCount)]
                   .filter(Boolean)
                   .join(' · ')}
+              </Text>
+            ) : null}
+            {me?.signInMethods?.length ? (
+              <Text variant="caption" tone="muted">
+                {fill(t.socialAuth.methodsLine, { methods: signInMethodsLabel(me.signInMethods, t) })}
               </Text>
             ) : null}
             <Button label={t.profile.editName} variant="secondary" onPress={() => router.push('/display-name')} />
@@ -113,6 +121,8 @@ export default function ProfileScreen() {
                     {r.body}
                   </Text>
                 ) : null}
+                {r.isVerifiedVisit ? <VerifiedVisitBadge /> : null}
+                {r.ownerReply ? <OwnerReply reply={r.ownerReply} compact /> : null}
               </Card>
             </Pressable>
           ))}
