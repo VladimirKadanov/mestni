@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Mestni",
+    "NSLocationWhenInUseUsageDescription": "Mestni uses your location only while the app is open, to show places to eat near you and where you are on the map.",
+    "NSLocationAlwaysAndWhenInUseUsageDescription": "Mestni uses your location only while the app is open, to show places to eat near you and where you are on the map."
+  }
+}

@@ -34,12 +34,19 @@ export function priceLabel(level: number | null | undefined): string | null {
 
 /** 350 м / 1,2 км in Bulgarian; 350 m / 1.2 km in English. */
 export function distanceLabel(meters: number, locale: Locale): string {
-  if (meters < 1000) {
-    const rounded = Math.max(10, Math.round(meters / 10) * 10);
-    return `${rounded} ${locale === 'bg' ? 'м' : 'm'}`;
-  }
-  const km = meters < 10_000 ? (meters / 1000).toFixed(1) : String(Math.round(meters / 1000));
+  const m = Math.max(0, meters);
+  // Round first, then pick the unit, so 996 m reads "1,0 км" and not "1000 м".
+  const roundedM = Math.max(10, Math.round(m / 10) * 10);
+  if (roundedM < 1000) return `${roundedM} ${locale === 'bg' ? 'м' : 'm'}`;
+  const tenths = Math.round(m / 100);
+  const km = tenths < 100 ? (tenths / 10).toFixed(1) : String(Math.round(m / 1000));
   return `${locale === 'bg' ? km.replace('.', ',') : km} ${locale === 'bg' ? 'км' : 'km'}`;
+}
+
+/** A search radius: whole kilometres without a decimal ("3 км", "10 km"). */
+export function radiusLabel(meters: number, locale: Locale): string {
+  if (meters >= 1000 && meters % 1000 === 0) return `${meters / 1000} ${locale === 'bg' ? 'км' : 'km'}`;
+  return distanceLabel(meters, locale);
 }
 
 /** "Българска, Скара · €€ · 1,2 км": cuisines (two at most), price, distance. */

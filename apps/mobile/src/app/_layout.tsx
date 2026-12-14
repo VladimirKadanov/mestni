@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { colors, fontFamily, useMestniFonts } from '@mestni/ui';
 import { I18nProvider, useI18n } from '@/i18n/I18nProvider';
 import { AuthProvider } from '@/lib/auth';
+import { LocationProvider } from '@/lib/location';
 import { shouldRetry } from '@/lib/errors';
 import { PrefsProvider } from '@/lib/prefs';
 
@@ -30,8 +31,10 @@ export default function RootLayout() {
       <I18nProvider>
         <PrefsProvider>
           <AuthProvider>
-            <StatusBar style="dark" />
-            <RootStack />
+            <LocationProvider>
+              <StatusBar style="dark" />
+              <RootStack />
+            </LocationProvider>
           </AuthProvider>
         </PrefsProvider>
       </I18nProvider>

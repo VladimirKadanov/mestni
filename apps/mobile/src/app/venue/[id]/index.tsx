@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { ActivityIndicator, FlatList, Linking, Pressable, StyleSheet, View } from 'react-native';
+import * as Linking from 'expo-linking';
+import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge, Button, Card, ReviewCard, ScoreTile, ShevitsaDivider, Text, colors, space, touch } from '@mestni/ui';
 import { OsmAttribution } from '@/components/OsmAttribution';
@@ -21,6 +22,7 @@ import {
   websiteHref,
   websiteLabel,
 } from '@/lib/format';
+import { mapsUrl, mapsWebUrl, type MapsLinkMode } from '@/lib/maps';
 import { useVenue, useVenueReviews } from '@/lib/queries';
 import type { Review, VenueDetail } from '@/lib/types';
 
@@ -157,6 +159,18 @@ function VenueHeader({ venue: v, onWriteReview }: { venue: VenueDetail; onWriteR
             onPress={() => void Linking.openURL(phoneHref(v.phone!))}
           />
         ) : null}
+        <Fact
+          icon="map-outline"
+          label={t.venue.location}
+          value={t.venue.showOnMap}
+          onPress={() => openInMaps(v, 'show')}
+        />
+        <Fact
+          icon="navigate-outline"
+          label={t.venue.directions}
+          value={t.venue.directionsValue}
+          onPress={() => openInMaps(v, 'directions')}
+        />
         {v.website ? (
           <Fact
             icon="globe-outline"
@@ -176,6 +190,14 @@ function VenueHeader({ venue: v, onWriteReview }: { venue: VenueDetail; onWriteR
       </Text>
     </View>
   );
+}
+
+/** Open the venue in the phone's maps app; fall back to Google Maps on the web if nothing takes the link. */
+function openInMaps(v: VenueDetail, mode: MapsLinkMode) {
+  const name = v.nameLatin && v.nameLatin !== v.name ? `${v.name} (${v.nameLatin})` : v.name;
+  Linking.openURL(mapsUrl(Platform.OS, v.location, name, mode)).catch(() => {
+    void Linking.openURL(mapsWebUrl(v.location, mode));
+  });
 }
 
 function Fact({

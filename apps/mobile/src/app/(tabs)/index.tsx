@@ -5,13 +5,16 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ShevitsaMark, Text, colors, radius, space, touch } from '@mestni/ui';
 import { ChipRow } from '@/components/ChipRow';
+import { NearMeControls } from '@/components/NearMeControls';
+import type { EmptyAction } from '@/components/StateView';
 import { VenueList } from '@/components/VenueList';
 import { useI18n } from '@/i18n/I18nProvider';
-import { cityName, cuisineName } from '@/lib/format';
+import { cityName, cuisineName, radiusLabel } from '@/lib/format';
 import { usePrefs } from '@/lib/prefs';
 import { useCities, useCuisines, useVenueSearch } from '@/lib/queries';
+import { useNearMe } from '@/lib/useNearMe';
 
-/** Discovery: the best places in the chosen city, filterable by cuisine. */
+/** Discovery: the best places in the chosen city, or the nearest ones, filterable by cuisine. */
 export default function DiscoverScreen() {
   const { t, locale, fill } = useI18n();
   const router = useRouter();
@@ -20,9 +23,25 @@ export default function DiscoverScreen() {
 
   const cities = useCities();
   const cuisines = useCuisines();
-  const venues = useVenueSearch({ city, sort: 'top', ...(cuisine ? { cuisine } : {}) });
+  const near = useNearMe();
+  // Near me looks around the person wherever they are, so it drops the city.
+  const venues = useVenueSearch({ ...(near.params ?? { city, sort: 'top' }), ...(cuisine ? { cuisine } : {}) });
 
   const currentCity = cities.data?.find((c) => c.slug === city);
+  const cuisineObj = cuisines.data?.find((c) => c.slug === cuisine);
+  const radius = radiusLabel(near.radiusM, locale);
+
+  const emptyActions: EmptyAction[] = [];
+  if (near.active && near.widerRadiusM) {
+    const wider = near.widerRadiusM;
+    emptyActions.push({ label: fill(t.near.widen, { distance: radiusLabel(wider, locale) }), onPress: () => near.setRadiusM(wider) });
+  }
+  if (cuisine) emptyActions.push({ label: t.filters.clearCuisine, onPress: () => setCuisine(null) });
+  const emptyMessage = near.active
+    ? fill(t.near.empty, { distance: radius })
+    : cuisineObj
+      ? fill(t.filters.cuisineEmpty, { cuisine: cuisineName(cuisineObj, locale) })
+      : t.discover.empty;
   const header = (
     <View style={styles.header}>
       <View style={styles.brand}>
@@ -47,7 +66,7 @@ export default function DiscoverScreen() {
         </Text>
       </Pressable>
 
-      {cities.data && cities.data.length > 1 ? (
+      {cities.data && cities.data.length > 1 && !near.active ? (
         <ChipRow
           label={t.discover.cityLabel}
           options={cities.data.map((c) => ({ value: c.slug, label: cityName(c, locale) }))}
@@ -57,6 +76,17 @@ export default function DiscoverScreen() {
           }}
         />
       ) : null}
+
+      <ChipRow
+        label={t.near.sortLabel}
+        options={[
+          { value: 'top', label: t.near.top },
+          { value: 'near', label: t.near.toggle },
+        ]}
+        selected={near.on ? 'near' : 'top'}
+        onSelect={(v) => (v === 'near' ? near.turnOn() : near.turnOff())}
+      />
+      <NearMeControls near={near} />
 
       {cuisines.data?.length ? (
         <ChipRow
@@ -70,7 +100,11 @@ export default function DiscoverScreen() {
         />
       ) : null}
 
-      {currentCity ? (
+      {near.active ? (
+        <Text variant="overline" tone="secondary" style={styles.section}>
+          {fill(t.near.within, { distance: radius })}
+        </Text>
+      ) : currentCity && !near.on ? (
         <Text variant="overline" tone="secondary" style={styles.section}>
           {fill(t.discover.topIn, { city: cityName(currentCity, locale) })}
         </Text>
@@ -80,7 +114,7 @@ export default function DiscoverScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.root}>
-      <VenueList query={venues} header={header} emptyMessage={t.discover.empty} />
+      <VenueList query={venues} header={header} emptyMessage={emptyMessage} emptyActions={emptyActions} />
     </SafeAreaView>
   );
 }

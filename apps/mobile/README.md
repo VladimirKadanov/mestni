@@ -3,7 +3,8 @@
 The Mestni (Местни) app for iPhone and Android: Expo SDK 58, TypeScript, Expo Router.
 
 Stage 1 covers discovery, search, the venue page, email-code sign-in and
-writing, editing and deleting a review. Maps come in stage 2.
+writing, editing and deleting a review. Stage 2 adds Near me, the map and the
+cuisine filter in search.
 
 ## Run it
 
@@ -14,7 +15,10 @@ pnpm --filter @mestni/mobile start
 ```
 
 Scan the QR code with a development build, or press `i` / `a` for a
-simulator. In development the app calls port 3000 on the computer running
+simulator. The map (react-native-maps) and location (expo-location) are in
+Expo Go too, but test release behaviour in a development build
+(`eas build --profile development`): only a build of your own carries the
+permission texts and the Google Maps key from this repo. In development the app calls port 3000 on the computer running
 `expo start`, so a phone on the same Wi-Fi reaches the local API. Set
 `EXPO_PUBLIC_API_URL` to point it elsewhere (see `.env.example`); release
 builds must set it, or the app stops at start-up rather than call localhost.
@@ -27,12 +31,13 @@ reviewing screens. It needs the API to allow the preview's origin
 
 ```
 src/app/            screens (Expo Router: every file is a route)
-  (tabs)/           Discover, Search, Profile
+  (tabs)/           Discover, Search, Map, Profile
   venue/[id]/       venue page, review form (modal)
   sign-in/          email, then code (modals that replace each other)
   display-name.tsx  name shown next to reviews
   report/           report a review
 src/components/     shared pieces (lists, states, screen frame)
+  map/              the map: VenueMap.tsx (native) and VenueMap.web.tsx (list)
 src/i18n/           Bulgarian and English strings, plural helper
 src/lib/            API client, auth, queries, formatting
 test/               unit tests for the plain TypeScript modules
@@ -57,6 +62,52 @@ test/               unit tests for the plain TypeScript modules
 - **OpenStreetMap credit** (ODbL) is on every venue page and in Profile.
 - The session token is kept in the Keychain / Keystore (expo-secure-store).
 
+## Maps and location
+
+- **Near me** (Discover and Search) and **Show where I am** (Map) ask for
+  location only when tapped, "while using the app" only. The shared state is
+  in `src/lib/location.tsx`; the explanations for "denied", "denied for good"
+  (with a button to the app's settings), "location off", "timed out" and the
+  web are in `src/components/LocationNotice.tsx`. Radius 3 km by default,
+  1 / 3 / 5 / 10 km chips to widen it.
+- **Map provider**: Apple Maps on iPhone, Google Maps on Android, through
+  [react-native-maps](https://github.com/react-native-maps/react-native-maps).
+  The choice is `MAP_PROVIDERS` in `src/lib/maps.ts`. To put iPhone on Google
+  Maps, change it there and set `GOOGLE_MAPS_IOS_API_KEY` (a key for the
+  "Maps SDK for iOS", restricted to the bundle id `bg.mestni.app`).
+- **Markers** come from `useMapVenues` (`src/lib/useMapVenues.ts`): today the
+  top 50 venues in the circle around the visible map (`lat`/`lng`/`radiusM`);
+  switch that one hook to `bbox` when the API has it.
+- **Web**: maps don't run in the browser; `VenueMap.web.tsx` lists the same
+  venues instead.
+- **Permission texts** (iOS): Bulgarian in `app.json` (expo-location plugin),
+  per language in `locales/bg.json` and `locales/en.json`. Android shows its
+  own system text in the phone's language.
+
+### Google Maps key (Android)
+
+Google Maps needs an API key on Android. Without one the build still works
+and the Map tab on Android shows a list instead of a map (Google Maps would
+crash). iPhone (Apple Maps) needs nothing.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/apis), create a
+   project and enable **Maps SDK for Android**.
+2. Create an API key and restrict it: *Application restrictions* → *Android
+   apps* → package `bg.mestni.app` + the SHA-1 of each signing certificate
+   (EAS: `eas credentials` → Android → Keystore; Play: Play Console → Test and
+   release → App integrity → App signing key certificate). *API
+   restrictions* → Maps SDK for Android only.
+3. Give it to the build as `GOOGLE_MAPS_ANDROID_API_KEY`:
+   - local builds and `expo start`: in `apps/mobile/.env` (see `.env.example`);
+   - EAS Build: `eas env:create --name GOOGLE_MAPS_ANDROID_API_KEY --value <key>
+     --environment production --environment preview --environment development
+     --visibility sensitive` (`.env` is git-ignored, so EAS never sees it).
+4. Make a new build: the key is written into the Android manifest at build
+   time (`app.config.ts`), so an over-the-air update cannot add it.
+
+The key ends up inside the app (every Android maps key does): the package +
+SHA-1 restriction is what protects it.
+
 ## Checks
 
 ```sh
@@ -69,4 +120,5 @@ pnpm --filter @mestni/mobile exec expo export --platform ios --platform android
 
 - App icon and splash are the Expo placeholders until the design is final.
 - No EAS project yet (`eas init` needs the Expo account owner).
-- "Near me" sorting and maps (stage 2), photos (stage 2).
+- Photos (stage 2).
+- Map markers use `lat`/`lng`/`radiusM` (50 at most) until the API has `bbox`.
