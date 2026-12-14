@@ -326,6 +326,16 @@ const bg = {
       'юли', 'август', 'септември', 'октомври', 'ноември', 'декември',
     ] as Twelve,
   },
+
+  // Stage 3: the venue's reply under a review, and venue extras.
+  ownerReply: {
+    title: 'Отговор от заведението',
+    label: 'Отговор от заведението, {date}: {body}',
+  },
+  venueExtras: {
+    menu: 'Меню',
+    menuValue: 'Виж менюто',
+  },
 };
 
 export type Strings = typeof bg;
@@ -644,6 +654,15 @@ const en: Strings = {
       'January', 'February', 'March', 'April', 'May', 'June',
       'July', 'August', 'September', 'October', 'November', 'December',
     ],
+  },
+
+  ownerReply: {
+    title: 'Reply from the venue',
+    label: 'Reply from the venue, {date}: {body}',
+  },
+  venueExtras: {
+    menu: 'Menu',
+    menuValue: 'See the menu',
   },
 };
 

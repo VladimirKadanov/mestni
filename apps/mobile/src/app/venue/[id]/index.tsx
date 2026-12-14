@@ -8,6 +8,7 @@ import { Badge, Button, Card, ReviewCard, ScoreTile, ShevitsaDivider, Text, colo
 import { OsmAttribution } from '@/components/OsmAttribution';
 import { PhotoStrip, ReviewPhotos } from '@/components/photos/PhotoStrip';
 import { PhotoViewer, type ViewerPhoto } from '@/components/photos/PhotoViewer';
+import { OwnerReply } from '@/components/reviews/OwnerReply';
 import { ErrorState, Loading } from '@/components/StateView';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useAuth } from '@/lib/auth';
@@ -116,6 +117,7 @@ export default function VenueScreen() {
             }
             reportLabel={t.review.report}
             onReport={me?.id === item.author.id ? undefined : () => report(item)}
+            reply={item.ownerReply ? <OwnerReply reply={item.ownerReply} /> : undefined}
           />
         )}
         ListEmptyComponent={
@@ -240,6 +242,14 @@ function VenueHeader({
             label={t.venue.website}
             value={websiteLabel(v.website)}
             onPress={() => void Linking.openURL(websiteHref(v.website!))}
+          />
+        ) : null}
+        {v.menuUrl ? (
+          <Fact
+            icon="restaurant-outline"
+            label={t.venueExtras.menu}
+            value={t.venueExtras.menuValue}
+            onPress={() => void Linking.openURL(v.menuUrl!)}
           />
         ) : null}
       </Card>
