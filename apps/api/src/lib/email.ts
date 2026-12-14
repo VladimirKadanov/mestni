@@ -2,8 +2,15 @@ import nodemailer from 'nodemailer';
 import type { FastifyBaseLogger } from 'fastify';
 import type { Config } from '../config.js';
 
+export interface Notice {
+  subject: string;
+  text: string;
+}
+
 export interface Mailer {
   sendSignInCode(to: string, code: string, locale: 'bg' | 'en'): Promise<void>;
+  /** A plain-text message with CONTACT_EMAIL as Reply-To (moderation decisions). */
+  sendNotice(to: string, notice: Notice): Promise<void>;
 }
 
 const texts = {
@@ -27,6 +34,9 @@ export function createMailer(cfg: Config, log: FastifyBaseLogger, codeTtlMinutes
       async sendSignInCode(to, code) {
         log.info({ to, code }, 'sign-in code (EMAIL_TRANSPORT=console, not sent)');
       },
+      async sendNotice(to, notice) {
+        log.info({ to, subject: notice.subject, text: notice.text }, 'notice (EMAIL_TRANSPORT=console, not sent)');
+      },
     };
   }
   const transport = nodemailer.createTransport(cfg.SMTP_URL!);
@@ -38,6 +48,15 @@ export function createMailer(cfg: Config, log: FastifyBaseLogger, codeTtlMinutes
         to,
         subject: t.subject(code),
         text: t.body(code, codeTtlMinutes),
+      });
+    },
+    async sendNotice(to, notice) {
+      await transport.sendMail({
+        from: cfg.EMAIL_FROM,
+        replyTo: cfg.CONTACT_EMAIL,
+        to,
+        subject: notice.subject,
+        text: notice.text,
       });
     },
   };
