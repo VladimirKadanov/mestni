@@ -59,15 +59,29 @@ export interface ProfileRow {
   review_count: number;
   created_at: Date;
   owned_venues: { id: string; name: string; nameLatin: string | null }[];
+  providers: ('apple' | 'google')[];
 }
 
-/** Columns of a profile row (works in `select ... from profiles` and in `returning`). */
-export const PROFILE_COLUMNS = `id, email, display_name, avatar_url, locale, role, review_count, created_at,
+/**
+ * Columns of a profile row, every one qualified with `t` (the table name or
+ * its alias), so the correlated subqueries never depend on how `profiles` is
+ * named in the surrounding statement. Works in `select ... from profiles [as t]`
+ * and in `insert/update ... returning`.
+ */
+export function profileColumns(t = 'profiles'): string {
+  return `${t}.id, ${t}.email, ${t}.display_name, ${t}.avatar_url, ${t}.locale, ${t}.role,
+  ${t}.review_count, ${t}.created_at,
   coalesce((
     select json_agg(json_build_object('id', ov.id, 'name', ov.name, 'nameLatin', ov.name_latin) order by ov.name, ov.id)
     from venue_owners vo join restaurants ov on ov.id = vo.restaurant_id
-    where vo.profile_id = profiles.id
-  ), '[]'::json) as owned_venues`;
+    where vo.profile_id = ${t}.id
+  ), '[]'::json) as owned_venues,
+  array(select i.provider from auth_identities i where i.profile_id = ${t}.id
+         group by i.provider order by i.provider) as providers`;
+}
+
+/** profileColumns() for an unaliased `profiles` (select, insert/update returning). */
+export const PROFILE_COLUMNS = profileColumns();
 
 export function serializeMe(p: ProfileRow) {
   return {
@@ -80,6 +94,8 @@ export function serializeMe(p: ProfileRow) {
     reviewCount: p.review_count,
     createdAt: p.created_at.toISOString(),
     ownedVenues: p.owned_venues,
+    // Email codes always work, for every account.
+    signInMethods: ['email', ...p.providers],
   };
 }
 

@@ -8,6 +8,7 @@ import { buildApp, OPENAPI_PATH } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { createPool, type Db } from '../src/db.js';
 import { runMigrations } from '../src/migrate.js';
+import type { IdentityDeps } from '../src/lib/identity.js';
 import { MemoryStorage, type ObjectStorage } from '../src/lib/storage.js';
 
 export const TEST_DATABASE_URL =
@@ -28,20 +29,17 @@ export interface TestContext {
  * and in-memory photo storage (pass `storage: null` for an app without it).
  */
 export async function setup(
-  opts: { storage?: MemoryStorage | null; env?: Record<string, string>; logger?: FastifyServerOptions['logger'] } = {},
+  opts: {
+    storage?: MemoryStorage | null;
+    env?: Record<string, string>;
+    logger?: FastifyServerOptions['logger'];
+    identity?: IdentityDeps;
+  } = {},
 ): Promise<TestContext> {
   const db = createPool(TEST_DATABASE_URL);
   await db.query('drop schema if exists public cascade; create schema public;');
   await runMigrations(db, () => {});
-  const cfg = loadConfig({
-    NODE_ENV: 'test',
-    DATABASE_URL: TEST_DATABASE_URL,
-    AUTH_CODE_SECRET: 'test-secret-test-secret',
-    AUTH_TEST_ACCOUNTS: 'review@mestni.test:123456',
-    RATE_LIMIT_ENABLED: 'false',
-    CORS_ORIGINS: 'http://localhost:8081',
-    ...opts.env,
-  });
+  const cfg = testConfig(opts.env);
   const sentCodes = new Map<string, string>();
   const sentNotices: TestContext['sentNotices'] = [];
   const storage = opts.storage === undefined ? new MemoryStorage() : opts.storage;
@@ -49,6 +47,7 @@ export async function setup(
     cfg,
     db,
     storage: storage satisfies ObjectStorage | null,
+    identity: opts.identity ?? noIdentityKeys,
     logger: opts.logger ?? false,
     mailer: {
       async sendSignInCode(to, code) {
@@ -62,6 +61,24 @@ export async function setup(
   await app.ready();
   return { app, db, sentCodes, sentNotices, storage };
 }
+
+export function testConfig(env: Record<string, string> = {}) {
+  return loadConfig({
+    NODE_ENV: 'test',
+    DATABASE_URL: TEST_DATABASE_URL,
+    AUTH_CODE_SECRET: 'test-secret-test-secret',
+    AUTH_TEST_ACCOUNTS: 'review@mestni.test:123456',
+    RATE_LIMIT_ENABLED: 'false',
+    CORS_ORIGINS: 'http://localhost:8081',
+    ...env,
+  });
+}
+
+// Tests never reach Apple or Google.
+const offline = async (): Promise<never> => {
+  throw new Error('no network in tests');
+};
+const noIdentityKeys: IdentityDeps = { keys: { apple: offline, google: offline }, fetch: offline };
 
 export async function teardown(ctx: TestContext) {
   await ctx.app.close();
