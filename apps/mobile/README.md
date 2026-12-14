@@ -143,6 +143,20 @@ SHA-1 restriction is what protects it.
   review. No fifth tab: rankings are one more way to discover, not a place
   people go to every day.
 
+## App icon and splash
+
+Three variants live in `assets/brand/<variant>/` (`paprika`, `linen`,
+`pine`); `assets/brand/preview.png` shows them side by side. The app uses the
+one named by `BRAND` in `app.config.ts`: change that word to switch the iPhone
+icon (light, dark and tinted), the Android adaptive and themed icon, the
+splash screen and the web favicon together.
+
+The files are drawn from code by `scripts/brand-assets.mjs` (the SVG next to
+each PNG is its source). To change a colour, size or the mark, edit the script
+and run `node scripts/brand-assets.mjs` from `apps/mobile`. It renders with
+Playwright's Chromium, a dev tool that is not an app dependency. Check a new
+splash in a preview or production build: Expo Go and dev builds show their own.
+
 ## Checks
 
 ```sh
@@ -153,6 +167,5 @@ pnpm --filter @mestni/mobile exec expo export --platform ios --platform android
 
 ## Not yet
 
-- App icon and splash are the Expo placeholders until the design is final.
 - No EAS project yet (`eas init` needs the Expo account owner).
 - Pinch-zoom in the photo viewer.
