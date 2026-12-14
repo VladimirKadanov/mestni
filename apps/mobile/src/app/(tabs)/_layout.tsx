@@ -27,6 +27,7 @@ export default function TabLayout() {
     >
       <Tabs.Screen name="index" options={{ title: t.tabs.discover, tabBarIcon: icon('compass-outline', 'compass') }} />
       <Tabs.Screen name="search" options={{ title: t.tabs.search, tabBarIcon: icon('search-outline', 'search') }} />
+      <Tabs.Screen name="map" options={{ title: t.tabs.map, tabBarIcon: icon('map-outline', 'map') }} />
       <Tabs.Screen name="profile" options={{ title: t.tabs.profile, tabBarIcon: icon('person-outline', 'person') }} />
     </Tabs>
   );

@@ -18,6 +18,7 @@ const bg = {
   tabs: {
     discover: 'Открий',
     search: 'Търси',
+    map: 'Карта',
     profile: 'Профил',
   },
 
@@ -84,6 +85,17 @@ const bg = {
     openSettings: 'Към настройките',
   },
 
+  map: {
+    myLocation: 'Покажи къде съм',
+    zoomIn: 'Показваме най-добрите {count} места. Приближи картата, за да видиш всички.',
+    listTop: 'Показваме най-добрите {count} места наоколо.',
+    none: 'Няма места в този район.',
+    loading: 'Зареждаме места…',
+    webNote: 'Картата е в приложението за iPhone и Android. Тук виждаш същите места като списък.',
+    noKeyNote: 'Картата още не е настроена в тази версия. Ето местата като списък.',
+    aroundCity: 'Места около центъра на {city}',
+    aroundYou: 'Места около теб',
+  },
 
   venue: {
     score: 'Оценка {score} от 5',
@@ -104,6 +116,10 @@ const bg = {
     noReviews: 'Още никой не е писал ревю. Бъди първият.',
     loadMore: 'Още ревюта',
     distance: '{distance} от теб',
+    location: 'Местоположение',
+    showOnMap: 'Покажи в приложението за карти',
+    directions: 'Упътване',
+    directionsValue: 'Как да стигна дотам',
   },
 
   rating: {
@@ -232,6 +248,7 @@ const en: Strings = {
   tabs: {
     discover: 'Discover',
     search: 'Search',
+    map: 'Map',
     profile: 'Profile',
   },
 
@@ -298,6 +315,17 @@ const en: Strings = {
     openSettings: 'Open settings',
   },
 
+  map: {
+    myLocation: 'Show where I am',
+    zoomIn: 'Showing the top {count} places. Zoom in to see them all.',
+    listTop: 'Showing the top {count} places around.',
+    none: 'No places in this area.',
+    loading: 'Loading places…',
+    webNote: 'The map is in the iPhone and Android app. Here you see the same places as a list.',
+    noKeyNote: "The map isn't set up in this build yet. Here are the places as a list.",
+    aroundCity: 'Places around central {city}',
+    aroundYou: 'Places around you',
+  },
 
   venue: {
     score: 'Score {score} out of 5',
@@ -318,6 +346,10 @@ const en: Strings = {
     noReviews: 'No reviews yet. Be the first.',
     loadMore: 'More reviews',
     distance: '{distance} away',
+    location: 'Location',
+    showOnMap: 'Show in your maps app',
+    directions: 'Directions',
+    directionsValue: 'How to get there',
   },
 
   rating: {
