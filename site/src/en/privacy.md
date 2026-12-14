@@ -21,6 +21,7 @@ This policy explains how we process personal data when you use the Mestni mobile
 | Moderation decisions (review hidden or restored, reason, explanation) | We create them | To email you about the decision and keep a record of it |
 | App language | You choose it | To show the app and emails in your language |
 | Location | Your device, only with your permission | To show venues "Near me". Coordinates are sent to our server only as part of the search request and are not stored with your account |
+| Visit confirmation | Your device, only when you choose to confirm a visit | The app sends your phone's current location once. Our server compares it with the venue's location and keeps only the fact and time of the confirmation, not the coordinates. Confirmed visits count more toward the venue's score |
 | Technical data: IP address, device and app type (user agent), request times | Automatically | Security, abuse prevention, keeping you signed in |
 
 We do not use ads, advertising identifiers or analytics tools. We do not sell personal data.
@@ -36,7 +37,7 @@ We do not use ads, advertising identifiers or analytics tools. We do not sell pe
 
 Your display name, reviews and photos are public to all app users. We never publish your email address.
 
-A venue's overall score is calculated from user reviews. To limit the effect of fake reviews, we may give reviews different weight based on trust signals, such as account history. This does not lead to decisions with legal or similarly significant effects on you.
+A venue's overall score is calculated from user reviews. To limit the effect of fake reviews, reviews carry different weight, calculated automatically from the account's age, its number of published reviews and confirmed visits, and any of its reviews hidden by moderation. This weight is not shown and only affects venue scores. This does not lead to decisions with legal or similarly significant effects on you.
 
 ## 5. Who receives your data
 

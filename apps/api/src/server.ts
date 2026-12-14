@@ -2,7 +2,9 @@ import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
 import { createPool } from './db.js';
 import { runMigrations } from './migrate.js';
+import { startJob } from './lib/jobs.js';
 import { ensureBucket } from './lib/storage.js';
+import { recalculateTrustWeights } from './lib/trust.js';
 import { pruneAuthData } from './routes/auth.js';
 
 const cfg = loadConfig();
@@ -27,8 +29,25 @@ const cleanup = setInterval(() => {
 }, 60 * 60 * 1000);
 cleanup.unref();
 
+// Reviewer trust weights: shortly after start, then every
+// TRUST_RECALC_INTERVAL_MINUTES. Other instances skip a run while one holds the lock.
+const stopTrustJob =
+  cfg.TRUST_RECALC_INTERVAL_MINUTES > 0
+    ? startJob({
+        name: 'trust-recalc',
+        everyMs: cfg.TRUST_RECALC_INTERVAL_MINUTES * 60 * 1000,
+        firstRunAfterMs: 30 * 1000,
+        log: app.log,
+        run: async () => {
+          const changed = await recalculateTrustWeights(db);
+          if (changed !== null) app.log.info({ changed }, 'trust weights recalculated');
+        },
+      })
+    : () => {};
+
 const shutdown = async (signal: string) => {
   app.log.info({ signal }, 'shutting down');
+  stopTrustJob();
   await app.close();
   await db.end();
   process.exit(0);
