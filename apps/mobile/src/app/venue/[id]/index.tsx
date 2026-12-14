@@ -1,11 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import type { ComponentProps } from 'react';
+import { useState, type ComponentProps } from 'react';
 import * as Linking from 'expo-linking';
 import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge, Button, Card, ReviewCard, ScoreTile, ShevitsaDivider, Text, colors, space, touch } from '@mestni/ui';
 import { OsmAttribution } from '@/components/OsmAttribution';
+import { PhotoStrip, ReviewPhotos } from '@/components/photos/PhotoStrip';
+import { PhotoViewer, type ViewerPhoto } from '@/components/photos/PhotoViewer';
 import { ErrorState, Loading } from '@/components/StateView';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useAuth } from '@/lib/auth';
@@ -23,8 +25,11 @@ import {
   websiteLabel,
 } from '@/lib/format';
 import { mapsUrl, mapsWebUrl, type MapsLinkMode } from '@/lib/maps';
-import { useVenue, useVenueReviews } from '@/lib/queries';
-import type { Review, VenueDetail } from '@/lib/types';
+import { useVenue, useVenuePhotos, useVenueReviews } from '@/lib/queries';
+import type { Review, VenueDetail, VenuePhoto } from '@/lib/types';
+
+/** Photos in the strip on the venue page; the rest are behind "all photos". */
+const STRIP_PHOTOS = 8;
 
 export default function VenueScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -33,6 +38,9 @@ export default function VenueScreen() {
   const { t, locale, fill } = useI18n();
   const { me, isSignedIn } = useAuth();
   const router = useRouter();
+  const photoCount = venue.data?.photoCount ?? 0;
+  const photos = useVenuePhotos(id, photoCount > 0, STRIP_PHOTOS);
+  const [viewer, setViewer] = useState<{ photos: ViewerPhoto[]; index: number } | null>(null);
 
   if (venue.isPending) return <Loading />;
   if (venue.isError) return <ErrorState error={venue.error} onRetry={() => void venue.refetch()} />;
@@ -45,6 +53,18 @@ export default function VenueScreen() {
     else if (me && !me.displayName) router.push({ pathname: '/display-name', params: { next } });
     else router.push({ pathname: '/venue/[id]/review', params: { id: v.id } });
   };
+
+  const openSave = () => {
+    const next = `/venue/${v.id}/save`;
+    if (!isSignedIn) router.push({ pathname: '/sign-in', params: { next } });
+    else router.push({ pathname: '/venue/[id]/save', params: { id: v.id } });
+  };
+
+  const stripPhotos = photos.data?.pages[0]?.items ?? [];
+  const byAuthor = (p: VenuePhoto): ViewerPhoto => ({
+    ...p,
+    caption: fill(t.photos.by, { name: p.author.displayName ?? t.review.anonymous }),
+  });
 
   const report = (review: Review) => {
     const next = `/report/${review.id}`;
@@ -59,7 +79,21 @@ export default function VenueScreen() {
         data={items}
         keyExtractor={(r) => r.id}
         contentContainerStyle={styles.content}
-        ListHeaderComponent={<VenueHeader venue={v} onWriteReview={openReview} />}
+        ListHeaderComponent={
+          <VenueHeader
+            venue={v}
+            onWriteReview={openReview}
+            onSave={openSave}
+            photos={
+              <PhotoStrip
+                photos={stripPhotos}
+                total={Math.max(v.photoCount, stripPhotos.length)}
+                onOpen={(index) => setViewer({ photos: stripPhotos.map(byAuthor), index })}
+                onShowAll={() => router.push({ pathname: '/venue/[id]/photos', params: { id: v.id } })}
+              />
+            }
+          />
+        }
         ItemSeparatorComponent={Separator}
         renderItem={({ item }) => (
           <ReviewCard
@@ -69,6 +103,17 @@ export default function VenueScreen() {
             ratingLabel={fill(t.rating.outOf, { rating: item.rating })}
             text={item.body}
             badge={item.isVerifiedVisit ? <Badge label={t.review.verified} tone="trust" /> : undefined}
+            media={
+              item.photos.length ? (
+                <ReviewPhotos
+                  photos={item.photos}
+                  onOpen={(index) => {
+                    const caption = fill(t.photos.by, { name: item.author.displayName ?? t.review.anonymous });
+                    setViewer({ photos: item.photos.map((p) => ({ ...p, caption })), index });
+                  }}
+                />
+              ) : undefined
+            }
             reportLabel={t.review.report}
             onReport={me?.id === item.author.id ? undefined : () => report(item)}
           />
@@ -95,12 +140,23 @@ export default function VenueScreen() {
           </View>
         }
       />
+      <PhotoViewer photos={viewer?.photos ?? []} index={viewer?.index ?? null} onClose={() => setViewer(null)} />
     </SafeAreaView>
   );
 }
 
 
-function VenueHeader({ venue: v, onWriteReview }: { venue: VenueDetail; onWriteReview: () => void }) {
+function VenueHeader({
+  venue: v,
+  onWriteReview,
+  onSave,
+  photos,
+}: {
+  venue: VenueDetail;
+  onWriteReview: () => void;
+  onSave: () => void;
+  photos: React.ReactNode;
+}) {
   const { t, locale } = useI18n();
   const alt = venueAltName(v, locale);
   const price = priceLabel(v.priceLevel);
@@ -144,9 +200,16 @@ function VenueHeader({ venue: v, onWriteReview }: { venue: VenueDetail; onWriteR
       {v.status === 'closed' ? <Badge label={t.venue.closed} tone="primary" /> : null}
       {v.isClaimed ? <Badge label={t.venue.claimed} tone="trust" /> : null}
 
-      {v.status === 'active' ? (
-        <Button label={v.myReview ? t.venue.editReview : t.venue.writeReview} onPress={onWriteReview} />
-      ) : null}
+      {photos}
+
+      <View style={styles.actions}>
+        {v.status === 'active' ? (
+          <View style={styles.flex}>
+            <Button label={v.myReview ? t.venue.editReview : t.venue.writeReview} onPress={onWriteReview} />
+          </View>
+        ) : null}
+        <SaveButton saved={(v.myListIds?.length ?? 0) > 0} onPress={onSave} grow={v.status !== 'active'} />
+      </View>
 
       <Card style={styles.facts}>
         {v.address ? <Fact icon="location-outline" label={t.venue.address} value={v.address} /> : null}
@@ -189,6 +252,21 @@ function VenueHeader({ venue: v, onWriteReview }: { venue: VenueDetail; onWriteR
         ) : null}
       </Text>
     </View>
+  );
+}
+
+/** Bookmark-style control: filled when the venue is in any of the person's lists. */
+function SaveButton({ saved, onPress, grow }: { saved: boolean; onPress: () => void; grow: boolean }) {
+  const { t } = useI18n();
+  return (
+    <Button
+      label={saved ? t.lists.saved : t.lists.save}
+      variant="secondary"
+      fullWidth={grow}
+      accessibilityLabel={`${saved ? t.lists.saved : t.lists.save}: ${t.lists.saveTitle}`}
+      leading={<Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={20} color={saved ? colors.primary : colors.text} />}
+      onPress={onPress}
+    />
   );
 }
 
@@ -244,6 +322,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.md, paddingBottom: space.xxl },
   header: { gap: space.md, paddingBottom: space.md },
+  actions: { flexDirection: 'row', gap: space.sm, alignItems: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
   flex: { flex: 1 },
   facts: { gap: space.sm },
