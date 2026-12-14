@@ -5,6 +5,7 @@ import {
   SOFIA_CENTER,
   areaAround,
   areaChanged,
+  bboxParam,
   clampRadius,
   haversineM,
   regionForRadius,
@@ -103,5 +104,50 @@ describe('areaAround', () => {
     const [w, s, e, n] = a.bbox;
     expect(haversineM({ lat: s, lng: SOFIA_CENTER.lng }, { lat: n, lng: SOFIA_CENTER.lng })).toBeCloseTo(6000, -2);
     expect(haversineM({ lat: SOFIA_CENTER.lat, lng: w }, { lat: SOFIA_CENTER.lat, lng: e })).toBeCloseTo(6000, -2);
+  });
+});
+
+describe('areaChanged past the radius cap', () => {
+  it('notices zooming out even when the radius is already at its maximum', () => {
+    const wide = regionToArea({ latitude: 42.7, longitude: 25, latitudeDelta: 4, longitudeDelta: 8 });
+    const wider = regionToArea({ latitude: 42.7, longitude: 25, latitudeDelta: 8, longitudeDelta: 16 });
+    expect(wide.radiusM).toBe(wider.radiusM);
+    expect(areaChanged(wide, wider)).toBe(true);
+  });
+});
+
+describe('bboxParam', () => {
+  it('formats west,south,east,north rounded outwards to 4 decimals', () => {
+    expect(bboxParam([23.28004, 42.67009, 23.35991, 42.70991])).toBe('23.28,42.67,23.36,42.71');
+  });
+
+  it('keeps the box covering the visible area', () => {
+    const box = [23.123456, 42.654321, 23.234567, 42.765432] as const;
+    const [w, s, e, n] = bboxParam([...box])!.split(',').map(Number) as [number, number, number, number];
+    expect(w).toBeLessThanOrEqual(box[0]);
+    expect(s).toBeLessThanOrEqual(box[1]);
+    expect(e).toBeGreaterThanOrEqual(box[2]);
+    expect(n).toBeGreaterThanOrEqual(box[3]);
+  });
+
+  it('builds a valid box from a map region', () => {
+    const area = regionToArea(regionForRadius(SOFIA_CENTER, 2000));
+    const parts = bboxParam(area.bbox)!.split(',').map(Number);
+    expect(parts).toHaveLength(4);
+    expect(parts[0]!).toBeLessThan(parts[2]!);
+    expect(parts[1]!).toBeLessThan(parts[3]!);
+  });
+
+  it('refuses boxes the API would reject: over 10 degrees, inverted or across the antimeridian', () => {
+    expect(bboxParam([20, 40, 30.5, 45])).toBeNull();
+    expect(bboxParam([20, 35, 25, 45.5])).toBeNull();
+    expect(bboxParam([20, 40, 30, 45])).toBe('20,40,30,45');
+    expect(bboxParam([25, 40, 20, 45])).toBeNull();
+    expect(bboxParam([179, 40, 181, 45])).toBeNull();
+    expect(bboxParam([Number.NaN, 40, 20, 45])).toBeNull();
+  });
+
+  it('clamps latitude to the poles', () => {
+    expect(bboxParam([10, 85, 12, 95])).toBe('10,85,12,90');
   });
 });

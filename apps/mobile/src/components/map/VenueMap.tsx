@@ -45,7 +45,7 @@ function NativeVenueMap({ cuisine, onClearCuisine }: VenueMapProps) {
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [cardHeight, setCardHeight] = useState(0);
 
-  const { venues, truncated, isFetching, isError, refetch } = useMapVenues(area, { cuisine });
+  const { venues, truncated, tooLarge, isFetching, isError, refetch } = useMapVenues(area, { cuisine });
 
   const moveTo = useCallback((at: LatLng, radiusM: number, ms = 400) => {
     mapRef.current?.animateToRegion(regionForRadius(at, radiusM), ms);
@@ -132,6 +132,10 @@ function NativeVenueMap({ cuisine, onClearCuisine }: VenueMapProps) {
                 <Text variant="caption">{t.errors.loadFailed}</Text>
                 <Button label={t.common.retry} variant="ghost" fullWidth={false} onPress={refetch} />
               </Pill>
+            ) : tooLarge ? (
+              <Pill>
+                <Text variant="caption">{t.map.tooLarge}</Text>
+              </Pill>
             ) : truncated ? (
               <Pill>
                 <Text variant="caption">{fill(t.map.zoomIn, { count: venues.length })}</Text>
@@ -186,8 +190,9 @@ function NativeVenueMap({ cuisine, onClearCuisine }: VenueMapProps) {
 
 /**
  * Custom marker views are snapshotted on Android; tracking view changes on
- * every frame is slow with 50 markers, so track only briefly after the look
- * changes (first draw, selection).
+ * every frame is slow with up to 200 markers (react-native-maps recommends
+ * turning `tracksViewChanges` off whenever possible), so track only briefly
+ * after the look changes (first draw, selection), then stop.
  */
 const VenueMarker = memo(function VenueMarker({
   venue,

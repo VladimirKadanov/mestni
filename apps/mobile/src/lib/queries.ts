@@ -14,11 +14,16 @@ export function useCities() {
   });
 }
 
-export function useCuisines() {
+/**
+ * All cuisines; with `city`, each has `venueCount` for that city (see
+ * `cuisineChips` for hiding the empty ones). Counts change slowly: keep them
+ * for ten minutes.
+ */
+export function useCuisines(city?: string | null) {
   return useQuery({
-    queryKey: ['cuisines'],
-    queryFn: () => call(api.GET('/v1/cuisines')).then((r) => r.items),
-    staleTime: Infinity,
+    queryKey: ['cuisines', city ?? null],
+    queryFn: () => call(api.GET('/v1/cuisines', { params: { query: city ? { city } : {} } })).then((r) => r.items),
+    staleTime: city ? 10 * 60_000 : Infinity,
   });
 }
 

@@ -27,9 +27,11 @@ export function MapListFallback({ cuisine, onClearCuisine, note }: VenueMapProps
 
   const mine = aroundMe && location.coords ? location.coords : null;
   const area = areaAround(mine ?? cityCenter, DEFAULT_NEAR_RADIUS_M);
-  const { venues, truncated, isFetching, isError, error, refetch } = useMapVenues(area, { cuisine });
-  // Distances from the city centre would read as "from you": only show them around the person.
-  const items = mine ? venues : venues.map(({ distanceM: _, ...v }) => v);
+  // Distances from the city centre would read as "from you": only ask for them around the person.
+  const { venues: items, truncated, isFetching, isError, error, refetch } = useMapVenues(area, {
+    cuisine,
+    distanceFrom: mine,
+  });
 
   const emptyActions: EmptyAction[] = cuisine ? [{ label: t.filters.clearCuisine, onPress: onClearCuisine }] : [];
 

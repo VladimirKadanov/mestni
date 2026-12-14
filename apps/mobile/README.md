@@ -75,9 +75,14 @@ test/               unit tests for the plain TypeScript modules
   The choice is `MAP_PROVIDERS` in `src/lib/maps.ts`. To put iPhone on Google
   Maps, change it there and set `GOOGLE_MAPS_IOS_API_KEY` (a key for the
   "Maps SDK for iOS", restricted to the bundle id `bg.mestni.app`).
-- **Markers** come from `useMapVenues` (`src/lib/useMapVenues.ts`): today the
-  top 50 venues in the circle around the visible map (`lat`/`lng`/`radiusM`);
-  switch that one hook to `bbox` when the API has it.
+- **Markers** come from `useMapVenues` (`src/lib/useMapVenues.ts`): the top
+  200 venues inside the visible rectangle (`bbox`, sort `top`). When more are
+  there (`nextCursor` set) the map asks to zoom in; when the visible area is
+  over 10 degrees wide or tall (the API's limit) it asks to zoom in without
+  calling the API. Markers stop tracking view changes shortly after they are
+  drawn, which keeps 200 custom markers fast on Android.
+- **Cuisine chips** (Discover, Search, Map) use `GET /v1/cuisines?city=`:
+  cuisines without venues in the city are hidden, the biggest come first.
 - **Web**: maps don't run in the browser; `VenueMap.web.tsx` lists the same
   venues instead.
 - **Permission texts** (iOS): Bulgarian in `app.json` (expo-location plugin),

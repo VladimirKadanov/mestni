@@ -21,7 +21,7 @@ export interface MapArea {
   center: LatLng;
   /** Circle around `center` that covers the visible rectangle, clamped to the API's limits. */
   radiusM: number;
-  /** west, south, east, north: for the `bbox` query the backend is adding. */
+  /** west, south, east, north, as the map shows it (not clamped). See `bboxParam`. */
   bbox: [number, number, number, number];
 }
 
@@ -90,8 +90,43 @@ export function areaAround(center: LatLng, radiusM: number): MapArea {
 export function areaChanged(prev: MapArea | null, next: MapArea): boolean {
   if (!prev) return true;
   const moved = haversineM(prev.center, next.center);
-  const zoom = next.radiusM / prev.radiusM;
+  // Compare the box, not the radius: the radius stops at 50 km, the box doesn't.
+  const zoom = bboxSpan(next.bbox) / Math.max(1e-9, bboxSpan(prev.bbox));
   return moved > prev.radiusM * 0.2 || zoom > 1.25 || zoom < 0.8;
+}
+
+function bboxSpan([west, south, east, north]: MapArea['bbox']): number {
+  return Math.max(east - west, north - south);
+}
+
+/** GET /v1/venues accepts a bbox of at most 10 degrees each way. */
+export const MAX_BBOX_SPAN_DEG = 10;
+
+/**
+ * The `bbox` query value (`west,south,east,north`) for the visible area, or
+ * null when the API would refuse it: wider or taller than 10 degrees, or
+ * across the antimeridian. The map then asks the person to zoom in instead
+ * of calling the API.
+ *
+ * Coordinates are rounded outwards to 4 decimals (about 10 m), so the box
+ * still covers the screen and small differences share a cache entry.
+ */
+export function bboxParam(bbox: MapArea['bbox']): string | null {
+  const [w, s, e, n] = bbox;
+  if (![w, s, e, n].every(Number.isFinite)) return null;
+  if (w < -180 || e > 180) return null;
+  const west = Math.floor(w * 10_000) / 10_000;
+  const south = Math.max(-90, Math.floor(s * 10_000) / 10_000);
+  const east = Math.ceil(e * 10_000) / 10_000;
+  const north = Math.min(90, Math.ceil(n * 10_000) / 10_000);
+  if (!(west < east && south < north)) return null;
+  if (east - west > MAX_BBOX_SPAN_DEG || north - south > MAX_BBOX_SPAN_DEG) return null;
+  return [west, south, east, north].map(fmtCoord).join(',');
+}
+
+/** Up to 4 decimals without float noise or trailing zeros ("23.28", not "23.280000000000001"). */
+function fmtCoord(v: number): string {
+  return String(Number(v.toFixed(4)));
 }
 
 /** Round coordinates for query keys and URLs: about 10 m, enough for a map query. */

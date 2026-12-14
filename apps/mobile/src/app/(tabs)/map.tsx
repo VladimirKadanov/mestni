@@ -5,13 +5,16 @@ import { colors, space } from '@mestni/ui';
 import { ChipRow } from '@/components/ChipRow';
 import { VenueMap } from '@/components/map/VenueMap';
 import { useI18n } from '@/i18n/I18nProvider';
+import { cuisineChips } from '@/lib/cuisines';
 import { cuisineName } from '@/lib/format';
+import { usePrefs } from '@/lib/prefs';
 import { useCuisines } from '@/lib/queries';
 
 /** Venues as score markers on a map (Apple Maps on iPhone, Google Maps on Android). */
 export default function MapScreen() {
   const { t, locale } = useI18n();
-  const cuisines = useCuisines();
+  const { city } = usePrefs();
+  const cuisines = useCuisines(city);
   const [cuisine, setCuisine] = useState<string | null>(null);
 
   return (
@@ -22,7 +25,7 @@ export default function MapScreen() {
             label={t.discover.cuisineLabel}
             options={[
               { value: null, label: t.common.all },
-              ...cuisines.data.map((c) => ({ value: c.slug, label: cuisineName(c, locale) })),
+              ...cuisineChips(cuisines.data, cuisine).map((c) => ({ value: c.slug, label: cuisineName(c, locale) })),
             ]}
             selected={cuisine}
             onSelect={setCuisine}
