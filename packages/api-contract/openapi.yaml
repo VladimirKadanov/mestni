@@ -8,7 +8,7 @@ info:
     **Conventions**
     - All paths are under `/v1`. JSON in and out, field names in camelCase.
     - Signed-in calls send `Authorization: Bearer <token>`; the token comes from
-      `POST /v1/auth/email/verify`.
+      `POST /v1/auth/email/verify`, `/v1/auth/apple` or `/v1/auth/google`.
     - Errors always look like `{ "error": { "code": "...", "message": "..." } }`.
       The app should switch on `code`; `message` is English and for logs only.
     - Names of cities and cuisines come in both languages (`nameBg`, `nameEn`);
@@ -24,7 +24,7 @@ servers:
     description: Local Docker Compose
 tags:
   - name: auth
-    description: Email-code sign-in (F1)
+    description: Sign-in with an email code, Apple or Google (F1)
   - name: me
     description: The signed-in user's profile (F5)
   - name: reference
@@ -144,6 +144,125 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
+  /v1/auth/providers:
+    get:
+      operationId: getSignInProviders
+      tags: [auth]
+      summary: Which sign-in methods this server offers
+      description: The app hides the Apple and Google buttons when they are `false`.
+      security: []
+      responses:
+        '200':
+          description: Available methods
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [email, apple, google]
+                properties:
+                  email: { type: boolean, const: true }
+                  apple: { type: boolean }
+                  google: { type: boolean }
+
+  /v1/auth/apple:
+    post:
+      operationId: signInWithApple
+      tags: [auth]
+      summary: Sign in with an Apple identity token
+      description: |
+        The app gets `identityToken` (and `authorizationCode`) from Sign in
+        with Apple on the device. The answer is the same as
+        `POST /v1/auth/email/verify`.
+
+        Account: the Apple account already linked, else the account with the
+        same (Apple-verified) email, else a new one. Private-relay addresses
+        are treated like any email.
+
+        Nonce: the app makes a random string, passes its SHA-256 (lowercase
+        hex) to Apple as the request nonce, and sends the raw string here as
+        `nonce`. Passing the raw string to Apple works too. Without `nonce`
+        no nonce check is made.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identityToken]
+              additionalProperties: false
+              properties:
+                identityToken: { type: string, minLength: 1, maxLength: 8192 }
+                nonce:
+                  type: string
+                  minLength: 1
+                  maxLength: 256
+                  description: The raw nonce (not the hash given to Apple).
+                authorizationCode:
+                  type: string
+                  minLength: 1
+                  maxLength: 1024
+                  description: |
+                    Send it on every sign-in. The server exchanges it for a
+                    token it uses to revoke the app's access when the account
+                    is deleted (Apple requires this).
+                fullName:
+                  type: string
+                  maxLength: 200
+                  description: |
+                    The name Apple shared (only on the first authorisation),
+                    e.g. given and family name joined with a space. Fills an
+                    empty display name if it is 1-50 characters after
+                    trimming; otherwise ignored.
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/InvalidToken' }
+        '422': { $ref: '#/components/responses/EmailRequired' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/SignInUnavailable' }
+
+  /v1/auth/google:
+    post:
+      operationId: signInWithGoogle
+      tags: [auth]
+      summary: Sign in with a Google ID token
+      description: |
+        The app gets `idToken` from the native Google sign-in. The answer is
+        the same as `POST /v1/auth/email/verify`, and the account is found the
+        same way as for Apple. Google's name is not used; the app asks for a
+        display name when `isNewUser` is true.
+
+        Nonce: if the app passes a nonce to Google, it sends the same string
+        here as `nonce`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idToken]
+              additionalProperties: false
+              properties:
+                idToken: { type: string, minLength: 1, maxLength: 8192 }
+                nonce: { type: string, minLength: 1, maxLength: 256 }
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/InvalidToken' }
+        '422': { $ref: '#/components/responses/EmailRequired' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/SignInUnavailable' }
+
   /v1/auth/logout:
     post:
       operationId: logout
@@ -203,8 +322,9 @@ paths:
       description: |
         Permanent. Deletes the profile, its reviews (with their photos),
         reports, lists, sessions, venue claims (with their proof images),
-        ownerships and replies to reviews. A venue whose last owner is deleted
-        is no longer `isClaimed`.
+        ownerships, replies to reviews and linked Apple / Google sign-ins, and
+        revokes the app's access to the Apple account where possible. A venue
+        whose last owner is deleted is no longer `isClaimed`.
       responses:
         '204': { description: Deleted }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -1445,7 +1565,7 @@ components:
     bearerAuth:
       type: http
       scheme: bearer
-      description: Opaque session token from `POST /v1/auth/email/verify`.
+      description: Opaque session token from a sign-in endpoint (`/v1/auth/email/verify`, `/v1/auth/apple`, `/v1/auth/google`).
 
   parameters:
     Cursor:
@@ -1509,6 +1629,21 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
+    InvalidToken:
+      description: '`invalid_token`: the identity token is not valid (bad signature, wrong app, expired, nonce mismatch ...)'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    EmailRequired:
+      description: '`email_required`: the token carries no verified email address'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    SignInUnavailable:
+      description: '`sign_in_unavailable`: this provider is not configured on the server, or its keys could not be fetched'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
     Error:
@@ -1528,7 +1663,8 @@ components:
                 photo_too_large, unsupported_image_type, invalid_image, image_too_large,
                 photo_limit_reached, photo_storage_unavailable, already_hidden, not_hidden, review_hidden,
                 report_resolved, visit_too_old, location_inaccurate, too_far, owner_cannot_review, venue_claimed,
-                claim_pending, claim_not_pending, proof_limit_reached, proof_required, internal_error]
+                claim_pending, claim_not_pending, proof_limit_reached, proof_required, invalid_token,
+                email_required, sign_in_unavailable, internal_error]
             message: { type: string }
             details:
               type: array
@@ -1563,7 +1699,7 @@ components:
 
     Me:
       type: object
-      required: [id, email, displayName, avatarUrl, locale, role, reviewCount, createdAt, ownedVenues]
+      required: [id, email, displayName, avatarUrl, locale, role, reviewCount, createdAt, ownedVenues, signInMethods]
       properties:
         id: { type: string, format: uuid }
         email: { type: string, format: email }
@@ -1580,6 +1716,11 @@ components:
           type: array
           description: Venues the user is a confirmed owner of, by name
           items: { $ref: '#/components/schemas/VenueRef' }
+        signInMethods:
+          type: array
+          description: How this account can sign in. `email` is always there.
+          items: { type: string, enum: [email, apple, google] }
+          examples: [[email, apple]]
 
     City:
       type: object

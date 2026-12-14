@@ -50,11 +50,36 @@ const schema = z.object({
   PHOTO_MAX_BYTES: z.coerce.number().int().positive().default(10 * 1024 * 1024),
   // How often to recalculate reviewer trust weights (docs/score.md); 0 = never.
   TRUST_RECALC_INTERVAL_MINUTES: z.coerce.number().int().min(0).default(360),
+  // Sign in with Apple / Google: comma-separated audiences whose identity
+  // tokens are accepted. Empty = that button is hidden and the endpoint answers 503.
+  APPLE_AUDIENCES: z.string().default(''),
+  GOOGLE_CLIENT_IDS: z.string().default(''),
+  // Optional, for revoking Apple tokens when an account is deleted (Apple
+  // requires it). All three or none.
+  APPLE_TEAM_ID: z.string().default(''),
+  APPLE_KEY_ID: z.string().default(''),
+  APPLE_PRIVATE_KEY: z.string().default(''),
+  // The app's bundle id; defaults to the first of APPLE_AUDIENCES.
+  APPLE_CLIENT_ID: z.string().default(''),
 });
+
+export interface AppleRevocationConfig {
+  teamId: string;
+  keyId: string;
+  /** PEM (PKCS#8), with real newlines. */
+  privateKey: string;
+  clientId: string;
+}
 
 export type Config = z.infer<typeof schema> & {
   testAccounts: Map<string, string>;
+  appleAudiences: string[];
+  googleClientIds: string[];
+  /** null when the APPLE_TEAM_ID / KEY_ID / PRIVATE_KEY trio is not set. */
+  appleRevocation: AppleRevocationConfig | null;
 };
+
+const list = (v: string) => v.split(',').map((s) => s.trim()).filter(Boolean);
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const parsed = schema.safeParse(env);
@@ -80,5 +105,24 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     }
     testAccounts.set(email, code);
   }
-  return { ...cfg, testAccounts };
+  const appleAudiences = list(cfg.APPLE_AUDIENCES);
+  const googleClientIds = list(cfg.GOOGLE_CLIENT_IDS);
+  let appleRevocation: AppleRevocationConfig | null = null;
+  const trio = [cfg.APPLE_TEAM_ID, cfg.APPLE_KEY_ID, cfg.APPLE_PRIVATE_KEY].filter(Boolean).length;
+  if (trio === 3) {
+    const clientId = cfg.APPLE_CLIENT_ID || appleAudiences[0];
+    if (!clientId) {
+      throw new Error('Invalid configuration: APPLE_CLIENT_ID or APPLE_AUDIENCES is needed for Apple token revocation');
+    }
+    appleRevocation = {
+      teamId: cfg.APPLE_TEAM_ID,
+      keyId: cfg.APPLE_KEY_ID,
+      // .env files often hold the key on one line with \n escapes.
+      privateKey: cfg.APPLE_PRIVATE_KEY.replace(/\\n/g, '\n'),
+      clientId,
+    };
+  } else if (trio > 0) {
+    throw new Error('Invalid configuration: set all of APPLE_TEAM_ID, APPLE_KEY_ID and APPLE_PRIVATE_KEY, or none');
+  }
+  return { ...cfg, testAccounts, appleAudiences, googleClientIds, appleRevocation };
 }

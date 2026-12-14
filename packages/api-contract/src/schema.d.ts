@@ -66,6 +66,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which sign-in methods this server offers
+         * @description The app hides the Apple and Google buttons when they are `false`.
+         */
+        get: operations["getSignInProviders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/apple": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with an Apple identity token
+         * @description The app gets `identityToken` (and `authorizationCode`) from Sign in
+         *     with Apple on the device. The answer is the same as
+         *     `POST /v1/auth/email/verify`.
+         *
+         *     Account: the Apple account already linked, else the account with the
+         *     same (Apple-verified) email, else a new one. Private-relay addresses
+         *     are treated like any email.
+         *
+         *     Nonce: the app makes a random string, passes its SHA-256 (lowercase
+         *     hex) to Apple as the request nonce, and sends the raw string here as
+         *     `nonce`. Passing the raw string to Apple works too. Without `nonce`
+         *     no nonce check is made.
+         */
+        post: operations["signInWithApple"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with a Google ID token
+         * @description The app gets `idToken` from the native Google sign-in. The answer is
+         *     the same as `POST /v1/auth/email/verify`, and the account is found the
+         *     same way as for Apple. Google's name is not used; the app asks for a
+         *     display name when `isNewUser` is true.
+         *
+         *     Nonce: if the app passes a nonce to Google, it sends the same string
+         *     here as `nonce`.
+         */
+        post: operations["signInWithGoogle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/logout": {
         parameters: {
             query?: never;
@@ -98,8 +175,9 @@ export interface paths {
          * Delete the account and everything it wrote (GDPR)
          * @description Permanent. Deletes the profile, its reviews (with their photos),
          *     reports, lists, sessions, venue claims (with their proof images),
-         *     ownerships and replies to reviews. A venue whose last owner is deleted
-         *     is no longer `isClaimed`.
+         *     ownerships, replies to reviews and linked Apple / Google sign-ins, and
+         *     revokes the app's access to the Apple account where possible. A venue
+         *     whose last owner is deleted is no longer `isClaimed`.
          */
         delete: operations["deleteMe"];
         options?: never;
@@ -930,6 +1008,9 @@ export interface components {
                  * @example claim_not_pending
                  * @example proof_limit_reached
                  * @example proof_required
+                 * @example invalid_token
+                 * @example email_required
+                 * @example sign_in_unavailable
                  * @example internal_error
                  */
                 code: string;
@@ -973,6 +1054,14 @@ export interface components {
             createdAt: string;
             /** @description Venues the user is a confirmed owner of, by name */
             ownedVenues: components["schemas"]["VenueRef"][];
+            /**
+             * @description How this account can sign in. `email` is always there.
+             * @example [
+             *       "email",
+             *       "apple"
+             *     ]
+             */
+            signInMethods: ("email" | "apple" | "google")[];
         };
         City: {
             id: number;
@@ -1315,6 +1404,33 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description `invalid_token`: the identity token is not valid (bad signature, wrong app, expired, nonce mismatch ...) */
+        InvalidToken: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description `email_required`: the token carries no verified email address */
+        EmailRequired: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description `sign_in_unavailable`: this provider is not configured on the server, or its keys could not be fetched */
+        SignInUnavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
     };
     parameters: {
         /** @description `nextCursor` from the previous page */
@@ -1430,6 +1546,109 @@ export interface operations {
                 };
             };
             429: components["responses"]["RateLimited"];
+        };
+    };
+    getSignInProviders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Available methods */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        email: true;
+                        apple: boolean;
+                        google: boolean;
+                    };
+                };
+            };
+        };
+    };
+    signInWithApple: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    identityToken: string;
+                    /** @description The raw nonce (not the hash given to Apple). */
+                    nonce?: string;
+                    /**
+                     * @description Send it on every sign-in. The server exchanges it for a
+                     *     token it uses to revoke the app's access when the account
+                     *     is deleted (Apple requires this).
+                     */
+                    authorizationCode?: string;
+                    /**
+                     * @description The name Apple shared (only on the first authorisation),
+                     *     e.g. given and family name joined with a space. Fills an
+                     *     empty display name if it is 1-50 characters after
+                     *     trimming; otherwise ignored.
+                     */
+                    fullName?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["InvalidToken"];
+            422: components["responses"]["EmailRequired"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["SignInUnavailable"];
+        };
+    };
+    signInWithGoogle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    idToken: string;
+                    nonce?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["InvalidToken"];
+            422: components["responses"]["EmailRequired"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["SignInUnavailable"];
         };
     };
     logout: {

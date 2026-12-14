@@ -11,12 +11,14 @@ import type { Config } from './config.js';
 import type { Db } from './db.js';
 import { createMailer, type Mailer } from './lib/email.js';
 import { registerErrorHandler } from './lib/errors.js';
+import { defaultIdentityDeps, type IdentityDeps } from './lib/identity.js';
 import { photoUrlBuilder } from './lib/serialize.js';
 import { createStorage, type ObjectStorage } from './lib/storage.js';
 import { registerAuth } from './plugins/auth.js';
 import { adminRoutes } from './routes/admin.js';
 import { authRoutes, CODE_TTL_SEC } from './routes/auth.js';
 import { claimRoutes } from './routes/claims.js';
+import { identityRoutes } from './routes/identity.js';
 import { listRoutes } from './routes/lists.js';
 import { meRoutes } from './routes/me.js';
 import { ownerRoutes } from './routes/owners.js';
@@ -34,10 +36,12 @@ export interface AppDeps {
   mailer?: Mailer;
   /** Defaults to S3 from the config (null if not configured). Tests pass MemoryStorage. */
   storage?: ObjectStorage | null;
+  /** Defaults to Apple's and Google's published keys. Tests pass their own keys and HTTP client. */
+  identity?: IdentityDeps;
   logger?: FastifyServerOptions['logger'];
 }
 
-export async function buildApp({ cfg, db, mailer, storage, logger }: AppDeps) {
+export async function buildApp({ cfg, db, mailer, storage, identity, logger }: AppDeps) {
   const app = Fastify({
     logger: logger ?? { level: cfg.LOG_LEVEL, redact: ['req.headers.authorization'] },
     trustProxy: cfg.TRUST_PROXY,
@@ -84,8 +88,10 @@ export async function buildApp({ cfg, db, mailer, storage, logger }: AppDeps) {
     mailer: mailer ?? createMailer(cfg, app.log, CODE_TTL_SEC / 60),
     storage: storage === undefined ? createStorage(cfg) : storage,
     photoUrls: photoUrlBuilder(cfg.PUBLIC_BASE_URL),
+    identity: identity ?? defaultIdentityDeps(),
   };
   authRoutes(app, deps);
+  identityRoutes(app, deps);
   meRoutes(app, deps);
   referenceRoutes(app, deps);
   venueRoutes(app, deps);

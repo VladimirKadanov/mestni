@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { withTransaction } from '../db.js';
 import type { RouteDeps } from '../deps.js';
 import { decodeCursor, encodeCursor } from '../lib/cursor.js';
+import { revokeAppleTokens } from '../lib/identity.js';
 import { notFound, parse } from '../lib/errors.js';
 import { proofKeysOfClaims } from '../lib/claims.js';
 import { deleteStoredFiles, deleteStoredPhotos, photoKeysOfReviews } from '../lib/photos.js';
@@ -17,16 +18,18 @@ import {
 import { requireAuth } from '../plugins/auth.js';
 import { isTimeCursor, pageQuery } from './reviews.js';
 
+export const displayName = z.string().trim().min(1).max(50);
+
 const patchBody = z
   .strictObject({
-    displayName: z.string().trim().min(1).max(50).optional(),
+    displayName: displayName.optional(),
     // https only: this URL is shown to everyone who reads the user's reviews.
     avatarUrl: z.url({ protocol: /^https$/ }).max(2048).nullable().optional(),
     locale: z.enum(['bg', 'en']).optional(),
   })
   .refine((b) => Object.keys(b).length > 0, { message: 'Nothing to update' });
 
-export function meRoutes(app: FastifyInstance, { db, storage, photoUrls }: RouteDeps) {
+export function meRoutes(app: FastifyInstance, { db, cfg, storage, photoUrls, identity }: RouteDeps) {
   app.get('/v1/me', async (req) => {
     const auth = requireAuth(req);
     const { rows } = await db.query<ProfileRow>(`select ${PROFILE_COLUMNS} from profiles where id = $1`, [
@@ -66,7 +69,7 @@ export function meRoutes(app: FastifyInstance, { db, storage, photoUrls }: Route
     // lists, venue claims (and their proofs), ownerships (is_claimed is
     // recomputed by a trigger) and review replies.
     // Sign-in codes (with IP addresses) are keyed by email, so delete them too.
-    const { photoKeys, proofKeys } = await withTransaction(db, async (tx) => {
+    const { photoKeys, proofKeys, appleTokens } = await withTransaction(db, async (tx) => {
       // Lock the reviews and claims so no photo or proof is added between
       // reading the keys and the delete (uploads lock those rows too).
       await tx.query(`select 1 from reviews where profile_id = $1 for update`, [auth.profileId]);
@@ -77,12 +80,19 @@ export function meRoutes(app: FastifyInstance, { db, storage, photoUrls }: Route
         `delete from auth_email_codes where email = (select email from profiles where id = $1)`,
         [auth.profileId],
       );
+      const apple = await tx.query<{ subject: string; refresh_token: Buffer }>(
+        `select subject, refresh_token from auth_identities
+          where profile_id = $1 and provider = 'apple' and refresh_token is not null`,
+        [auth.profileId],
+      );
       await tx.query(`delete from profiles where id = $1`, [auth.profileId]);
-      return { photoKeys: keys, proofKeys: proofs };
+      return { photoKeys: keys, proofKeys: proofs, appleTokens: apple.rows };
     });
     // The stored files go after the commit; failures are logged for clean-up by hand.
     await deleteStoredPhotos(storage, photoKeys, req.log);
     await deleteStoredFiles(storage, proofKeys, req.log);
+    // Apple requires revoking the app's access; best effort, the account is gone either way.
+    await revokeAppleTokens(cfg, identity, appleTokens, req.log);
     return reply.code(204).send();
   });
 

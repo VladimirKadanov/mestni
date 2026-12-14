@@ -1,7 +1,7 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Config } from '../config.js';
-import { withTransaction, type Db } from '../db.js';
+import { withTransaction, type Db, type Queryable } from '../db.js';
 import type { Mailer } from '../lib/email.js';
 import { ApiError, parse } from '../lib/errors.js';
 import { PROFILE_COLUMNS, serializeMe, type ProfileRow } from '../lib/serialize.js';
@@ -142,19 +142,7 @@ export function authRoutes(app: FastifyInstance, deps: { db: Db; cfg: Config; ma
           (await tx.query<ProfileRow>(`select ${PROFILE_COLUMNS} from profiles where email = $1`, [body.email]))
             .rows[0]!;
 
-        const token = newSessionToken();
-        const { rows } = await tx.query<{ expires_at: Date }>(
-          `insert into sessions (profile_id, token_hash, user_agent, expires_at)
-           values ($1, $2, $3, now() + make_interval(days => $4))
-           returning expires_at`,
-          [profile.id, hashSessionToken(token), req.headers['user-agent']?.slice(0, 300) ?? null, cfg.SESSION_TTL_DAYS],
-        );
-        return {
-          token,
-          expiresAt: rows[0]!.expires_at.toISOString(),
-          isNewUser,
-          user: serializeMe(profile),
-        };
+        return createSession(tx, cfg, req, profile, isNewUser);
       });
     },
   );
@@ -164,6 +152,29 @@ export function authRoutes(app: FastifyInstance, deps: { db: Db; cfg: Config; ma
     await db.query(`delete from sessions where id = $1`, [auth.sessionId]);
     return reply.code(204).send();
   });
+}
+
+/** Starts a session for the profile; the response of every sign-in route. */
+export async function createSession(
+  tx: Queryable,
+  cfg: Config,
+  req: FastifyRequest,
+  profile: ProfileRow,
+  isNewUser: boolean,
+) {
+  const token = newSessionToken();
+  const { rows } = await tx.query<{ expires_at: Date }>(
+    `insert into sessions (profile_id, token_hash, user_agent, expires_at)
+     values ($1, $2, $3, now() + make_interval(days => $4))
+     returning expires_at`,
+    [profile.id, hashSessionToken(token), req.headers['user-agent']?.slice(0, 300) ?? null, cfg.SESSION_TTL_DAYS],
+  );
+  return {
+    token,
+    expiresAt: rows[0]!.expires_at.toISOString(),
+    isNewUser,
+    user: serializeMe(profile),
+  };
 }
 
 /** Deletes sign-in codes older than a day (they hold IP addresses) and expired sessions. */
