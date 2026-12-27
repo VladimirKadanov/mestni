@@ -5,7 +5,7 @@ import { deleteList, renameList, setInList } from '~/actions/lists';
 import { ActionForm } from '~/components/ActionForm';
 import { Link } from '~/components/Link';
 import { VenueCard } from '~/components/VenueCard';
-import { authedCall, requireMe } from '~/lib/api';
+import { authedCall, pageOr, requireMe } from '~/lib/api';
 import { getI18n } from '~/lib/i18n';
 import { privateMeta } from '~/lib/meta';
 import { one, withQuery } from '~/lib/routes';
@@ -24,8 +24,12 @@ export default async function ListPage({ params, searchParams }: Props) {
   const list = lists.items.find((l) => l.id === listId);
   if (!list) notFound();
   const cursor = one((await searchParams).cursor);
-  const page = await authedCall((api) =>
-    api.GET('/v1/me/lists/{listId}/venues', { params: { path: { listId }, query: { limit: 48, ...(cursor ? { cursor } : {}) } } }),
+  const page = await pageOr(
+    cursor,
+    to(path),
+    authedCall((api) =>
+      api.GET('/v1/me/lists/{listId}/venues', { params: { path: { listId }, query: { limit: 48, ...(cursor ? { cursor } : {}) } } }),
+    ),
   );
   const name = listName(list, t);
   return (

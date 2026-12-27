@@ -23,7 +23,7 @@ import { Link } from '~/components/Link';
 import { Review } from '~/components/Review';
 import { SaveMenu } from '~/components/SaveMenu';
 import { Score } from '~/components/Score';
-import { getMe, publicCall, signInHref } from '~/lib/api';
+import { getMe, pageOr, publicCall, signInHref } from '~/lib/api';
 import { findCity, getVenue } from '~/lib/data';
 import { siteUrl } from '~/lib/env';
 import { hoursLines } from '~/lib/hours';
@@ -61,8 +61,12 @@ export default async function VenuePage({ params, searchParams }: Props) {
   const [me, city, reviews, photos, nonce] = await Promise.all([
     getMe(),
     findCity(v.citySlug),
-    publicCall((api) =>
-      api.GET('/v1/venues/{venueId}/reviews', { params: { path: { venueId: v.id }, query: { limit: 20, ...(cursor ? { cursor } : {}) } } }),
+    pageOr(
+      cursor,
+      to(path),
+      publicCall((api) =>
+        api.GET('/v1/venues/{venueId}/reviews', { params: { path: { venueId: v.id }, query: { limit: 20, ...(cursor ? { cursor } : {}) } } }),
+      ),
     ),
     v.photoCount
       ? publicCall((api) => api.GET('/v1/venues/{venueId}/photos', { params: { path: { venueId: v.id }, query: { limit: STRIP } } }))

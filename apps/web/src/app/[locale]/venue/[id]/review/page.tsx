@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { fill } from '@/i18n/translate';
 import { shiftISODate, sofiaISODate, venueName } from '@/lib/format';
 import { deletePhoto, deleteReview } from '~/actions/venue';
 import { ActionForm } from '~/components/ActionForm';
@@ -36,10 +37,15 @@ export default async function ReviewPage({ params }: Props) {
         <section className="stack-sm">
           <h2>{t.photos.title}</h2>
           <ul className="picked">
-            {mine.photos.map((p) => (
+            {mine.photos.map((p, i) => (
               <li key={p.id}>
-                <img src={photoSrc(p.urls.thumb)} alt="" />
-                <ActionForm action={deletePhoto.bind(null, locale, v.id, p.id)} submit={t.photos.remove} tone="link" />
+                <img src={photoSrc(p.urls.thumb)} alt={fill(t.photos.photoOf, { index: i + 1, total: mine.photos.length })} />
+                <ActionForm action={deletePhoto.bind(null, locale, v.id, p.id)} submit={
+                    <>
+                      {t.photos.remove}
+                      <span className="sr"> {i + 1}</span>
+                    </>
+                  } tone="link" />
               </li>
             ))}
           </ul>

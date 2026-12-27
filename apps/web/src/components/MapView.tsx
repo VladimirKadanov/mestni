@@ -4,14 +4,14 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import type { ExpressionSpecification, Map as LibreMap, Marker } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
 import { formatScore, scoreBand } from '@mestni/ui/src/theme/tokens';
-import type { Locale, Strings } from '@/i18n/strings';
+import { strings, type Locale } from '@/i18n/strings';
 import { fill } from '@/i18n/translate';
 import { scoreLabel, venueName } from '@/lib/format';
 import type { VenueSummary } from '@/lib/types';
 import { bboxParam, type Start } from '~/lib/geo';
 import { locate, type LocateProblem } from '~/lib/locate';
 import { href } from '~/lib/routes';
-import type { WebStrings } from '~/lib/strings';
+import { webStrings } from '~/lib/strings';
 import { VenueCard } from './VenueCard';
 
 /** Free map tiles from OpenStreetMap data, no key and no cookies: https://openfreemap.org */
@@ -25,18 +25,16 @@ export function MapView({
   start,
   cuisine,
   listHref,
-  t,
-  w,
   problems,
 }: {
   locale: Locale;
   start: Start;
   cuisine: string | null;
   listHref: string;
-  t: Strings;
-  w: WebStrings;
   problems: Record<LocateProblem, string>;
 }) {
+  const t = strings[locale];
+  const w = webStrings[locale];
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<LibreMap | null>(null);
   const [failed, setFailed] = useState(false);
@@ -126,7 +124,7 @@ export function MapView({
           el.type = 'button';
           el.className = `pin ${scoreBand(v.score.value)}`;
           el.textContent = v.score.value == null ? '' : formatScore(v.score.value, locale);
-          el.setAttribute('aria-label', `${venueName(v, locale)}. ${scoreLabel(v.score, t, locale)}`);
+          el.setAttribute('aria-label', `${venueName(v, locale)}. ${scoreLabel(v.score, strings[locale], locale)}`);
           el.addEventListener('click', (e) => {
             e.stopPropagation();
             for (const other of box.current?.querySelectorAll('.pin[aria-pressed]') ?? []) other.removeAttribute('aria-pressed');
@@ -148,7 +146,8 @@ export function MapView({
       map.current?.remove();
       map.current = null;
     };
-  }, [cuisine, locale, start.lat, start.lng, start.zoom, t]);
+    // `strings[locale]` rather than the `t` prop: a prop from the server is a new object on every refresh.
+  }, [cuisine, locale, start.lat, start.lng, start.zoom]);
 
   const locateMe = async () => {
     setLocating(true);

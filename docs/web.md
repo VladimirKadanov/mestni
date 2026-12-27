@@ -29,7 +29,10 @@ Settings (`apps/web/.env.example`), read when the server starts:
 
 `TRUST_PROXY=true` matters: the web server calls the API for every visitor and
 passes their address on in `X-Forwarded-For`. Without it all visitors share
-one rate limit.
+one rate limit. If you use your own proxy instead of the `caddy` service, make
+it replace `X-Forwarded-For` rather than add to it (nginx:
+`proxy_set_header X-Forwarded-For $remote_addr;`), or visitors can fake their
+address and dodge the limits.
 
 ## How it is put together
 
@@ -44,7 +47,8 @@ one rate limit.
 - **The API** is called from the server only (`src/lib/api.ts`), so the browser
   never sees the session token and the API needs no CORS. The token is in an
   `httpOnly`, `SameSite=Lax` cookie. Forms are server actions (`src/actions`)
-  and work without JavaScript, except for photos, reviews and the map.
+  and work without JavaScript, except for photos, reviews and the map. (Next
+  draws the "no such page" and error pages in the browser, so those need it.)
 - **Photos** are served at `/photos/{id}/{size}` and uploaded through
   `/api/uploads`, both passed on to the API.
 - **Look**: colors and sizes in `globals.css` are those of `packages/ui`; a

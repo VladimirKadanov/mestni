@@ -4,7 +4,7 @@ import { deleteAccount, signOut } from '~/actions/auth';
 import { ActionForm } from '~/components/ActionForm';
 import { Link } from '~/components/Link';
 import { Review } from '~/components/Review';
-import { authedCall, requireMe } from '~/lib/api';
+import { authedCall, pageOr, requireMe } from '~/lib/api';
 import { getI18n } from '~/lib/i18n';
 import { privateMeta } from '~/lib/meta';
 import { one, withQuery } from '~/lib/routes';
@@ -18,7 +18,11 @@ export default async function Profile({ params, searchParams }: Props) {
   const { t, w, to, locale } = i18n;
   const me = await requireMe(locale, '/profile');
   const cursor = one((await searchParams).cursor);
-  const reviews = await authedCall((api) => api.GET('/v1/me/reviews', { params: { query: { limit: 20, ...(cursor ? { cursor } : {}) } } }));
+  const reviews = await pageOr(
+    cursor,
+    to('/profile'),
+    authedCall((api) => api.GET('/v1/me/reviews', { params: { query: { limit: 20, ...(cursor ? { cursor } : {}) } } })),
+  );
   return (
     <div className="wrap two">
       <div className="stack">

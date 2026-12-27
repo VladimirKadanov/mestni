@@ -1,13 +1,11 @@
 import type { Metadata } from 'next';
-import { redirect } from 'next/navigation';
 import { fill } from '@/i18n/translate';
-import { ApiError } from '@/lib/errors';
 import { cuisineChips } from '@/lib/cuisines';
 import { cityName, cuisineName, radiusLabel } from '@/lib/format';
 import { Link } from '~/components/Link';
 import { NearMe } from '~/components/NearMe';
 import { VenueGrid } from '~/components/VenueCard';
-import { publicCall } from '~/lib/api';
+import { pageOr, publicCall } from '~/lib/api';
 import { defaultCity, findCity, getCities, getCuisines } from '~/lib/data';
 import { getI18n } from '~/lib/i18n';
 import { locateProblems } from '~/lib/locate';
@@ -39,25 +37,25 @@ export default async function SearchPage({ params, searchParams }: Props) {
   const near = s.near && { lat: s.near.lat, lng: s.near.lng, radius: s.near.radiusM };
   const link = (change: Parameters<typeof withQuery>[1]) => to(withQuery('/search', { ...query, ...near, ...change }));
 
-  const page = await publicCall((api) =>
-    api.GET('/v1/venues', {
-      params: {
-        query: {
-          // "Near me" means near, also just outside the city.
-          ...(s.near ? s.near : { city: city.slug }),
-          ...(s.q ? { q: s.q } : {}),
-          ...(cuisine ? { cuisine: cuisine.slug } : {}),
-          ...(s.cursor ? { cursor: s.cursor } : {}),
-          sort,
-          limit: 24,
+  const page = await pageOr(
+    s.cursor,
+    link({}),
+    publicCall((api) =>
+      api.GET('/v1/venues', {
+        params: {
+          query: {
+            // "Near me" means near, also just outside the city.
+            ...(s.near ? s.near : { city: city.slug }),
+            ...(s.q ? { q: s.q } : {}),
+            ...(cuisine ? { cuisine: cuisine.slug } : {}),
+            ...(s.cursor ? { cursor: s.cursor } : {}),
+            sort,
+            limit: 24,
+          },
         },
-      },
-    }),
-  ).catch((err: unknown) => {
-    // An old or edited "next page" link: start over rather than fail.
-    if (err instanceof ApiError && err.status === 400 && s.cursor) redirect(link({}));
-    throw err;
-  });
+      }),
+    ),
+  );
   const { items, nextCursor } = page;
   const names = { city: cityName(city, locale), cuisine: cuisine ? cuisineName(cuisine, locale) : '', q: s.q ?? '' };
 

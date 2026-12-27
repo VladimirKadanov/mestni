@@ -35,8 +35,6 @@ export default async function MapPage({ params, searchParams }: Props) {
         start={mapStart(one(q.lat), one(q.lng), one(q.zoom), city.center)}
         cuisine={cuisine?.slug ?? null}
         listHref={list}
-        t={t}
-        w={w}
         problems={locateProblems(t)}
       />
     </div>

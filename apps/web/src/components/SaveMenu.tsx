@@ -25,7 +25,7 @@ export async function SaveMenu({ venue, i18n }: { venue: VenueDetail; i18n: I18n
             onText={t.lists.inList}
           />
         ))}
-        <ActionForm action={createList.bind(null, locale, venue.id)} submit={t.lists.create} tone="link" className="stack-sm">
+        <ActionForm key={items.length} action={createList.bind(null, locale, venue.id)} submit={t.lists.create} tone="link" className="stack-sm">
           <div className="field">
             <label htmlFor="new-list">{t.lists.newList}</label>
             <input className="input" id="new-list" name="name" maxLength={80} placeholder={t.lists.newListPlaceholder} />

@@ -51,6 +51,12 @@ export function ReviewForm({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState(0);
+  // `photoCount` catches up when the page refreshes after a save: from then on it includes these uploads.
+  const [countedFrom, setCountedFrom] = useState(photoCount);
+  if (countedFrom !== photoCount) {
+    setCountedFrom(photoCount);
+    setUploaded(0);
+  }
   const room = photosLeft(photoCount + uploaded, picked.length);
 
   const submit = async () => {

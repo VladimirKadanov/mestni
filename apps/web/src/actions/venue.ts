@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
+import { redirect, unstable_rethrow } from 'next/navigation';
 import type { Locale } from '@/i18n/strings';
 import { ApiError, errorMessage } from '@/lib/errors';
 import { ownerErrorMessage, replyBody, serverFields, venueDraft, venuePatch, VENUE_FIELDS, validateClaim, claimBody } from '@/lib/owner';
@@ -151,7 +151,14 @@ export async function saveVenue(locale: Locale, venueId: string, _: FormState, f
     fields,
   });
   const price = Number(text(form, 'priceLevel'));
-  const { patch, errors } = venuePatch(venueDraft(await getVenue(venueId)), {
+  let venue;
+  try {
+    venue = await getVenue(venueId);
+  } catch (err) {
+    unstable_rethrow(err); // "no such page" is Next's to handle
+    return { error: errorMessage(err, t) };
+  }
+  const { patch, errors } = venuePatch(venueDraft(venue), {
     phone: text(form, 'phone'),
     website: text(form, 'website'),
     openingHours: text(form, 'openingHours'),

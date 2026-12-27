@@ -30,12 +30,17 @@ export async function sessionToken(): Promise<string | null> {
   return (await cookies()).get(SESSION_COOKIE)?.value ?? null;
 }
 
+/** For everything but uploads, which take as long as the picture needs. */
+export const API_TIMEOUT_MS = 15_000;
+
 type Client = ReturnType<typeof createClient<paths>>;
 
 async function client(token: string | null): Promise<Client> {
   return createClient<paths>({
     baseUrl: apiUrl(),
     cache: 'no-store',
+    // An API that hangs should give the error page, not a page that never comes.
+    fetch: (req) => fetch(req, { signal: AbortSignal.timeout(API_TIMEOUT_MS) }),
     headers: { ...(await visitorHeaders()), ...(token ? { authorization: `Bearer ${token}` } : {}) },
   });
 }
@@ -78,6 +83,16 @@ export async function authedCall<T>(fn: (api: Client) => Promise<Result<T>>): Pr
   const token = await sessionToken();
   if (!token) throw new ApiError(401, 'unauthorized', 'Not signed in');
   return unwrap(fn(await client(token)));
+}
+
+/** For pages with a "next page" link: an old or edited one starts over at `first` instead of failing. */
+export async function pageOr<T>(cursor: string | undefined, first: string, load: Promise<T>): Promise<T> {
+  try {
+    return await load;
+  } catch (err) {
+    if (cursor && err instanceof ApiError && err.status === 400) redirect(first);
+    throw err;
+  }
 }
 
 /** The signed-in person, or null. Asked at most once per page. */

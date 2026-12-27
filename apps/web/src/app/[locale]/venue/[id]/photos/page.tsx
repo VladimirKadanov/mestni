@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { fill } from '@/i18n/translate';
 import { venueName } from '@/lib/format';
 import { Link } from '~/components/Link';
-import { publicCall } from '~/lib/api';
+import { pageOr, publicCall } from '~/lib/api';
 import { getVenue } from '~/lib/data';
 import { getI18n } from '~/lib/i18n';
 import { pageMeta } from '~/lib/meta';
@@ -21,8 +21,12 @@ export default async function Photos({ params, searchParams }: Props) {
   const { t, w, to, locale } = await getI18n(params);
   const v = await getVenue((await params).id);
   const cursor = one((await searchParams).cursor);
-  const page = await publicCall((api) =>
-    api.GET('/v1/venues/{venueId}/photos', { params: { path: { venueId: v.id }, query: { limit: 48, ...(cursor ? { cursor } : {}) } } }),
+  const page = await pageOr(
+    cursor,
+    to(`/venue/${v.id}/photos`),
+    publicCall((api) =>
+      api.GET('/v1/venues/{venueId}/photos', { params: { path: { venueId: v.id }, query: { limit: 48, ...(cursor ? { cursor } : {}) } } }),
+    ),
   );
   const name = venueName(v, locale);
   return (

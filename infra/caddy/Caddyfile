@@ -4,6 +4,7 @@
 # the API use TRUST_PROXY=true.
 {$SITE_DOMAIN} {
 	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
 	reverse_proxy web:3001
 }
 
@@ -13,5 +14,6 @@ www.{$SITE_DOMAIN} {
 
 {$API_DOMAIN} {
 	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
 	reverse_proxy api:3000
 }
