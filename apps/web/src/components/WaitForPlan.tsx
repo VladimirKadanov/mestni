@@ -7,7 +7,7 @@ const EVERY_MS = 3000;
 const TRIES = 20;
 
 /** After paying: Stripe tells the API a moment later, so ask again until the page shows the plan. */
-export function WaitForPlan({ waiting, slow }: { waiting: string; slow: string }) {
+export function WaitForPlan({ waiting, slow, back, backText }: { waiting: string; slow: string; back: string; backText: string }) {
   const router = useRouter();
   const [tries, setTries] = useState(0);
   const over = tries >= TRIES;
@@ -21,7 +21,13 @@ export function WaitForPlan({ waiting, slow }: { waiting: string; slow: string }
   }, [tries, over, router]);
   return (
     <p className="msg good" role="status">
-      {over ? slow : waiting}
+      {over ? (
+        <>
+          {slow} <a href={back}>{backText}</a>
+        </>
+      ) : (
+        waiting
+      )}
     </p>
   );
 }

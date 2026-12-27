@@ -42,12 +42,17 @@ export async function defaultCity(): Promise<City> {
   return city;
 }
 
-export const getVenue = cache(async (id: string): Promise<VenueDetail> => {
-  if (!isUuid(id)) notFound();
+/** The venue as this visitor may see it, or null: unknown, or hidden from the guide. */
+export const findVenue = cache(async (id: string): Promise<VenueDetail | null> => {
+  if (!isUuid(id)) return null;
   try {
     return await viewerCall((api) => api.GET('/v1/venues/{venueId}', { params: { path: { venueId: id } } }));
   } catch (err) {
-    if (err instanceof ApiError && err.status === 404) notFound();
+    if (err instanceof ApiError && err.status === 404) return null;
     throw err;
   }
 });
+
+export async function getVenue(id: string): Promise<VenueDetail> {
+  return (await findVenue(id)) ?? notFound();
+}

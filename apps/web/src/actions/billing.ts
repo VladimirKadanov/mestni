@@ -18,6 +18,8 @@ function problem(err: unknown, i18n: I18n, venueId: string): FormState {
   const p = i18n.w.plan;
   if (err instanceof ApiError) {
     if (err.status === 403) return { error: p.forbidden };
+    // The page was out of date: show what is true now.
+    if (err.code === 'plan_active' || err.code === 'invoice_request_pending') revalidatePath('/', 'layout');
     if (err.code === 'plan_active') return { error: p.alreadyActive };
     if (err.code === 'invoice_request_pending') return { error: p.alreadyAsked };
     if (err.code === 'card_payments_unavailable') return { error: p.cardUnavailable };
