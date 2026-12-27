@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
+import { fill } from '@/i18n/translate';
 import { venueName } from '@/lib/format';
 import { Link } from '~/components/Link';
-import { getMe, signInHref } from '~/lib/api';
+import { getMe, publicCall, signInHref } from '~/lib/api';
+import { money } from '~/lib/billing';
 import { getI18n } from '~/lib/i18n';
 import { pageMeta } from '~/lib/meta';
 
@@ -15,7 +17,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Business({ params }: Props) {
   const { t, w, to, locale } = await getI18n(params);
   const b = w.business;
-  const me = await getMe();
+  const [me, plans] = await Promise.all([
+    getMe(),
+    // The page is worth showing without the prices too.
+    publicCall((api) => api.GET('/v1/plans')).catch(() => null),
+  ]);
+  const price = (interval: 'month' | 'year') => {
+    const found = plans?.prices.find((x) => x.interval === interval);
+    return plans && found ? money(found.amountCents, plans.currency, locale) : null;
+  };
+  const [month, year] = [price('month'), price('year')];
   return (
     <div className="wrap reading stack-lg">
       <header className="stack">
@@ -32,6 +43,7 @@ export default async function Business({ params }: Props) {
                 <span className="row">
                   <Link href={to(`/venue/${v.id}`)}>{b.openPage}</Link>
                   <Link href={to(`/venue/${v.id}/edit`)}>{t.owner.editDetails}</Link>
+                  <Link href={to(`/business/venues/${v.id}/plan`)}>{w.plan.link}</Link>
                 </span>
               </li>
             ))}
@@ -45,6 +57,15 @@ export default async function Business({ params }: Props) {
             <li key={x}>{x}</li>
           ))}
         </ul>
+      </section>
+      <section className="stack-sm">
+        <h2>{w.plan.paidTitle}</h2>
+        <ul className="ticks">
+          {w.plan.includes.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+        {month && year ? <p>{fill(w.plan.prices, { month, year })}</p> : null}
       </section>
       <section className="stack-sm">
         <h2>{b.howTitle}</h2>

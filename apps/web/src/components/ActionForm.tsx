@@ -42,6 +42,16 @@ export function ActionForm({
     first?.focus();
   }, [state]);
 
+  // Back from another site (a payment page) the browser may show this page as
+  // it was left, with the button still busy.
+  useEffect(() => {
+    const again = (e: PageTransitionEvent) => {
+      if (e.persisted) window.location.reload();
+    };
+    window.addEventListener('pageshow', again);
+    return () => window.removeEventListener('pageshow', again);
+  }, []);
+
   return (
     <form
       ref={form}
