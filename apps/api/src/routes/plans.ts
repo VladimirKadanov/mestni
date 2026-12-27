@@ -1,10 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { withTransaction } from '../db.js';
 import type { RouteDeps } from '../deps.js';
+import { closeOpenCheckout } from '../lib/billing.js';
 import type { Mailer } from '../lib/email.js';
 import { daysBetween, todayInSofia } from '../lib/dates.js';
 import { ApiError, notFound, parse } from '../lib/errors.js';
-import { planStartedNotice, requireVenueManager, sendNotices, venueOwners } from '../lib/plans.js';
+import { loadActivePlan, planStartedNotice, requireVenueManager, sendNotices, venueOwners } from '../lib/plans.js';
 import { requireAdmin, requireAuth } from '../plugins/auth.js';
 import { loadManagedOffers } from './offers.js';
 import { loadReservationSettings } from './reservations.js';
@@ -25,6 +27,8 @@ const createBody = z
     includesHighlight: z.boolean().default(false),
     source: z.enum(['invoice', 'trial']),
     note: z.string().trim().max(500).optional(),
+    /** The invoice request this plan answers; it is closed as paid. */
+    invoiceRequestId: z.uuid().optional(),
   })
   .refine((b) => b.endsOn >= (b.startsOn ?? todayInSofia()), {
     message: 'Must not be before the start',
@@ -71,9 +75,10 @@ function serializeAdminPlan(p: PlanRow) {
 }
 
 const PG_EXCLUSION_VIOLATION = '23P01';
+const planOverlap = () => new ApiError(409, 'plan_overlap', 'The venue already has a plan in this period');
 
 export function planRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Mailer }) {
-  const { db, cfg, mailer } = deps;
+  const { db, cfg, mailer, stripe } = deps;
 
   // ------------------------------------------------------------ owner
 
@@ -82,20 +87,7 @@ export function planRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Mai
     const { venueId } = parse(venueParams, req.params);
     await requireVenueManager(db, venueId, auth.profileId);
     const [plan, offers, reservationSettings, pending] = await Promise.all([
-      db.query<{ starts_on: string; ends_on: string; includes_highlight: boolean }>(
-        // Back-to-back periods (a renewal added early) read as one plan to the owner: show the last day.
-        `with recursive current as (
-           select starts_on, ends_on, includes_highlight from venue_plans
-            where restaurant_id = $1 and ended_at is null and today_sofia() between starts_on and ends_on
-         ), chain as (
-           select ends_on from current
-           union all
-           select n.ends_on from chain c join venue_plans n
-             on n.restaurant_id = $1 and n.ended_at is null and n.starts_on = c.ends_on + 1
-         )
-         select c.starts_on, (select max(ends_on) from chain) as ends_on, c.includes_highlight from current c`,
-        [venueId],
-      ),
+      loadActivePlan(db, venueId),
       loadManagedOffers(db, venueId),
       loadReservationSettings(db, venueId),
       db.query<{ n: number }>(
@@ -104,9 +96,8 @@ export function planRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Mai
         [venueId],
       ),
     ]);
-    const p = plan.rows[0];
     return {
-      plan: p ? { startsOn: p.starts_on, endsOn: p.ends_on, includesHighlight: p.includes_highlight } : null,
+      plan: plan && { startsOn: plan.startsOn, endsOn: plan.endsOn, includesHighlight: plan.includesHighlight },
       offers,
       reservationSettings,
       pendingReservations: pending.rows[0]!.n,
@@ -147,15 +138,45 @@ export function planRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Mai
 
     let id: string;
     try {
-      const inserted = await db.query<{ id: string }>(
-        `insert into venue_plans (restaurant_id, starts_on, ends_on, includes_highlight, source, note, created_by)
-         values ($1, coalesce($2::date, today_sofia()), $3, $4, $5, $6, $7) returning id`,
-        [venueId, body.startsOn ?? null, body.endsOn, body.includesHighlight, body.source, body.note || null, adminId],
-      );
-      id = inserted.rows[0]!.id;
+      id = await withTransaction(db, async (tx) => {
+        // A card subscription renews by itself, so any later period would be
+        // paid twice; once cancelled, a plan may follow its last day.
+        const card = await tx.query(
+          `select 1 from venue_subscriptions where restaurant_id = $1
+              and status in ('active', 'trialing', 'past_due', 'unpaid')
+              and not (cancel_at_period_end and status in ('active', 'trialing')
+                       and coalesce($2::date, today_sofia()) >= (current_period_end at time zone 'Europe/Sofia')::date)`,
+          [venueId, body.startsOn ?? null],
+        );
+        if (card.rowCount) throw planOverlap();
+        // An owner could still pay on a checkout page opened earlier (if this
+        // fails, a payment there is refunded when its webhook arrives).
+        if (stripe) {
+          const paid = await closeOpenCheckout(tx, stripe, venueId).catch((err: unknown) => {
+            req.log.error({ err, venueId }, 'could not close an open Stripe checkout');
+            return null;
+          });
+          if (paid) throw planOverlap();
+        }
+        const inserted = await tx.query<{ id: string }>(
+          `insert into venue_plans (restaurant_id, starts_on, ends_on, includes_highlight, source, note, created_by)
+           values ($1, coalesce($2::date, today_sofia()), $3, $4, $5, $6, $7) returning id`,
+          [venueId, body.startsOn ?? null, body.endsOn, body.includesHighlight, body.source, body.note || null, adminId],
+        );
+        const planId = inserted.rows[0]!.id;
+        if (body.invoiceRequestId) {
+          const closed = await tx.query(
+            `update invoice_requests set status = 'paid', closed_at = now(), plan_id = $3
+              where id = $1 and restaurant_id = $2 and status = 'open'`,
+            [body.invoiceRequestId, venueId, planId],
+          );
+          if (!closed.rowCount) throw notFound('Invoice request');
+        }
+        return planId;
+      });
     } catch (err) {
       if ((err as { code?: string }).code === PG_EXCLUSION_VIOLATION) {
-        throw new ApiError(409, 'plan_overlap', 'The venue already has a plan in this period');
+        throw planOverlap();
       }
       throw err;
     }
