@@ -1,6 +1,14 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
+ * Mestni's Google sign-in clients (Google Cloud project "mestni", owned by the
+ * company account). OAuth client ids are public values, not secrets. Set
+ * EXPO_PUBLIC_GOOGLE_*_CLIENT_ID to use other ones; set to empty for none.
+ */
+const GOOGLE_WEB_CLIENT_ID = '874990272220-q6d5vs0riha3c55ce258rfenokquve07.apps.googleusercontent.com';
+const GOOGLE_IOS_CLIENT_ID = '874990272220-s3me6po1h2fk9s24kpgfid1buao8fsib.apps.googleusercontent.com';
+
+/**
  * The iOS URL scheme Google sign-in returns to: the iOS client id reversed,
  * "123-abc.apps.googleusercontent.com" → "com.googleusercontent.apps.123-abc".
  * Null when the id doesn't look like a Google iOS client id.
@@ -71,8 +79,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const iosKey = process.env.GOOGLE_MAPS_IOS_API_KEY?.trim() || undefined;
 
   const brand = brandAssets(BRAND);
-  const googleWebClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() || null;
-  const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim() || null;
+  const googleWebClientId = (process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? GOOGLE_WEB_CLIENT_ID).trim() || null;
+  const googleIosClientId = (process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? GOOGLE_IOS_CLIENT_ID).trim() || null;
   const googleIosScheme = googleIosUrlScheme(googleIosClientId);
 
   return {
