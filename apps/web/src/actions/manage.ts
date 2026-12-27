@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import type { Locale } from '@/i18n/strings';
 import { fill } from '@/i18n/translate';
 import { ApiError } from '@/lib/errors';
@@ -10,6 +11,7 @@ import { authedCall } from '~/lib/api';
 import { text, type FormState } from '~/lib/form';
 import type { I18n } from '~/lib/i18n';
 import { manageHref, type ManagePage } from '~/lib/manage';
+import { withQuery } from '~/lib/routes';
 import { actionI18n, signInIfNeeded } from './shared';
 
 const refresh = () => revalidatePath('/', 'layout');
@@ -105,7 +107,9 @@ export async function answerReservation(
     return problem(err, i18n, venueId, '/reservations');
   }
   refresh();
-  return emailSent ? { ok: i18n.w.form.saved } : { error: i18n.t.manageReservations.emailFailed };
+  // This form is gone from the fresh page, so the page itself says whom to call.
+  if (!emailSent) redirect(i18n.to(withQuery(manageHref(venueId, '/reservations'), { call: reservationId })));
+  return {};
 }
 
 // ------------------------------------------------------------------ photos

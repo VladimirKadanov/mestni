@@ -23,7 +23,7 @@ export default async function MyReservations({ params, searchParams }: Props) {
   return (
     <div className="wrap reading stack">
       <h1>{t.reservations.mine}</h1>
-      {one(query.sent) && items.some((r) => r.status === 'pending') ? (
+      {items.some((r) => r.id === one(query.sent) && r.status === 'pending') ? (
         <p className="msg good" role="status">
           {t.reserve.sentTitle}. {w.reserve.sent}
         </p>

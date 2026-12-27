@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Locale, Strings } from '@/i18n/strings';
 import { fill, plural } from '@/i18n/translate';
 import { MAX_GUEST_NAME, MAX_RESERVATION_NOTE } from '@/lib/revenue';
@@ -31,7 +31,10 @@ export function ReserveForm({
 }) {
   const [day, setDay] = useState(days[0]?.value);
   const [time, setTime] = useState('');
-  const times = day === days[0]?.value ? firstDaySlots : slots;
+  // Without JavaScript the times can't follow the day: offer them all, the API refuses what is too soon.
+  const [live, setLive] = useState(false);
+  useEffect(() => setLive(true), []);
+  const times = live && day === days[0]?.value ? firstDaySlots : slots;
   return (
     <ActionForm action={requestReservation.bind(null, locale, venueId)} submit={t.submit} busy={busy}>
       <div className="pair">

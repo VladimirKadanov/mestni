@@ -58,7 +58,7 @@ export default async function Plan({ params, searchParams }: Props) {
   return (
     <div className="wrap reading stack-lg">
       <div className="stack-sm">
-        <ManageHead venue={venue} current="/plan" title={p.title} i18n={i18n} />
+        <ManageHead venue={venue} current="/plan" title={p.title} i18n={i18n} hidden={!v} />
         {checkout === 'success' ? (
           s.source === 'card' ? (
             <p className="msg good" role="status">

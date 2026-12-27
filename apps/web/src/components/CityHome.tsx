@@ -18,7 +18,7 @@ export async function CityHome({ city, i18n, heading }: { city: City; i18n: I18n
     getCities(),
     getCuisines(city),
     publicCall((api) => api.GET('/v1/venues', { params: { query: { city: city.slug, sort: 'top', limit: 12 } } })),
-    publicCall((api) => api.GET('/v1/offers', { params: { query: { city: city.slug, limit: 3 } } })),
+    publicCall((api) => api.GET('/v1/offers', { params: { query: { city: city.slug, limit: 3 } } })).catch(() => null),
   ]);
   const name = cityName(city, locale);
   return (
@@ -58,7 +58,7 @@ export async function CityHome({ city, i18n, heading }: { city: City; i18n: I18n
         {top.items.length ? <VenueGrid venues={top.items} i18n={i18n} /> : <p>{t.discover.empty}</p>}
       </section>
 
-      {offers.items.length ? (
+      {offers?.items.length ? (
         <section className="stack">
           <div className="row between">
             <h2>{fill(t.offers.entry, { city: name })}</h2>

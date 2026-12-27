@@ -31,15 +31,16 @@ export async function requestReservation(locale: Locale, venueId: string, _: For
   };
   const bad = validateReservation(draft);
   if (bad.length) return wrong(bad);
+  let sent: string;
   try {
-    await authedCall((api) => api.POST('/v1/venues/{venueId}/reservations', { params: { path: { venueId } }, body: reservationBody(draft) }));
+    ({ id: sent } = await authedCall((api) => api.POST('/v1/venues/{venueId}/reservations', { params: { path: { venueId } }, body: reservationBody(draft) })));
   } catch (err) {
     signInIfNeeded(err, i18n, `/venue/${venueId}/reserve`);
     const fields = serverFields(err, ['time', 'guestName', 'guestPhone', 'note'] as const);
     return fields.length ? wrong(fields) : { error: revenueErrorMessage(err, t) };
   }
   refresh();
-  redirect(i18n.to('/reservations?sent=1'));
+  redirect(i18n.to(`/reservations?sent=${sent}`));
 }
 
 export async function cancelReservation(locale: Locale, reservationId: string): Promise<FormState> {

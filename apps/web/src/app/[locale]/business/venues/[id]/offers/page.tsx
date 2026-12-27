@@ -26,7 +26,7 @@ export default async function ManageOffers({ params }: Props) {
             <b>{m.add}</b>
           </summary>
           {/* A published offer joins the list below: the form starts over. */}
-          <OfferForm key={manage.offers.length} id="new" draft={newOfferDraft()} venueId={venue.id} offerId={null} i18n={i18n} />
+          <OfferForm key={manage.offers[0]?.id ?? ''} id="new" draft={newOfferDraft()} venueId={venue.id} offerId={null} i18n={i18n} />
         </details>
       ) : (
         <NeedsPlan venueId={venue.id} i18n={i18n} />

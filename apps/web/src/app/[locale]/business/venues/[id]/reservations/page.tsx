@@ -27,17 +27,25 @@ export default async function ManageReservations({ params, searchParams }: Props
   const { t, to } = i18n;
   const { venue, manage, isOwner } = await loadManaged(i18n, (await params).id, '/reservations');
   const m = t.manageReservations;
-  const scope = scopeOf(one((await searchParams).scope));
+  const query = await searchParams;
+  const scope = scopeOf(one(query.scope));
   const settings = manage.reservationSettings;
   const path = manageHref(venue.id, '/reservations');
   // Guests' names and phones are for the venue, not for administrators.
   const list = isOwner
     ? await authedCall((api) => api.GET('/v1/venues/{venueId}/reservations', { params: { path: { venueId: venue.id }, query: { scope } } }))
     : null;
+  // Answered, but the email to the guest didn't go out.
+  const toCall = list?.items.find((r) => r.id === one(query.call));
 
   return (
     <div className="wrap reading stack-lg">
       <ManageHead venue={venue} current="/reservations" title={t.manage.reservations} i18n={i18n} />
+      {toCall ? (
+        <p className="msg" role="alert">
+          {m.emailFailed} {toCall.guestName}, <a href={phoneHref(toCall.guestPhone)}>{toCall.guestPhone}</a>
+        </p>
+      ) : null}
       {manage.plan ? null : <NeedsPlan venueId={venue.id} i18n={i18n} />}
       {list ? (
         <section className="stack">

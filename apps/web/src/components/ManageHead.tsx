@@ -5,7 +5,7 @@ import { manageHref, type ManagePage } from '~/lib/manage';
 import { Link } from './Link';
 
 /** The venue's name and the way between the pages that run it. */
-export function ManageHead({ venue, current, title, i18n }: { venue: Pick<VenueSummary, 'id' | 'name' | 'nameLatin'>; current: ManagePage; title: string; i18n: I18n }) {
+export function ManageHead({ venue, current, title, i18n, hidden = false }: { venue: Pick<VenueSummary, 'id' | 'name' | 'nameLatin'>; current: ManagePage; title: string; i18n: I18n; /** Taken out of the guide: only the plan can still be reached. */ hidden?: boolean }) {
   const { t, w, to, locale } = i18n;
   const pages: [ManagePage, string][] = [
     ['', t.manage.stats],
@@ -19,19 +19,21 @@ export function ManageHead({ venue, current, title, i18n }: { venue: Pick<VenueS
       <p className="crumbs">
         <Link href={to('/business')}>{w.business.title}</Link>
         {' / '}
-        <Link href={to(`/venue/${venue.id}`)}>{venueName(venue, locale)}</Link>
+        {hidden ? venueName(venue, locale) : <Link href={to(`/venue/${venue.id}`)}>{venueName(venue, locale)}</Link>}
       </p>
       <h1>{title}</h1>
-      <nav className="chips" aria-label={t.manage.title}>
-        {pages.map(([page, label]) => (
-          <Link key={page} className="chip" href={to(manageHref(venue.id, page))} aria-current={page === current ? 'page' : undefined}>
-            {label}
+      {hidden ? null : (
+        <nav className="chips" aria-label={t.manage.title}>
+          {pages.map(([page, label]) => (
+            <Link key={page} className="chip" href={to(manageHref(venue.id, page))} aria-current={page === current ? 'page' : undefined}>
+              {label}
+            </Link>
+          ))}
+          <Link className="chip" href={to(`/venue/${venue.id}/edit`)}>
+            {t.owner.editDetails}
           </Link>
-        ))}
-        <Link className="chip" href={to(`/venue/${venue.id}/edit`)}>
-          {t.owner.editDetails}
-        </Link>
-      </nav>
+        </nav>
+      )}
     </header>
   );
 }
