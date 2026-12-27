@@ -34,7 +34,7 @@ export function googleIosUrlScheme(iosClientId: string | null | undefined): stri
  * (MAP_PROVIDERS in src/lib/maps.ts).
  *
  * EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID, EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: Google
- * sign-in (see the README). Without the web client id there is no Google
+ * sign-in (see the README), default to the ids above. Without the web client id there is no Google
  * button; iPhone also needs the iOS client id, from which the URL scheme for
  * the @react-native-google-signin config plugin is derived. Without it the
  * plugin is left out and the build works as before.

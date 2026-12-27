@@ -5,11 +5,13 @@
   },
   "build": {
     "base": {
+      "pnpm": "10.28.0",
+      "node": "24.11.0",
       "android": {
-        "image": "latest"
+        "image": "sdk-58"
       },
       "ios": {
-        "image": "latest"
+        "image": "sdk-58"
       }
     },
     "development": {

@@ -19,7 +19,7 @@ pnpm --filter @mestni/mobile start
 
 Scan the QR code with a development build, or press `i` / `a` for a
 simulator. The map (react-native-maps) and location (expo-location) are in
-Expo Go too, but test release behaviour in a development build
+Expo Go too (`expo start --go`), but test release behaviour in a development build
 (`eas build --profile development`): only a build of your own carries the
 permission texts and the Google Maps key from this repo. In development the app calls port 3000 on the computer running
 `expo start`, so a phone on the same Wi-Fi reaches the local API. Set
