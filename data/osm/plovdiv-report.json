@@ -1,0 +1,59 @@
+{
+  "attribution": "© OpenStreetMap contributors, ODbL 1.0 — https://www.openstreetmap.org/copyright",
+  "osmTimestamp": "2026-12-27T09:36:21Z",
+  "stats": {
+    "elements": 674,
+    "skipped": {},
+    "duplicatesMerged": 5,
+    "venues": 669,
+    "chains": 46,
+    "byType": {
+      "bakery": 29,
+      "restaurant": 252,
+      "fast_food": 137,
+      "cafe": 158,
+      "bar": 48,
+      "ice_cream": 6,
+      "pastry": 34,
+      "pub": 5
+    },
+    "withCuisine": 410,
+    "withLatinName": 88,
+    "unmappedCuisines": {
+      "sandwich": 17,
+      "soup": 2,
+      "beef_bowl": 1,
+      "fried_chicken": 1,
+      "deli": 1,
+      "mixed_international": 1,
+      "cookie": 1
+    }
+  },
+  "duplicatesMerged": [
+    {
+      "dropped": "node/4616429904",
+      "keptAs": "node/9333763004",
+      "name": "Маестро"
+    },
+    {
+      "dropped": "node/7045127982",
+      "keptAs": "node/7243443685",
+      "name": "AeroSub"
+    },
+    {
+      "dropped": "node/12040649928",
+      "keptAs": "node/9096959506",
+      "name": "Hotway"
+    },
+    {
+      "dropped": "node/14275322321",
+      "keptAs": "node/13914106482",
+      "name": "ZaM"
+    },
+    {
+      "dropped": "node/14275297585",
+      "keptAs": "node/14233993411",
+      "name": "Айлякъ"
+    }
+  ]
+}
