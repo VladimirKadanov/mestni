@@ -2,6 +2,7 @@
   "expo": {
     "name": "Местни",
     "slug": "mestni",
+    "owner": "mestni",
     "scheme": "mestni",
     "version": "0.1.0",
     "orientation": "portrait",
@@ -44,6 +45,7 @@
       ],
       "expo-image"
     ],
-    "locales": { "bg": "./locales/bg.json", "en": "./locales/en.json" }
+    "locales": { "bg": "./locales/bg.json", "en": "./locales/en.json" },
+    "extra": { "eas": { "projectId": "6641668e-8b61-480a-9f37-365ac9d314fd" } }
   }
 }
