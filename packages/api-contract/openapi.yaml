@@ -45,6 +45,11 @@ tags:
       details and proof images; an administrator approves or rejects. An
       approved owner can edit the venue's details and reply to its reviews.
       Replies are shown as the venue's answer, never with the owner's name.
+  - name: reservations
+    description: |
+      Table reservations (stage 4, part of the paid plan). Always a request
+      that the venue confirms or declines; each step is emailed to the other
+      side. No payment and no commission.
   - name: admin
     description: |
       Moderation and venue claims, for profiles with role `admin` only (403
@@ -1273,6 +1278,507 @@ paths:
         '400': { $ref: '#/components/responses/ValidationError' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  # ----------------------------------------------- paid features and owner tools
+  /v1/venues/{venueId}/manage:
+    parameters:
+      - $ref: '#/components/parameters/VenueId'
+    get:
+      operationId: getVenueManagement
+      tags: [owners]
+      summary: What an owner manages - plan, offers, reservation settings
+      description: |
+        For the venue's owners and admins. `plan` is null without an active
+        plan; its `endsOn` includes renewals that follow without a gap. Offers
+        are the last 50, newest first. The app must not show prices or sell the
+        plan itself (App Store rule 3.1.3(g)); it points to `contactEmail`.
+      responses:
+        '200':
+          description: Management data
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VenueManagement' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/venues/{venueId}/stats:
+    parameters:
+      - $ref: '#/components/parameters/VenueId'
+    get:
+      operationId: getVenueStats
+      tags: [owners]
+      summary: Views, taps, saves and reviews of a venue (owners and admins)
+      description: |
+        Counts for the last `days` days including today (Bulgarian calendar
+        days) and for the same number of days before them. No plan needed.
+      parameters:
+        - name: days
+          in: query
+          schema: { type: integer, minimum: 7, maximum: 90, default: 30 }
+      responses:
+        '200':
+          description: Statistics
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VenueStats' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/venues/{venueId}/events:
+    parameters:
+      - $ref: '#/components/parameters/VenueId'
+    post:
+      operationId: countVenueEvent
+      tags: [venues]
+      summary: Count a view or a tap, for the owner's statistics
+      description: |
+        Adds one to a daily count; nothing about the person or device is
+        stored. Send `view` once per opened venue page, and `highlight_view` /
+        `highlight_open` for venues shown by `GET /v1/highlights`. Events from
+        the venue's own owners are ignored. Fire and forget.
+      security: [{}, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              additionalProperties: false
+              properties:
+                type: { type: string, enum: [view, call, website, menu, highlight_view, highlight_open] }
+      responses:
+        '204': { description: Counted (or ignored) }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /v1/venues/{venueId}/owner-photos:
+    parameters:
+      - $ref: '#/components/parameters/VenueId'
+    post:
+      operationId: uploadOwnerPhoto
+      tags: [owners, photos]
+      summary: Add a photo published by the venue (owners and admins)
+      description: |
+        Same rules as review photos: multipart field `file`, JPEG, PNG or WebP,
+        re-encoded without metadata. At most 10 per venue (422
+        `photo_limit_reached`). Shown in `ownerPhotos` on the venue page, apart
+        from guests' photos; the first one is the cover until a guest adds one.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Photo added
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Photo' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413':
+          description: '`photo_too_large`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '415':
+          description: '`unsupported_image_type`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: '`photo_limit_reached`, `invalid_image` or `image_too_large`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503':
+          description: '`photo_storage_unavailable`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/venues/{venueId}/owner-photos/{photoId}:
+    parameters:
+      - $ref: '#/components/parameters/VenueId'
+      - $ref: '#/components/parameters/PhotoId'
+    delete:
+      operationId: deleteOwnerPhoto
+      tags: [owners, photos]
+      summary: Remove a photo published by the venue (owners and admins)
+      responses:
+        '204': { description: Deleted }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/venues/{venueId}/offers:
+    parameters:
+      - $ref: '#/components/parameters/VenueId'
+    post:
+      operationId: createOffer
+      tags: [owners]
+      summary: Publish an offer (owners and admins; needs a plan)
+      description: |
+        403 `plan_required` without an active plan. At most 3 running or
+        upcoming offers per venue, each up to 92 days. `startsOn` defaults to
+        today. An offer is public from `startsOn` to `endsOn`, both included,
+        while the plan is active.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfferInput' }
+      responses:
+        '201':
+          description: Offer created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManagedOffer' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`forbidden` or `plan_required`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: '`offer_limit_reached`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /v1/offers:
+    get:
+      operationId: listOffers
+      tags: [venues]
+      summary: Offers running today in a city, newest first
+      description: |
+        Venues pay to publish offers, so the app labels this list as
+        advertising. It has no effect on scores, search or rankings.
+      security: []
+      parameters:
+        - name: city
+          in: query
+          required: true
+          description: City slug, e.g. `sofia`
+          schema: { type: string }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of offers with their venues
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/CityOffer' }
+                  nextCursor: { type: [string, 'null'] }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/offers/{offerId}:
+    parameters:
+      - $ref: '#/components/parameters/OfferId'
+    patch:
+      operationId: updateOffer
+      tags: [owners]
+      summary: Change an offer (owners and admins; needs a plan)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfferPatch' }
+      responses:
+        '200':
+          description: The updated offer
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManagedOffer' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`forbidden` or `plan_required`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`offer_hidden`: an administrator hid it'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: '`offer_limit_reached`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    delete:
+      operationId: deleteOffer
+      tags: [owners]
+      summary: Delete an offer (owners and admins; works without a plan)
+      responses:
+        '204': { description: Deleted }
+        '409':
+          description: '`offer_hidden`: an administrator hid it; it stays as the record of that decision'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/highlights:
+    get:
+      operationId: getHighlights
+      tags: [venues]
+      summary: Venues in the paid highlighted position
+      description: |
+        A random pick, on every request, among the city's venues whose plan
+        includes the highlighted position (with `cuisine`: only those of that
+        cuisine). Always show them labeled as advertising and apart from the
+        results of `GET /v1/venues`. Not personalised, and never part of
+        `GET /v1/rankings`.
+      security: []
+      parameters:
+        - name: city
+          in: query
+          required: true
+          description: City slug, e.g. `sofia`
+          schema: { type: string }
+        - name: cuisine
+          in: query
+          description: Cuisine slug, e.g. `bulgarian`
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 3, default: 1 }
+      responses:
+        '200':
+          description: Highlighted venues, possibly none
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Highlight' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ---------------------------------------------------------------- reservations
+  /v1/venues/{venueId}/reservation-settings:
+    parameters:
+      - $ref: '#/components/parameters/VenueId'
+    put:
+      operationId: updateReservationSettings
+      tags: [owners, reservations]
+      summary: Switch reservation requests on or off (owners and admins)
+      description: Switching on needs a plan (403 `plan_required`); switching off always works.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReservationSettings' }
+      responses:
+        '200':
+          description: Saved settings
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReservationSettings' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`forbidden` or `plan_required`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/venues/{venueId}/reservations:
+    parameters:
+      - $ref: '#/components/parameters/VenueId'
+    get:
+      operationId: listVenueReservations
+      tags: [owners, reservations]
+      summary: Reservations at a venue (owners only, not admins)
+      description: |
+        `upcoming` (soonest first) keeps a reservation until 3 hours after its
+        time; `past` is newest first. Reservations are deleted 90 days after
+        the visit.
+      parameters:
+        - $ref: '#/components/parameters/ReservationScope'
+      responses:
+        '200':
+          description: Reservations, at most 200
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, acceptingNew]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/VenueReservation' }
+                  acceptingNew: { type: boolean }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: requestReservation
+      tags: [reservations]
+      summary: Ask for a table
+      description: |
+        Only when the venue page's `reservations` is not null. Date and time
+        are local Bulgarian time. It is a request: the owner is emailed and
+        confirms or declines it. The venue gets the name, phone and note, not
+        the account's email. At most 5 upcoming reservations per person and
+        10 requests a day.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReservationInput' }
+      responses:
+        '201':
+          description: Request sent
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyReservation' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`reservation_exists`: same venue and time'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: '`reservations_unavailable`, `party_too_large`, `too_far_ahead`, `too_soon` or `reservation_limit_reached`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /v1/me/reservations:
+    get:
+      operationId: listMyReservations
+      tags: [me, reservations]
+      summary: The signed-in user's reservations
+      parameters:
+        - $ref: '#/components/parameters/ReservationScope'
+      responses:
+        '200':
+          description: Reservations, at most 100
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/MyReservation' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /v1/me/reservations/{reservationId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/ReservationId'
+    post:
+      operationId: cancelMyReservation
+      tags: [me, reservations]
+      summary: Cancel your reservation; the venue is emailed
+      responses:
+        '200':
+          description: Cancelled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyReservation' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`reservation_closed`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/reservations/{reservationId}/confirm:
+    parameters:
+      - $ref: '#/components/parameters/ReservationId'
+    post:
+      operationId: confirmReservation
+      tags: [owners, reservations]
+      summary: Confirm a request (owners only); the guest is emailed
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReservationDecisionInput' }
+      responses:
+        '200':
+          description: Confirmed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReservationDecision' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`reservation_closed`: already answered, cancelled or past'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/reservations/{reservationId}/decline:
+    parameters:
+      - $ref: '#/components/parameters/ReservationId'
+    post:
+      operationId: declineReservation
+      tags: [owners, reservations]
+      summary: Decline a request, or cancel a confirmed reservation (owners only)
+      description: The guest is emailed. A confirmed reservation becomes `cancelled_by_venue`.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReservationDecisionInput' }
+      responses:
+        '200':
+          description: Declined or cancelled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReservationDecision' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`reservation_closed`: already answered, cancelled or past'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
   # ------------------------------------------------------------------- admin
   /v1/admin/reports:
     get:
@@ -1557,6 +2063,151 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /v1/admin/plans:
+    get:
+      operationId: listVenuePlans
+      tags: [admin]
+      summary: Paid plans - active (ending soonest first), upcoming, then ended (at most 200)
+      parameters:
+        - name: venueId
+          in: query
+          description: Only this venue's plans
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Plans
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/AdminPlan' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /v1/admin/venues/{venueId}/plans:
+    parameters:
+      - $ref: '#/components/parameters/VenueId'
+    post:
+      operationId: createVenuePlan
+      tags: [admin]
+      summary: Switch on a paid plan or free trial for a venue
+      description: |
+        After the venue's invoice is paid. The venue needs a confirmed owner
+        (422 `venue_not_claimed`); every owner is emailed. To renew, add a plan
+        that starts the day after the current one ends.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminPlanInput' }
+      responses:
+        '201':
+          description: Plan created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminPlanCreated' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`plan_overlap`: the venue already has a plan in this period'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: '`venue_not_claimed`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/admin/plans/{planId}/end:
+    parameters:
+      - name: planId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      operationId: endVenuePlan
+      tags: [admin]
+      summary: Stop a plan now
+      description: Offers and the highlighted position disappear at once and no new reservations are taken; existing reservations stay. No email is sent.
+      responses:
+        '200':
+          description: Ended
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminPlan' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`plan_ended`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/admin/offers/{offerId}/hide:
+    parameters:
+      - $ref: '#/components/parameters/OfferId'
+    post:
+      operationId: hideOffer
+      tags: [admin]
+      summary: Hide an offer; the owners are emailed the explanation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [explanation]
+              additionalProperties: false
+              properties:
+                explanation: { type: string, minLength: 1, maxLength: 1000 }
+      responses:
+        '200':
+          description: Hidden
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HiddenOffer' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`already_hidden`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/admin/offers/{offerId}/restore:
+    parameters:
+      - $ref: '#/components/parameters/OfferId'
+    post:
+      operationId: restoreOffer
+      tags: [admin]
+      summary: Show a hidden offer again; the owners are emailed
+      responses:
+        '200':
+          description: Restored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HiddenOffer' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`not_hidden`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 security:
   - bearerAuth: []
 
@@ -1602,6 +2253,20 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    OfferId:
+      name: offerId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ReservationId:
+      name: reservationId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ReservationScope:
+      name: scope
+      in: query
+      schema: { type: string, enum: [upcoming, past], default: upcoming }
 
   responses:
     ValidationError:
@@ -1664,7 +2329,10 @@ components:
                 photo_limit_reached, photo_storage_unavailable, already_hidden, not_hidden, review_hidden,
                 report_resolved, visit_too_old, location_inaccurate, too_far, owner_cannot_review, venue_claimed,
                 claim_pending, claim_not_pending, proof_limit_reached, proof_required, invalid_token,
-                email_required, sign_in_unavailable, internal_error]
+                email_required, sign_in_unavailable, plan_required, plan_overlap, plan_ended,
+                venue_not_claimed, offer_limit_reached, offer_hidden, reservations_unavailable,
+                party_too_large, too_far_ahead, too_soon, reservation_exists,
+                reservation_limit_reached, reservation_closed, internal_error]
             message: { type: string }
             details:
               type: array
@@ -1795,7 +2463,8 @@ components:
           description: Confirmed by the owner (an administrator approved an owner's claim). Show a badge.
         coverPhoto:
           description: |
-            The newest photo of the venue's published reviews, or null. Always
+            The newest photo of the venue's published reviews, else the owner's
+            first photo, or null. Always
             sent by the server (optional here only for older clients).
           oneOf:
             - $ref: '#/components/schemas/Photo'
@@ -1808,7 +2477,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/VenueSummary'
         - type: object
-          required: [phone, website, openingHours, menuUrl, status, photoCount, myReview, viewer]
+          required: [phone, website, openingHours, menuUrl, status, photoCount, ownerPhotos, offers, reservations, myReview, viewer]
           properties:
             phone: { type: [string, 'null'] }
             website: { type: [string, 'null'] }
@@ -1824,6 +2493,19 @@ components:
             photoCount:
               type: integer
               description: Photos in the venue's published reviews
+            ownerPhotos:
+              type: array
+              description: Photos published by the venue itself; show them apart from guests' photos
+              items: { $ref: '#/components/schemas/Photo' }
+            offers:
+              type: array
+              description: Offers running today
+              items: { $ref: '#/components/schemas/Offer' }
+            reservations:
+              description: What can be booked, or null when the venue takes no reservations in the app
+              oneOf:
+                - $ref: '#/components/schemas/ReservationRules'
+                - type: 'null'
             myReview:
               oneOf:
                 - $ref: '#/components/schemas/Review'
@@ -2112,3 +2794,233 @@ components:
               type: array
               description: Other pending claims for the venue, rejected on approval
               items: { type: string, format: uuid }
+
+    # -------------------------------------------------------- stage 4
+    Offer:
+      type: object
+      required: [id, title, body, startsOn, endsOn]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        body: { type: string, description: May be empty }
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date, description: 'Last day, included' }
+    CityOffer:
+      allOf:
+        - $ref: '#/components/schemas/Offer'
+        - type: object
+          required: [venue]
+          properties:
+            venue: { $ref: '#/components/schemas/VenueSummary' }
+    ManagedOffer:
+      allOf:
+        - $ref: '#/components/schemas/Offer'
+        - type: object
+          required: [status, hiddenReason]
+          properties:
+            status:
+              type: string
+              enum: [running, upcoming, ended, hidden]
+              description: By its dates; a running offer is public only while the plan is active
+            hiddenReason: { type: [string, 'null'] }
+    HiddenOffer:
+      allOf:
+        - $ref: '#/components/schemas/ManagedOffer'
+        - type: object
+          required: [emailSent]
+          properties:
+            emailSent: { type: boolean }
+    OfferInput:
+      type: object
+      required: [title, endsOn]
+      additionalProperties: false
+      properties:
+        title: { type: string, minLength: 1, maxLength: 80 }
+        body: { type: string, maxLength: 500, default: '' }
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date }
+    OfferPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        title: { type: string, minLength: 1, maxLength: 80 }
+        body: { type: string, maxLength: 500 }
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date }
+
+    Highlight:
+      type: object
+      required: [venue, label]
+      properties:
+        venue: { $ref: '#/components/schemas/VenueSummary' }
+        label:
+          type: string
+          enum: [advertisement]
+          description: Always show the advertising label in the user's language
+
+    VenuePlan:
+      type: object
+      required: [startsOn, endsOn, includesHighlight]
+      properties:
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date, description: 'Last day, included' }
+        includesHighlight: { type: boolean }
+    VenueManagement:
+      type: object
+      required: [plan, offers, reservationSettings, pendingReservations, contactEmail]
+      properties:
+        plan:
+          oneOf:
+            - $ref: '#/components/schemas/VenuePlan'
+            - type: 'null'
+        offers:
+          type: array
+          items: { $ref: '#/components/schemas/ManagedOffer' }
+        reservationSettings: { $ref: '#/components/schemas/ReservationSettings' }
+        pendingReservations: { type: integer, description: Requests waiting for an answer }
+        contactEmail: { type: string, format: email }
+
+    VenueStatsTotals:
+      type: object
+      required: [views, calls, websiteOpens, menuOpens, highlightViews, highlightOpens, reservations, saves, reviews]
+      properties:
+        views: { type: integer }
+        calls: { type: integer }
+        websiteOpens: { type: integer }
+        menuOpens: { type: integer }
+        highlightViews: { type: integer }
+        highlightOpens: { type: integer }
+        reservations: { type: integer, description: Requests made }
+        saves: { type: integer, description: People who first saved the venue to a list in this period }
+        reviews: { type: integer }
+    VenueStats:
+      type: object
+      required: [days, from, to, totals, previousTotals, savedByTotal, daily]
+      properties:
+        days: { type: integer }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        totals: { $ref: '#/components/schemas/VenueStatsTotals' }
+        previousTotals: { $ref: '#/components/schemas/VenueStatsTotals' }
+        savedByTotal: { type: integer, description: People who have the venue in a list now }
+        daily:
+          type: array
+          description: One entry per day of the period, oldest first
+          items:
+            type: object
+            required: [day, views]
+            properties:
+              day: { type: string, format: date }
+              views: { type: integer }
+
+    ReservationRules:
+      type: object
+      required: [maxPartySize, minNoticeHours, maxDaysAhead]
+      properties:
+        maxPartySize: { type: integer, minimum: 1, maximum: 50 }
+        minNoticeHours: { type: integer, minimum: 0, maximum: 168 }
+        maxDaysAhead: { type: integer, minimum: 1, maximum: 365 }
+    ReservationSettings:
+      type: object
+      required: [enabled, maxPartySize, minNoticeHours, maxDaysAhead]
+      additionalProperties: false
+      properties:
+        enabled: { type: boolean }
+        maxPartySize: { type: integer, minimum: 1, maximum: 50 }
+        minNoticeHours: { type: integer, minimum: 0, maximum: 168 }
+        maxDaysAhead: { type: integer, minimum: 1, maximum: 365 }
+    ReservationInput:
+      type: object
+      required: [date, time, partySize, guestName, guestPhone]
+      additionalProperties: false
+      properties:
+        date: { type: string, format: date }
+        time: { type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$', examples: ['19:30'] }
+        partySize: { type: integer, minimum: 1, maximum: 50 }
+        guestName: { type: string, minLength: 1, maxLength: 80 }
+        guestPhone:
+          type: string
+          maxLength: 32
+          pattern: '^\+?[0-9][0-9 ()\-./]{2,31}$'
+        note: { type: string, maxLength: 500 }
+    ReservationDecisionInput:
+      type: object
+      additionalProperties: false
+      properties:
+        note: { type: string, maxLength: 500, description: Message to the guest }
+    ReservationStatus:
+      type: string
+      enum: [pending, confirmed, declined, cancelled_by_guest, cancelled_by_venue, expired]
+      description: '`expired`: the time passed before the venue answered'
+    VenueReservation:
+      type: object
+      required: [id, date, time, startsAt, partySize, guestName, guestPhone, note, status, venueNote, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        date: { type: string, format: date, description: Local date in Bulgaria }
+        time: { type: string, description: 'Local time in Bulgaria, HH:MM' }
+        startsAt: { type: string, format: date-time }
+        partySize: { type: integer }
+        guestName: { type: string }
+        guestPhone: { type: string }
+        note: { type: [string, 'null'] }
+        status: { $ref: '#/components/schemas/ReservationStatus' }
+        venueNote: { type: [string, 'null'], description: The venue's message with its answer }
+        createdAt: { type: string, format: date-time }
+    ReservationDecision:
+      allOf:
+        - $ref: '#/components/schemas/VenueReservation'
+        - type: object
+          required: [emailSent]
+          properties:
+            emailSent: { type: boolean }
+    MyReservation:
+      allOf:
+        - $ref: '#/components/schemas/VenueReservation'
+        - type: object
+          required: [venue]
+          properties:
+            venue:
+              allOf:
+                - $ref: '#/components/schemas/VenueRef'
+                - type: object
+                  required: [phone, address]
+                  properties:
+                    phone: { type: [string, 'null'] }
+                    address: { type: [string, 'null'] }
+
+    PlanSource:
+      type: string
+      enum: [invoice, trial]
+    AdminPlanInput:
+      type: object
+      required: [endsOn, source]
+      additionalProperties: false
+      properties:
+        startsOn: { type: string, format: date, description: Defaults to today }
+        endsOn: { type: string, format: date, description: 'Last day, included' }
+        includesHighlight: { type: boolean, default: false }
+        source: { $ref: '#/components/schemas/PlanSource' }
+        note: { type: string, maxLength: 500, description: 'For administrators only, e.g. the invoice number' }
+    AdminPlan:
+      type: object
+      required: [id, venue, status, startsOn, endsOn, includesHighlight, source, note, createdAt, endedAt]
+      properties:
+        id: { type: string, format: uuid }
+        venue: { $ref: '#/components/schemas/VenueRef' }
+        status: { type: string, enum: [active, upcoming, ended] }
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date }
+        includesHighlight: { type: boolean }
+        source: { $ref: '#/components/schemas/PlanSource' }
+        note: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+        endedAt: { type: [string, 'null'], format: date-time, description: Set when stopped early }
+    AdminPlanCreated:
+      allOf:
+        - $ref: '#/components/schemas/AdminPlan'
+        - type: object
+          required: [emailSent]
+          properties:
+            emailSent: { type: boolean }

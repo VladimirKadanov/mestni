@@ -17,6 +17,7 @@ import type { Mailer, Notice } from '../lib/email.js';
 import { ApiError, notFound, parse } from '../lib/errors.js';
 import { hideLockedReview, lockReview, sendHiddenNotice, venueNameFor, type HiddenReview } from '../lib/moderation.js';
 import { deleteStoredFiles, processImage, readImageUpload, storageUnavailable } from '../lib/photos.js';
+import { declineUnanswerable } from '../lib/reservations.js';
 import { requireAdmin, requireAuth } from '../plugins/auth.js';
 import { assertVenueExists } from './reviews.js';
 
@@ -446,6 +447,7 @@ export function claimRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Ma
       profileId,
     ]);
     if (!rowCount) throw notFound('Owner');
+    await declineUnanswerable(db, mailer, req.log, [venueId]);
     return reply.code(204).send();
   });
 }

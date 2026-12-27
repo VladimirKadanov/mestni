@@ -4,6 +4,7 @@ import { createPool } from './db.js';
 import { runMigrations } from './migrate.js';
 import { purgeOldClaimProofs } from './lib/claims.js';
 import { startJob } from './lib/jobs.js';
+import { purgeOldReservations } from './lib/reservations.js';
 import { createStorage, ensureBucket } from './lib/storage.js';
 import { recalculateTrustWeights } from './lib/trust.js';
 import { pruneAuthData } from './routes/auth.js';
@@ -62,10 +63,23 @@ const stopClaimPurgeJob = claimStorage
     })
   : () => {};
 
+// Retention of reservations (guest names and phones): daily.
+const stopReservationPurgeJob = startJob({
+  name: 'reservations-purge',
+  everyMs: 24 * 60 * 60 * 1000,
+  firstRunAfterMs: 6 * 60 * 1000,
+  log: app.log,
+  run: async () => {
+    const deleted = await purgeOldReservations(db);
+    if (deleted) app.log.info({ deleted }, 'old reservations deleted');
+  },
+});
+
 const shutdown = async (signal: string) => {
   app.log.info({ signal }, 'shutting down');
   stopTrustJob();
   stopClaimPurgeJob();
+  stopReservationPurgeJob();
   await app.close();
   await db.end();
   process.exit(0);

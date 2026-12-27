@@ -21,11 +21,16 @@ import { claimRoutes } from './routes/claims.js';
 import { identityRoutes } from './routes/identity.js';
 import { listRoutes } from './routes/lists.js';
 import { meRoutes } from './routes/me.js';
+import { offerRoutes } from './routes/offers.js';
 import { ownerRoutes } from './routes/owners.js';
 import { photoRoutes } from './routes/photos.js';
+import { planRoutes } from './routes/plans.js';
 import { rankingRoutes } from './routes/rankings.js';
 import { referenceRoutes } from './routes/reference.js';
+import { reservationRoutes } from './routes/reservations.js';
 import { reviewRoutes } from './routes/reviews.js';
+import { statsRoutes } from './routes/stats.js';
+import { venuePhotoRoutes } from './routes/venue-photos.js';
 import { venueRoutes } from './routes/venues.js';
 
 export const OPENAPI_PATH = fileURLToPath(new URL('../../../packages/api-contract/openapi.yaml', import.meta.url));
@@ -102,6 +107,11 @@ export async function buildApp({ cfg, db, mailer, storage, identity, logger }: A
   adminRoutes(app, deps);
   claimRoutes(app, deps);
   ownerRoutes(app, deps);
+  venuePhotoRoutes(app, deps);
+  statsRoutes(app, deps);
+  planRoutes(app, deps);
+  offerRoutes(app, deps);
+  reservationRoutes(app, deps);
 
   return app;
 }
