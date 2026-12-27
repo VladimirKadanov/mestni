@@ -204,6 +204,7 @@ export default async function VenuePage({ params, searchParams }: Props) {
             <div className="card stack-sm">
               <p>{t.owner.youOwn}</p>
               <Link href={to(`${path}/edit`)}>{t.owner.editDetails}</Link>
+              <Link href={to(`/business/venues/${v.id}/plan`)}>{w.plan.link}</Link>
             </div>
           ) : null}
           <Facts venue={v} i18n={i18n} />

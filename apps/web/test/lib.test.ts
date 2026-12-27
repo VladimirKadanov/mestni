@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { palette, radius } from '@mestni/ui/src/theme/tokens';
 import type { VenueDetail } from '@/lib/types';
+import { isStripeUrl, money, tidyInvoice, validateInvoice } from '~/lib/billing';
 import { bboxParam, mapStart } from '~/lib/geo';
 import { hoursLines } from '~/lib/hours';
 import { venueJsonLd } from '~/lib/jsonld';
@@ -94,5 +95,28 @@ describe('words', () => {
     typeof o === 'string' ? [...o.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort() : Object.fromEntries(Object.entries(o as object).map(([k, v]) => [k, holes(v)]));
   it('have the same placeholders in both languages', () => {
     expect(holes(webStrings.en)).toEqual(holes(webStrings.bg));
+  });
+});
+
+describe('paid plan', () => {
+  const ok = { companyName: 'Механа ООД', eik: '123456789', vatNumber: '', address: 'София, ул. Шипка 1', email: 'a@b.bg' };
+  it('checks the invoice details', () => {
+    expect(validateInvoice(ok)).toEqual([]);
+    expect(validateInvoice(tidyInvoice({ ...ok, eik: '123 456 789', vatNumber: 'bg 123456789' }))).toEqual([]);
+    expect(validateInvoice({ companyName: '', eik: '12345', vatNumber: '123', address: '', email: 'a' })).toEqual([
+      'companyName',
+      'eik',
+      'vatNumber',
+      'address',
+      'email',
+    ]);
+  });
+  it('writes prices without empty cents', () => {
+    expect(money(2900, 'EUR', 'en')).toBe('€29');
+    expect(money(2950, 'EUR', 'bg').replace(/\s/g, ' ')).toBe('29,50 €');
+  });
+  it('sends people only to Stripe', () => {
+    expect(isStripeUrl('https://checkout.stripe.com/c/pay/cs_test')).toBe(true);
+    for (const bad of ['http://checkout.stripe.com/', 'https://checkout.stripe.com.evil.example/', 'javascript:alert(1)', '']) expect(isStripeUrl(bad)).toBe(false);
   });
 });
