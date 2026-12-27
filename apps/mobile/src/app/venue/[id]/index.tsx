@@ -1,16 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useState, type ComponentProps } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import * as Linking from 'expo-linking';
 import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge, Button, Card, ReviewCard, ScoreTile, ShevitsaDivider, Text, colors, space, touch } from '@mestni/ui';
 import { OsmAttribution } from '@/components/OsmAttribution';
-import { ClaimLink, OwnerVenueActions, VenueReviewReply } from '@/components/owner/VenueOwnerParts';
+import { AdminVenueLink, ClaimLink, OwnerVenueActions, VenueReviewReply } from '@/components/owner/VenueOwnerParts';
 import { PhotoStrip, ReviewPhotos } from '@/components/photos/PhotoStrip';
 import { PhotoViewer, type ViewerPhoto } from '@/components/photos/PhotoViewer';
 import { ConfirmVisit } from '@/components/reviews/ConfirmVisit';
 import { VerifiedVisitBadge } from '@/components/reviews/VerifiedVisitBadge';
+import { OwnerPhotoStrip, ReserveButton, VenueOffers } from '@/components/revenue/VenueRevenueParts';
 import { ErrorState, Loading } from '@/components/StateView';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useAuth } from '@/lib/auth';
@@ -30,6 +31,7 @@ import {
 import { mapsUrl, mapsWebUrl, type MapsLinkMode } from '@/lib/maps';
 import { useVenue, useVenuePhotos, useVenueReviews } from '@/lib/queries';
 import type { Review, VenueDetail, VenuePhoto } from '@/lib/types';
+import { trackVenue } from '@/lib/venueEvents';
 
 /** Photos in the strip on the venue page; the rest are behind "all photos". */
 const STRIP_PHOTOS = 8;
@@ -44,6 +46,11 @@ export default function VenueScreen() {
   const photoCount = venue.data?.photoCount ?? 0;
   const photos = useVenuePhotos(id, photoCount > 0, STRIP_PHOTOS);
   const [viewer, setViewer] = useState<{ photos: ViewerPhoto[]; index: number } | null>(null);
+
+  const loadedId = venue.data?.id;
+  useEffect(() => {
+    if (loadedId) trackVenue(loadedId, 'view');
+  }, [loadedId]);
 
   if (venue.isPending) return <Loading />;
   if (venue.isError) return <ErrorState error={venue.error} onRetry={() => void venue.refetch()} />;
@@ -88,12 +95,20 @@ export default function VenueScreen() {
             onWriteReview={openReview}
             onSave={openSave}
             photos={
-              <PhotoStrip
-                photos={stripPhotos}
-                total={Math.max(v.photoCount, stripPhotos.length)}
-                onOpen={(index) => setViewer({ photos: stripPhotos.map(byAuthor), index })}
-                onShowAll={() => router.push({ pathname: '/venue/[id]/photos', params: { id: v.id } })}
-              />
+              <>
+                <PhotoStrip
+                  photos={stripPhotos}
+                  total={Math.max(v.photoCount, stripPhotos.length)}
+                  onOpen={(index) => setViewer({ photos: stripPhotos.map(byAuthor), index })}
+                  onShowAll={() => router.push({ pathname: '/venue/[id]/photos', params: { id: v.id } })}
+                />
+                <OwnerPhotoStrip
+                  photos={v.ownerPhotos}
+                  onOpen={(index) =>
+                    setViewer({ photos: v.ownerPhotos.map((p) => ({ ...p, caption: t.ownerPhotos.caption })), index })
+                  }
+                />
+              </>
             }
           />
         }
@@ -214,7 +229,10 @@ function VenueHeader({
         ) : null}
         <SaveButton saved={(v.myListIds?.length ?? 0) > 0} onPress={onSave} grow={v.status !== 'active' || v.viewer.isOwner} />
       </View>
-      {v.viewer.isOwner ? <OwnerVenueActions venue={v} /> : null}
+      <ReserveButton venue={v} />
+      {v.viewer.isOwner ? <OwnerVenueActions venue={v} /> : <AdminVenueLink venue={v} />}
+
+      <VenueOffers offers={v.offers} />
 
       {v.myReview ? <ConfirmVisit review={v.myReview} venueId={v.id} /> : null}
 
@@ -226,7 +244,10 @@ function VenueHeader({
             icon="call-outline"
             label={t.venue.phone}
             value={v.phone}
-            onPress={() => void Linking.openURL(phoneHref(v.phone!))}
+            onPress={() => {
+              trackVenue(v.id, 'call');
+              void Linking.openURL(phoneHref(v.phone!));
+            }}
           />
         ) : null}
         <Fact
@@ -246,7 +267,10 @@ function VenueHeader({
             icon="globe-outline"
             label={t.venue.website}
             value={websiteLabel(v.website)}
-            onPress={() => void Linking.openURL(websiteHref(v.website!))}
+            onPress={() => {
+              trackVenue(v.id, 'website');
+              void Linking.openURL(websiteHref(v.website!));
+            }}
           />
         ) : null}
         {v.menuUrl ? (
@@ -254,7 +278,10 @@ function VenueHeader({
             icon="restaurant-outline"
             label={t.venueExtras.menu}
             value={t.venueExtras.menuValue}
-            onPress={() => void Linking.openURL(v.menuUrl!)}
+            onPress={() => {
+              trackVenue(v.id, 'menu');
+              void Linking.openURL(v.menuUrl!);
+            }}
           />
         ) : null}
       </Card>

@@ -25,20 +25,25 @@ This policy explains how we process personal data when you use the Mestni mobile
 | App language | You choose it | To show the app and emails in your language |
 | Location | Your device, only with your permission | To show venues "Near me". Coordinates are sent to our server only as part of the search request and are not stored with your account |
 | Visit confirmation | Your device, only when you choose to confirm a visit | The app sends your phone's current location once. Our server compares it with the venue's location and keeps only the fact and time of the confirmation, not the coordinates. Confirmed visits count more toward the venue's score |
+| Reservations: name, phone, date, time, number of people, note | You enter them when you send a reservation request | We pass them to the venue you chose, so it can confirm or decline. It does not see your email |
+| Company details for an invoice: company, UIC, VAT number, address, email | You enter them as an owner if you ask to pay by invoice | To issue an invoice for the paid plan |
+| Card subscription: type, period, status and Stripe identifiers | Stripe, if you pay by card on the website | To switch on the paid plan. Card details are entered only on Stripe's pages and never reach us |
+| Photos and offers for a venue | You publish them as a confirmed owner | Shown on the venue page and in the list of offers, without your name. We remove photo metadata |
+| Venue totals: number of page opens, calls and advertisement views per day | The app, when a venue page is opened | Shown to the venue's owner. We keep only a total per day, with no link to an account, device or IP address |
 | Technical data: IP address, device and app type (user agent), request times | Automatically | Security, abuse prevention, keeping you signed in |
 
 **Signing in with Apple or Google.** If you choose to sign in with Apple or Google, that provider gives us your email address and an identifier of your account with them; Apple may also give us the name you choose to share. We use this data only to sign you in. The name only fills in your display name if you have not set one, and you can change it. Apple may give us a private relay address instead of your real email; we treat it like any other email address. We do not receive your Apple or Google password or your contacts. If the email address matches an existing Mestni account, the sign-in is linked to that account.
 
 **Cookies on the website.** The website uses only two cookies, both strictly necessary: one keeps you signed in (up to 180 days, or until you sign out), and one remembers the email address you are signing in with for up to 15 minutes. Neither is used to follow you, so we do not ask for consent to them.
 
-We do not use ads, advertising identifiers or analytics tools. We do not sell personal data.
+Venues can pay to advertise in Mestni (offers and an advertising position). The advertised venue is picked at random among those paying in the chosen city and cuisine: we do not choose it based on you, and we do not use profiling, advertising identifiers or third-party analytics tools. We do not sell personal data.
 
 ## 3. Legal bases
 
-- **Performance of a contract** (Art. 6(1)(b) GDPR): your account, sign-in, publishing reviews and photos, lists, language settings, venue claims and the features for venue owners.
-- **Legitimate interests** (Art. 6(1)(f) GDPR): service security, preventing fraud and fake reviews, content moderation, technical logs.
+- **Performance of a contract** (Art. 6(1)(b) GDPR): your account, sign-in, publishing reviews and photos, lists, language settings, venue claims, reservations, paid plans and the features for venue owners.
+- **Legitimate interests** (Art. 6(1)(f) GDPR): service security, preventing fraud and fake reviews, content moderation, technical logs, venue totals.
 - **Consent** (Art. 6(1)(a) GDPR): access to your device's location and to its camera or photos. You can withdraw consent at any time in your phone's settings.
-- **Legal obligation** (Art. 6(1)(c) GDPR): when a law or a competent authority requires us to keep or disclose data.
+- **Legal obligation** (Art. 6(1)(c) GDPR): when a law or a competent authority requires us to keep or disclose data, including accounting records of payments.
 
 ## 4. Public content and scores
 
@@ -51,12 +56,14 @@ A venue's overall score is calculated from user reviews. To limit the effect of 
 ## 5. Who receives your data
 
 - **Hosting**: \[HOSTING\], where the database and photos are stored, in the European Union.
-- **Email delivery**: \[EMAIL PROVIDER\], for sign-in codes, moderation notices and decisions on venue claims.
+- **Email delivery**: \[EMAIL PROVIDER\], for sign-in codes, moderation notices, decisions on venue claims, reservations and paid plans.
+- **The venue you reserve at**: receives your name, phone and note. It is responsible for how it uses them after that.
+- **Card payments**: Stripe Payments Europe, Ltd. (Ireland), only if you pay for a plan by card as a venue owner. Stripe also processes card data under its own privacy policy.
 - **Maps**: on iPhone the map is shown by Apple Maps, on Android by Google Maps and on the website by OpenFreeMap. When you open the map, your device loads map tiles directly from Apple, Google or OpenFreeMap, which receive your IP address and the area shown under their own privacy policies.
 - **App stores**: Apple App Store and Google Play process data when you download the app, under their own terms.
 - **Authorities**: when the law requires it.
 
-Our providers process data only on our instructions, under a contract that meets Art. 28 GDPR. We do not transfer data outside the European Economic Area, except where map providers and app stores do so under their own terms; they rely on the EU-US Data Privacy Framework or standard contractual clauses.
+Our providers process data only on our instructions, under a contract that meets Art. 28 GDPR. We do not transfer data outside the European Economic Area, except where map providers, Stripe and app stores do so under their own terms; they rely on the EU-US Data Privacy Framework or standard contractual clauses.
 
 Venue data (names, addresses, opening hours) comes from OpenStreetMap and is available under the ODbL licence. © OpenStreetMap contributors.
 
@@ -67,8 +74,12 @@ Venue data (names, addresses, opening hours) comes from OpenStreetMap and is ava
 | Sign-in codes (with IP address) | Deleted within 1 day of creation |
 | Sign-in sessions | Up to 180 days, or until you sign out |
 | Profile, reviews, photos, lists, reports, replies to reviews | Until you delete your account |
+| Photos and offers you publish for a venue | Until the venue removes them. They belong to the venue and stay after you delete your account, with no link to you |
 | Proof photos sent with a venue claim | Deleted 90 days after we decide on the claim, or at once if you withdraw it |
 | Venue claim (contact email and phone, note, decision) | While you are a confirmed owner of the venue; other claims are deleted 90 days after the decision |
+| Reservations | Deleted 90 days after the date of the reservation |
+| Invoice requests | Deleted 90 days after they are closed. We keep issued invoices for as long as the law requires |
+| Card subscriptions | While the venue is in Mestni; after you delete your account the record is no longer linked to you |
 | Moderation decisions | Until you delete your account, even if you delete the review itself |
 | Server technical logs | \[N\] days |
 | Backups | Up to \[N\] days, after which deleted data is gone from them too |
@@ -77,7 +88,7 @@ We may hide a review during moderation. A hidden review stays in your account un
 
 ## 7. Deleting your account
 
-You can delete your account at any time from Profile → "Delete account" in the app. We then immediately delete your email, display name, all your reviews, photos, lists, the reports you submitted, your venue claims with their proof photos, your owner status, your replies to reviews and your sessions. Photos are also deleted from storage. If you signed in with Apple or Google, we delete the link to that account too, and we ask Apple to revoke Mestni's access to your Apple account. You can also ask for deletion at \[EMAIL\].
+You can delete your account at any time from Profile → "Delete account" in the app. We then immediately delete your email, display name, all your reviews and their photos, lists, the reports you submitted, your venue claims with their proof photos, your owner status, your replies to reviews, your reservations, your invoice requests and your sessions. If you have an upcoming reservation, we tell the venue it is off. If you pay for a plan by card, we end the subscription so you are not charged again. Photos are also deleted from storage. If you signed in with Apple or Google, we delete the link to that account too, and we ask Apple to revoke Mestni's access to your Apple account. You can also ask for deletion at \[EMAIL\].
 
 ## 8. Your rights
 

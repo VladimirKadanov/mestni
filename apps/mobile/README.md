@@ -7,7 +7,13 @@ writing, editing and deleting a review. Stage 2 adds Near me, the map, the
 cuisine filter in search, lists (Want to visit, Favorites and your own),
 review photos and the rankings. Stage 3 adds "confirm your visit" (the
 verified visit badge), Sign in with Apple and Google, and shows the venue's
-replies to reviews and its menu link.
+replies to reviews and its menu link. Stage 4 adds reservation requests,
+offers, one highlighted venue labeled as an advertisement, and for owners and
+administrators the "Manage" screens (`venue/[id]/manage/`, `admin/plans`).
+
+**No prices for the plan and no links to paying for it in this app**: the App
+Store requires in-app purchase for ads sold in the app that shows them
+(guideline 3.1.3(g), see `docs/paid-features.md`). Owners pay on the website.
 
 ## Run it
 

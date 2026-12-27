@@ -75,6 +75,18 @@ function RootStack() {
       <Stack.Screen name="admin/index" options={{ title: t.admin.title }} />
       <Stack.Screen name="admin/reports" options={{ title: t.admin.reports }} />
       <Stack.Screen name="admin/claims" options={{ title: t.admin.claims }} />
+      {/* Paid plan, offers, reservations, statistics (stage 4) */}
+      <Stack.Screen name="offers" options={{ title: t.offers.title }} />
+      <Stack.Screen name="reservations/index" options={{ title: t.reservations.mine }} />
+      <Stack.Screen name="venue/[id]/reserve" options={{ presentation: 'modal', title: t.reserve.title }} />
+      <Stack.Screen name="venue/[id]/manage/index" options={{ title: t.manage.title }} />
+      <Stack.Screen name="venue/[id]/manage/offers" options={{ title: t.manage.offers }} />
+      <Stack.Screen name="venue/[id]/manage/offer" options={{ presentation: 'modal', title: t.manageOffers.titleNew }} />
+      <Stack.Screen name="venue/[id]/manage/reservations" options={{ title: t.manage.reservations }} />
+      <Stack.Screen name="venue/[id]/manage/stats" options={{ title: t.manage.stats }} />
+      <Stack.Screen name="venue/[id]/manage/photos" options={{ title: t.manage.photos }} />
+      <Stack.Screen name="admin/plans" options={{ title: t.adminPlans.title }} />
+      <Stack.Screen name="admin/venue-plan" options={{ title: t.manage.adminPlan }} />
     </Stack>
   );
 }

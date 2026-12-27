@@ -22,6 +22,7 @@ export function ProofPicker({
   onAdd,
   onRemove,
   disabled,
+  errorText = photoErrorMessage,
 }: {
   photos: LocalPhoto[];
   /** How many photos may be added in all (picked ones included). */
@@ -29,6 +30,8 @@ export function ProofPicker({
   onAdd: (photos: LocalPhoto[]) => void;
   onRemove: (key: string) => void;
   disabled?: boolean;
+  /** Why a photo failed; review photo wording unless given. */
+  errorText?: typeof photoErrorMessage;
 }) {
   const { t } = useI18n();
   const [preparing, setPreparing] = useState(0);
@@ -100,7 +103,7 @@ export function ProofPicker({
               </View>
               {p.status === 'failed' ? (
                 <Text variant="caption" tone="primary" style={styles.small}>
-                  {photoErrorMessage(p.error, t)}
+                  {errorText(p.error, t)}
                 </Text>
               ) : null}
             </View>
