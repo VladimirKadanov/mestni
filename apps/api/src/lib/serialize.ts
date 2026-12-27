@@ -200,13 +200,19 @@ export const VENUE_SELECT = `
     from restaurant_cuisines rc join cuisines cu on cu.id = rc.cuisine_id
     where rc.restaurant_id = r.id
   ), '[]'::json) as cuisines,
-  (
+  -- Guests' photos first; the owner's first photo only until there is one.
+  coalesce((
     select json_build_object('id', ph.id, 'width', ph.width, 'height', ph.height)
     from reviews prv join review_photos ph on ph.review_id = prv.id
     where prv.restaurant_id = r.id and prv.status = 'published'
     order by ph.created_at desc, ph.id desc
     limit 1
-  ) as cover_photo`;
+  ), (
+    select json_build_object('id', op.id, 'width', op.width, 'height', op.height)
+    from venue_photos op where op.restaurant_id = r.id
+    order by op.created_at, op.id
+    limit 1
+  )) as cover_photo`;
 
 export function serializeVenueSummary(v: VenueRow, urls: PhotoUrls) {
   return {

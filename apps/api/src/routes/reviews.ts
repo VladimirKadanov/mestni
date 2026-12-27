@@ -4,6 +4,7 @@ import { withTransaction, type Db } from '../db.js';
 import type { RouteDeps } from '../deps.js';
 import { isVenueOwner } from '../lib/claims.js';
 import { decodeCursor, encodeCursor } from '../lib/cursor.js';
+import { todayInSofia } from '../lib/dates.js';
 import { ApiError, forbidden, notFound, parse } from '../lib/errors.js';
 import { deleteStoredPhotos, photoKeysOfReviews } from '../lib/photos.js';
 import { REVIEW_SELECT, serializeReview, serializeReviews, type ReviewRow } from '../lib/serialize.js';
@@ -22,11 +23,6 @@ export const isTimeCursor = (v: unknown): v is { t: string; id: string } =>
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test((v as { t: string }).t) &&
   typeof (v as { id: unknown }).id === 'string' &&
   z.uuid().safeParse((v as { id: string }).id).success;
-
-/** Today's date in Bulgaria, as YYYY-MM-DD. */
-function todayInSofia(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Sofia' }).format(new Date());
-}
 
 const visitedOn = z.iso
   .date()

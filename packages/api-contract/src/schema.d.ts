@@ -763,6 +763,344 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/venues/{venueId}/manage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * What an owner manages - plan, offers, reservation settings
+         * @description For the venue's owners and admins. `plan` is null without an active
+         *     plan; its `endsOn` includes renewals that follow without a gap. Offers
+         *     are the last 50, newest first. The app must not show prices or sell the
+         *     plan itself (App Store rule 3.1.3(g)); it points to `contactEmail`.
+         */
+        get: operations["getVenueManagement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/venues/{venueId}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Views, taps, saves and reviews of a venue (owners and admins)
+         * @description Counts for the last `days` days including today (Bulgarian calendar
+         *     days) and for the same number of days before them. No plan needed.
+         */
+        get: operations["getVenueStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/venues/{venueId}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Count a view or a tap, for the owner's statistics
+         * @description Adds one to a daily count; nothing about the person or device is
+         *     stored. Send `view` once per opened venue page, and `highlight_view` /
+         *     `highlight_open` for venues shown by `GET /v1/highlights`. Events from
+         *     the venue's own owners are ignored. Fire and forget.
+         */
+        post: operations["countVenueEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/venues/{venueId}/owner-photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a photo published by the venue (owners and admins)
+         * @description Same rules as review photos: multipart field `file`, JPEG, PNG or WebP,
+         *     re-encoded without metadata. At most 10 per venue (422
+         *     `photo_limit_reached`). Shown in `ownerPhotos` on the venue page, apart
+         *     from guests' photos; the first one is the cover until a guest adds one.
+         */
+        post: operations["uploadOwnerPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/venues/{venueId}/owner-photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                photoId: components["parameters"]["PhotoId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a photo published by the venue (owners and admins) */
+        delete: operations["deleteOwnerPhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/venues/{venueId}/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish an offer (owners and admins; needs a plan)
+         * @description 403 `plan_required` without an active plan. At most 3 running or
+         *     upcoming offers per venue, each up to 92 days. `startsOn` defaults to
+         *     today. An offer is public from `startsOn` to `endsOn`, both included,
+         *     while the plan is active.
+         */
+        post: operations["createOffer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Offers running today in a city, newest first
+         * @description Venues pay to publish offers, so the app labels this list as
+         *     advertising. It has no effect on scores, search or rankings.
+         */
+        get: operations["listOffers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/offers/{offerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offerId: components["parameters"]["OfferId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an offer (owners and admins; works without a plan) */
+        delete: operations["deleteOffer"];
+        options?: never;
+        head?: never;
+        /** Change an offer (owners and admins; needs a plan) */
+        patch: operations["updateOffer"];
+        trace?: never;
+    };
+    "/v1/highlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Venues in the paid highlighted position
+         * @description A random pick, on every request, among the city's venues whose plan
+         *     includes the highlighted position (with `cuisine`: only those of that
+         *     cuisine). Always show them labeled as advertising and apart from the
+         *     results of `GET /v1/venues`. Not personalised, and never part of
+         *     `GET /v1/rankings`.
+         */
+        get: operations["getHighlights"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/venues/{venueId}/reservation-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch reservation requests on or off (owners and admins)
+         * @description Switching on needs a plan (403 `plan_required`); switching off always works.
+         */
+        put: operations["updateReservationSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/venues/{venueId}/reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Reservations at a venue (owners only, not admins)
+         * @description `upcoming` (soonest first) keeps a reservation until 3 hours after its
+         *     time; `past` is newest first. Reservations are deleted 90 days after
+         *     the visit.
+         */
+        get: operations["listVenueReservations"];
+        put?: never;
+        /**
+         * Ask for a table
+         * @description Only when the venue page's `reservations` is not null. Date and time
+         *     are local Bulgarian time. It is a request: the owner is emailed and
+         *     confirms or declines it. The venue gets the name, phone and note, not
+         *     the account's email. At most 5 upcoming reservations per person.
+         */
+        post: operations["requestReservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in user's reservations */
+        get: operations["listMyReservations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/reservations/{reservationId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reservationId: components["parameters"]["ReservationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel your reservation; the venue is emailed */
+        post: operations["cancelMyReservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reservations/{reservationId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reservationId: components["parameters"]["ReservationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a request (owners only); the guest is emailed */
+        post: operations["confirmReservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reservations/{reservationId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reservationId: components["parameters"]["ReservationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline a request, or cancel a confirmed reservation (owners only)
+         * @description The guest is emailed. A confirmed reservation becomes `cancelled_by_venue`.
+         */
+        post: operations["declineReservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/reports": {
         parameters: {
             query?: never;
@@ -967,6 +1305,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Paid plans - active (ending soonest first), upcoming, then ended (at most 200) */
+        get: operations["listVenuePlans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/venues/{venueId}/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Switch on a paid plan or free trial for a venue
+         * @description After the venue's invoice is paid. The venue needs a confirmed owner
+         *     (422 `venue_not_claimed`); every owner is emailed. To renew, add a plan
+         *     that starts the day after the current one ends.
+         */
+        post: operations["createVenuePlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/plans/{planId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a plan now
+         * @description Offers and the highlighted position disappear at once and no new reservations are taken; existing reservations stay. No email is sent.
+         */
+        post: operations["endVenuePlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/offers/{offerId}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offerId: components["parameters"]["OfferId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hide an offer; the owners are emailed the explanation */
+        post: operations["hideOffer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1011,6 +1431,19 @@ export interface components {
                  * @example invalid_token
                  * @example email_required
                  * @example sign_in_unavailable
+                 * @example plan_required
+                 * @example plan_overlap
+                 * @example plan_ended
+                 * @example venue_not_claimed
+                 * @example offer_limit_reached
+                 * @example offer_hidden
+                 * @example reservations_unavailable
+                 * @example party_too_large
+                 * @example too_far_ahead
+                 * @example too_soon
+                 * @example reservation_exists
+                 * @example reservation_limit_reached
+                 * @example reservation_closed
                  * @example internal_error
                  */
                 code: string;
@@ -1116,7 +1549,8 @@ export interface components {
             /** @description Confirmed by the owner (an administrator approved an owner's claim). Show a badge. */
             isClaimed: boolean;
             /**
-             * @description The newest photo of the venue's published reviews, or null. Always
+             * @description The newest photo of the venue's published reviews, else the owner's
+             *     first photo, or null. Always
              *     sent by the server (optional here only for older clients).
              */
             coverPhoto?: components["schemas"]["Photo"] | null;
@@ -1134,6 +1568,12 @@ export interface components {
             status: "active" | "closed";
             /** @description Photos in the venue's published reviews */
             photoCount: number;
+            /** @description Photos published by the venue itself; show them apart from guests' photos */
+            ownerPhotos: components["schemas"]["Photo"][];
+            /** @description Offers running today */
+            offers: components["schemas"]["Offer"][];
+            /** @description What can be booked, or null when the venue takes no reservations in the app */
+            reservations: components["schemas"]["ReservationRules"] | null;
             myReview: components["schemas"]["Review"] | null;
             /** @description Only for signed-in callers, the caller's lists that contain this venue */
             myListIds?: string[];
@@ -1357,6 +1797,212 @@ export interface components {
             /** @description Other pending claims for the venue, rejected on approval */
             rejectedClaimIds: string[];
         };
+        Offer: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @description May be empty */
+            body: string;
+            /** Format: date */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description Last day, included
+             */
+            endsOn: string;
+        };
+        CityOffer: components["schemas"]["Offer"] & {
+            venue: components["schemas"]["VenueSummary"];
+        };
+        ManagedOffer: components["schemas"]["Offer"] & {
+            /**
+             * @description By its dates; a running offer is public only while the plan is active
+             * @enum {string}
+             */
+            status: "running" | "upcoming" | "ended" | "hidden";
+            hiddenReason: string | null;
+        };
+        HiddenOffer: components["schemas"]["ManagedOffer"] & {
+            emailSent: boolean;
+        };
+        OfferInput: {
+            title: string;
+            /** @default  */
+            body: string;
+            /** Format: date */
+            startsOn?: string;
+            /** Format: date */
+            endsOn: string;
+        };
+        OfferPatch: {
+            title?: string;
+            body?: string;
+            /** Format: date */
+            startsOn?: string;
+            /** Format: date */
+            endsOn?: string;
+        };
+        Highlight: {
+            venue: components["schemas"]["VenueSummary"];
+            /**
+             * @description Always show the advertising label in the user's language
+             * @enum {string}
+             */
+            label: "advertisement";
+        };
+        VenuePlan: {
+            /** Format: date */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description Last day, included
+             */
+            endsOn: string;
+            includesHighlight: boolean;
+        };
+        VenueManagement: {
+            plan: components["schemas"]["VenuePlan"] | null;
+            offers: components["schemas"]["ManagedOffer"][];
+            reservationSettings: components["schemas"]["ReservationSettings"];
+            /** @description Requests waiting for an answer */
+            pendingReservations: number;
+            /** Format: email */
+            contactEmail: string;
+        };
+        VenueStatsTotals: {
+            views: number;
+            calls: number;
+            websiteOpens: number;
+            menuOpens: number;
+            highlightViews: number;
+            highlightOpens: number;
+            /** @description Requests made */
+            reservations: number;
+            /** @description People who first saved the venue to a list in this period */
+            saves: number;
+            reviews: number;
+        };
+        VenueStats: {
+            days: number;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            totals: components["schemas"]["VenueStatsTotals"];
+            previousTotals: components["schemas"]["VenueStatsTotals"];
+            /** @description People who have the venue in a list now */
+            savedByTotal: number;
+            /** @description One entry per day of the period, oldest first */
+            daily: {
+                /** Format: date */
+                day: string;
+                views: number;
+            }[];
+        };
+        ReservationRules: {
+            maxPartySize: number;
+            minNoticeHours: number;
+            maxDaysAhead: number;
+        };
+        ReservationSettings: {
+            enabled: boolean;
+            maxPartySize: number;
+            minNoticeHours: number;
+            maxDaysAhead: number;
+        };
+        ReservationInput: {
+            /** Format: date */
+            date: string;
+            /** @example 19:30 */
+            time: string;
+            partySize: number;
+            guestName: string;
+            guestPhone: string;
+            note?: string;
+        };
+        ReservationDecisionInput: {
+            /** @description Message to the guest */
+            note?: string;
+        };
+        /**
+         * @description `expired`: the time passed before the venue answered
+         * @enum {string}
+         */
+        ReservationStatus: "pending" | "confirmed" | "declined" | "cancelled_by_guest" | "cancelled_by_venue" | "expired";
+        VenueReservation: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date
+             * @description Local date in Bulgaria
+             */
+            date: string;
+            /** @description Local time in Bulgaria, HH:MM */
+            time: string;
+            /** Format: date-time */
+            startsAt: string;
+            partySize: number;
+            guestName: string;
+            guestPhone: string;
+            note: string | null;
+            status: components["schemas"]["ReservationStatus"];
+            /** @description The venue's message with its answer */
+            venueNote: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ReservationDecision: components["schemas"]["VenueReservation"] & {
+            emailSent: boolean;
+        };
+        MyReservation: components["schemas"]["VenueReservation"] & {
+            venue: components["schemas"]["VenueRef"] & {
+                phone: string | null;
+                address: string | null;
+            };
+        };
+        /** @enum {string} */
+        PlanSource: "invoice" | "trial";
+        AdminPlanInput: {
+            /**
+             * Format: date
+             * @description Defaults to today
+             */
+            startsOn?: string;
+            /**
+             * Format: date
+             * @description Last day, included
+             */
+            endsOn: string;
+            /** @default false */
+            includesHighlight: boolean;
+            source: components["schemas"]["PlanSource"];
+            /** @description For administrators only, e.g. the invoice number */
+            note?: string;
+        };
+        AdminPlan: {
+            /** Format: uuid */
+            id: string;
+            venue: components["schemas"]["VenueRef"];
+            /** @enum {string} */
+            status: "active" | "upcoming" | "ended";
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            endsOn: string;
+            includesHighlight: boolean;
+            source: components["schemas"]["PlanSource"];
+            note: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description Set when stopped early
+             */
+            endedAt: string | null;
+        };
+        AdminPlanCreated: components["schemas"]["AdminPlan"] & {
+            emailSent: boolean;
+        };
     };
     responses: {
         /** @description `validation_error`: the request is malformed; `details` lists the fields */
@@ -1441,6 +2087,9 @@ export interface components {
         ListId: string;
         PhotoId: string;
         ClaimId: string;
+        OfferId: string;
+        ReservationId: string;
+        ReservationScope: "upcoming" | "past";
     };
     requestBodies: never;
     headers: never;
@@ -2803,6 +3452,625 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    getVenueManagement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Management data */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueManagement"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getVenueStats: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Statistics */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueStats"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    countVenueEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    type: "view" | "call" | "website" | "menu" | "highlight_view" | "highlight_open";
+                };
+            };
+        };
+        responses: {
+            /** @description Counted (or ignored) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    uploadOwnerPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Photo added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Photo"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `photo_too_large` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `unsupported_image_type` */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `photo_limit_reached`, `invalid_image` or `image_too_large` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            /** @description `photo_storage_unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteOwnerPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+                photoId: components["parameters"]["PhotoId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createOffer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferInput"];
+            };
+        };
+        responses: {
+            /** @description Offer created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedOffer"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            /** @description `forbidden` or `plan_required` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description `offer_limit_reached` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    listOffers: {
+        parameters: {
+            query: {
+                /** @description City slug, e.g. `sofia` */
+                city: string;
+                /** @description `nextCursor` from the previous page */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of offers with their venues */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CityOffer"][];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteOffer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offerId: components["parameters"]["OfferId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateOffer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offerId: components["parameters"]["OfferId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferPatch"];
+            };
+        };
+        responses: {
+            /** @description The updated offer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedOffer"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            /** @description `forbidden` or `plan_required` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description `offer_hidden`: an administrator hid it */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `offer_limit_reached` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    getHighlights: {
+        parameters: {
+            query: {
+                /** @description City slug, e.g. `sofia` */
+                city: string;
+                /** @description Cuisine slug, e.g. `bulgarian` */
+                cuisine?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Highlighted venues, possibly none */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Highlight"][];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateReservationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationSettings"];
+            };
+        };
+        responses: {
+            /** @description Saved settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationSettings"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            /** @description `forbidden` or `plan_required` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listVenueReservations: {
+        parameters: {
+            query?: {
+                scope?: components["parameters"]["ReservationScope"];
+            };
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reservations, at most 200 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["VenueReservation"][];
+                        acceptingNew: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    requestReservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationInput"];
+            };
+        };
+        responses: {
+            /** @description Request sent */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyReservation"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description `reservation_exists`: same venue and time */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `reservations_unavailable`, `party_too_large`, `too_far_ahead`, `too_soon` or `reservation_limit_reached` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    listMyReservations: {
+        parameters: {
+            query?: {
+                scope?: components["parameters"]["ReservationScope"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reservations, at most 100 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MyReservation"][];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    cancelMyReservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reservationId: components["parameters"]["ReservationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancelled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyReservation"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description `reservation_closed` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    confirmReservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reservationId: components["parameters"]["ReservationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReservationDecisionInput"];
+            };
+        };
+        responses: {
+            /** @description Confirmed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationDecision"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description `reservation_closed`: already answered, cancelled or past */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    declineReservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reservationId: components["parameters"]["ReservationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReservationDecisionInput"];
+            };
+        };
+        responses: {
+            /** @description Declined or cancelled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationDecision"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description `reservation_closed`: already answered, cancelled or past */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     listOpenReports: {
         parameters: {
             query?: never;
@@ -3117,6 +4385,158 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listVenuePlans: {
+        parameters: {
+            query?: {
+                /** @description Only this venue's plans */
+                venueId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Plans */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["AdminPlan"][];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createVenuePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPlanInput"];
+            };
+        };
+        responses: {
+            /** @description Plan created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPlanCreated"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `plan_overlap`: the venue already has a plan in this period */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `venue_not_claimed` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    endVenuePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPlan"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `plan_ended` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    hideOffer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offerId: components["parameters"]["OfferId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    explanation: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Hidden */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HiddenOffer"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `already_hidden` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
 }

@@ -105,7 +105,10 @@ export function photoRoutes(app: FastifyInstance, { db, cfg, storage, photoUrls 
       const { photoId, variant } = parse(variantParams, req.params);
       const { rows } = await db.query<{ storage_key: string }>(
         `select ph.storage_key from review_photos ph join reviews rv on rv.id = ph.review_id
-          where ph.id = $1 and ${PHOTO_IS_PUBLIC}`,
+          where ph.id = $1 and ${PHOTO_IS_PUBLIC}
+         union all
+         select op.storage_key from venue_photos op join restaurants r on r.id = op.restaurant_id
+          where op.id = $1 and r.status <> 'hidden' and venue_is_listed(r.verification_status)`,
         [photoId],
       );
       if (!rows[0] || !storage) throw notFound('Photo');
