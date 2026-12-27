@@ -1,0 +1,52 @@
+{
+  "attribution": "© OpenStreetMap contributors, ODbL 1.0 — https://www.openstreetmap.org/copyright",
+  "osmTimestamp": "2026-12-27T09:36:21Z",
+  "stats": {
+    "elements": 251,
+    "skipped": {},
+    "duplicatesMerged": 4,
+    "venues": 247,
+    "chains": 25,
+    "byType": {
+      "bakery": 30,
+      "fast_food": 51,
+      "restaurant": 91,
+      "cafe": 34,
+      "ice_cream": 2,
+      "pastry": 10,
+      "bar": 24,
+      "pub": 4,
+      "biergarten": 1
+    },
+    "withCuisine": 135,
+    "withLatinName": 29,
+    "unmappedCuisines": {
+      "fine_dining": 2,
+      "fast_food": 1,
+      "tortilla": 1,
+      "diner": 1
+    }
+  },
+  "duplicatesMerged": [
+    {
+      "dropped": "node/14005023901",
+      "keptAs": "node/2704347679",
+      "name": "McDonald's"
+    },
+    {
+      "dropped": "node/2704521539",
+      "keptAs": "node/2704521536",
+      "name": "Costa"
+    },
+    {
+      "dropped": "node/3905706973",
+      "keptAs": "node/11801338385",
+      "name": "Закусвалня"
+    },
+    {
+      "dropped": "node/10157390185",
+      "keptAs": "node/11152101696",
+      "name": "Bar Alive"
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+rank,score,verified,notes,name,name_latin,type,cuisines,address,website,phone,opening_hours,why_ranked,osm_url,lat,lng
+1,42.7,,,Нептун,Neptun,restaurant,,"Централен плаж, Бургас",https://www.neptunburgas.com/,+359 87 810 1788,"Mo-Fr 11:00-23:00; Sa, Su 09:00-23:00",website hours phone address latin_name social recent_edit,https://www.openstreetmap.org/way/220922806,42.492242,27.481449
+2,40.6,,,Даляна,,restaurant,seafood,,https://dalianaburgas.com/,+359 89 875 6308,Mo-Su 11:00-23:00,website hours cuisine phone social recent_edit,https://www.openstreetmap.org/node/5063637424,42.487937,27.480919
+3,40.6,,,The Crazy Family,,restaurant,,"Митрополит Симеон, Бургас",https://crazyfamily.bg/,+359 89 843 0686,Mo-Sa 16:00-23:30,website hours phone address social recent_edit central,https://www.openstreetmap.org/node/14133664201,42.492616,27.473715
+4,40.2,,,Лично,LIchno,restaurant,,"Булаир 27, Бургас",,+359878550009,Tu-Su 17:00-23:00,hours cuisine phone address latin_name recent_edit central,https://www.openstreetmap.org/node/960869564,42.492026,27.478934
+5,39,,,Клюки Wine Coffee,,cafe,balkan cafe dessert international,"Съгласие 26, Бургас",,+359888824077,Mo-Su 08:00-22:00,hours cuisine phone address social recent_survey recent_edit central,https://www.openstreetmap.org/node/14203885501,42.493176,27.470006
+6,38.7,,,Premium Grill,,fast_food,turkish,"Александър Велики 9, Бургас",,+35956590011,Mo-Su 10:30-22:30,hours cuisine phone address social recent_survey recent_edit central,https://www.openstreetmap.org/node/12588046436,42.495469,27.469931
+7,38.5,,,PotatoGo,,fast_food,,"Възраждане 4, Бургас",,+359 56 530 335,Mo-Su 10:30-22:30,hours cuisine phone address social recent_survey recent_edit central,https://www.openstreetmap.org/node/3905700776,42.493824,27.472915
+8,38.1,,,Теньова къща,Tavern Tenyo's house,restaurant,balkan,,,,Mo-Su 11:00-24:00,hours cuisine latin_name recent_survey recent_edit central,https://www.openstreetmap.org/node/6248821285,42.517920,27.455666
+9,37.9,,,Романс пица,Romance Pizza,restaurant,pizza,"Княз Борис I 37, Бургас",https://www.pizza-romance.com/,,,website cuisine address latin_name recent_edit central,https://www.openstreetmap.org/node/9124047014,42.496754,27.465376
+10,35.6,,,При музея,At the Museum,restaurant,,"Антим I 28, Бургас",,+359898585861,Mo-Su 08:00-24:00,hours phone address latin_name recent_edit central,https://www.openstreetmap.org/node/12063688936,42.493404,27.475881
+11,35.4,,,Rafaelo food,,restaurant,,"Манастирска 24, Бургас",https://rafaelofood.eu/,,Mo-Su 12:00-21:00,website hours address recent_survey recent_edit,https://www.openstreetmap.org/node/14154861001,42.560792,27.536319
+12,35,,,Романс пица,Romance Pizza,restaurant,pizza,"Александър Велики 4, Бургас",https://www.pizza-romance.com/,,,website cuisine address latin_name central,https://www.openstreetmap.org/node/3840789394,42.495543,27.471047
+13,33.5,,,Романс пица,Romance Pizza,restaurant,pizza,"парк Славейков, Бургас",https://www.pizza-romance.com/,,,website cuisine address latin_name central,https://www.openstreetmap.org/node/9123919480,42.517611,27.456198
+14,32.6,,,Чадъра,The Umbrella,restaurant,bulgarian international,,,+359 88 554 6804,,cuisine phone latin_name recent_edit central,https://www.openstreetmap.org/way/340047535,42.498333,27.480525
+15,31.3,,,Albatros Coffeshop,,cafe,cafe,"Крайбрежна Алея, Бургас",,+359885699750,Mo-Su 07:00-19:00,hours cuisine phone address recent_edit central,https://www.openstreetmap.org/way/1211249818,42.509639,27.484306
+16,30.1,,,Barbara Sarafovo,,restaurant,,"Албатрос 8, Бургас",,,Mo-Su 08:00-22:00,hours address recent_survey recent_edit,https://www.openstreetmap.org/node/14157594602,42.561624,27.534685
+17,30,,,Papa Beer,,bar,,"Милин Камък 1, Бургас",https://beerbastards.eu/,,Su-Th 11:30-23:30; Fr-Sa 11:30-00:00,website hours address social recent_edit central,https://www.openstreetmap.org/node/6708496689,42.492314,27.472446
+18,29.6,,,La Flor Bar & Grill,,restaurant,,,https://laflor.bg/,+359 89 388 8388,,website phone recent_edit central,https://www.openstreetmap.org/node/6616932311,42.503726,27.480167
+19,29.2,,,Юнашка Мръвка,,restaurant,grill,,,+359 89 601 6430,Mo-Fr 10:00-19:00,hours cuisine phone,https://www.openstreetmap.org/way/1130924237,42.529322,27.456602
+20,29.2,,,Ресторант КЕЦИ,,restaurant,middle_eastern,"Хаджи Димитър 16, Бургас",,,,cuisine address recent_edit central,https://www.openstreetmap.org/node/14026631101,42.499693,27.474408
+21,27.6,,,"Бистро "" Джони""",,restaurant,,,,,Mo-Sa 09:00-23:00,hours recent_edit central,https://www.openstreetmap.org/node/5390979821,42.506217,27.471050
+22,26.9,,,Opera,,restaurant,italian,,,,,cuisine recent_edit central,https://www.openstreetmap.org/node/4580405796,42.498736,27.466652
+23,26.8,,,Бистро Рибата,,restaurant,asian chinese,,,,10:30-22:30,hours cuisine,https://www.openstreetmap.org/node/10154537277,42.524648,27.465487
+24,26.7,,,Jersy,,restaurant,pizza,,,,,cuisine recent_edit central,https://www.openstreetmap.org/node/3848590747,42.504363,27.469331
+25,26.6,,,Reverence,,restaurant,asian chinese,,,,11:00-23:00,hours cuisine,https://www.openstreetmap.org/node/10154537269,42.526626,27.462569
+26,26.6,,,Iskender Kebab,,fast_food,turkish,"Здраве, Бургас",,+359 88 614 9994,Mo-Sa 08:30-20:00,hours cuisine phone address recent_edit,https://www.openstreetmap.org/node/13333483401,42.526236,27.446820
+27,26.5,,,Национал,National,restaurant,,"Филип Кутев 5, Бургас",,,,address latin_name recent_edit central,https://www.openstreetmap.org/way/331003303,42.491001,27.476840
+28,25.9,,,Domino's,,restaurant,pizza,,,,,cuisine recent_edit central,https://www.openstreetmap.org/node/12334809864,42.512132,27.457483
+29,25.4,,,Ореха,,restaurant,,"Алеко Богориди 51, Бургас",,,,address recent_edit central,https://www.openstreetmap.org/node/6504376207,42.494056,27.479217
+30,24.8,,,Замъка,,restaurant,pizza,,,,,cuisine recent_edit,https://www.openstreetmap.org/way/398915194,42.524585,27.459428
+31,24.5,,,Incanto,,restaurant,,,,,,recent_edit central,https://www.openstreetmap.org/node/3442011305,42.497804,27.472841
+32,23.9,,,King Kong,,fast_food,burger,,https://www.kingkongburger.bg/,,,website cuisine social recent_edit central,https://www.openstreetmap.org/node/13938589683,42.512011,27.457382
+33,23.5,,,Океан,Ocean,restaurant,,,,,,latin_name recent_edit central,https://www.openstreetmap.org/node/3409007352,42.495247,27.471408
+34,23.1,,,Гролш,Grolsh,restaurant,,,,,,latin_name recent_edit central,https://www.openstreetmap.org/way/338178680,42.503873,27.481476
+35,22.9,,,Брадърс,,restaurant,,,,,,recent_edit central,https://www.openstreetmap.org/node/7733619585,42.505446,27.467730
+36,22.7,,,Peep Show Bar,,bar,,"Апостол Карамитев 10, Бургас",http://peepshow-bg.com/,+359 89 534 1169,,website phone address central,https://www.openstreetmap.org/node/6037507285,42.494019,27.471433
+37,22.7,,,Морски сговор,,restaurant,,,,,"Mo,We-Su 11:00-23:00",hours recent_edit,https://www.openstreetmap.org/node/7737881997,42.435192,27.528250
+38,22.6,,,Nori,,restaurant,asian japanese,,,,,cuisine central,https://www.openstreetmap.org/node/10157385988,42.493901,27.476399
+39,22.5,,,8 mama's kitchen,,restaurant,,,,,Mo-Su 09:30-23:30,hours central,https://www.openstreetmap.org/node/3983556821,42.492474,27.479658
+40,22.5,,,Пекарна,Bake shop,bakery,bakery,,,,Mo-Fr 07:00-17:00; Sa 07:00-15:00,hours latin_name recent_edit central,https://www.openstreetmap.org/node/5391070421,42.510284,27.468235
+41,22.5,,,Сладки Мечти,,pastry,dessert,,https://sladkimechti.com/,,,website social recent_edit central,https://www.openstreetmap.org/node/9562415157,42.496644,27.465080
+42,22.3,,,Шанхай,,restaurant,asian chinese,,,,,cuisine central,https://www.openstreetmap.org/node/3837622797,42.494223,27.480629
+43,22.3,,,Адонис,,restaurant,bulgarian,,,,,cuisine central,https://www.openstreetmap.org/node/10157385997,42.494006,27.475657
+44,22.3,,,Ботега,,restaurant,,,,,,recent_edit central,https://www.openstreetmap.org/node/13321999254,42.502275,27.477039
+45,22.2,,,Flora Bar & Grill,,restaurant,,,,,,recent_edit central,https://www.openstreetmap.org/node/12124080238,42.511160,27.459323
+46,22.2,,,Младост,,restaurant,,,,,,recent_edit central,https://www.openstreetmap.org/node/12543296505,42.505303,27.469812
+47,22.1,,,Бирария Даляна,,restaurant,,,,+359 88 599 9917,Mo-Su 11:00-22:30,hours phone,https://www.openstreetmap.org/node/3378696568,42.444440,27.531592
+48,22.1,,,Chinatown,,restaurant,asian chinese,,,,,cuisine central,https://www.openstreetmap.org/node/10154537267,42.522485,27.460955
+49,22,,,Златна Котва,,restaurant,bulgarian,,,,,cuisine central,https://www.openstreetmap.org/node/3387710603,42.494399,27.480556
+50,22,,,Grand'Italia,,restaurant,italian,"Перущица, Бургас",,,,cuisine address stale central,https://www.openstreetmap.org/node/4787798643,42.510000,27.472680
+51,21.5,,,Bistro Tropicana,,restaurant,,,,,,recent_edit central,https://www.openstreetmap.org/node/9945090333,42.503636,27.483562
+52,21.5,,,Бистро Lazuro,,restaurant,,,,,,recent_edit central,https://www.openstreetmap.org/node/12645746874,42.508486,27.473117
+53,21.3,,,Черно и Бяло,,restaurant,,,,,,recent_edit central,https://www.openstreetmap.org/node/3905569785,42.505374,27.475415
+54,21.3,,,Буонисимо,,restaurant,,,,,,recent_edit central,https://www.openstreetmap.org/node/13323851829,42.498363,27.477891
+55,21.2,,,Ma'maliga,,restaurant,,,,+359898351972,,phone central,https://www.openstreetmap.org/node/11338706993,42.515797,27.467792
+56,21,,,Андрювата механа,,restaurant,,,,,,recent_edit central,https://www.openstreetmap.org/node/9069466242,42.498723,27.480675
+57,20.9,,,Домашна кухня Детелина,,restaurant,,,,,,recent_edit central,https://www.openstreetmap.org/node/3840789395,42.495186,27.470833
+58,20.8,,,Пекарна,,bakery,bakery,,,,,recent_survey recent_edit central,https://www.openstreetmap.org/node/3837567291,42.495106,27.467536
+59,20.8,,,Грог,,restaurant,,,,,,recent_edit central,https://www.openstreetmap.org/node/5049092386,42.516184,27.457150
+60,20.8,,,Харна Пекарна,,bakery,bakery,,,,Mo-Sa 06:00-15:00,hours recent_edit central,https://www.openstreetmap.org/node/11792660872,42.504815,27.468369
+61,20.6,,,Пица Палас,Pizza Palace,restaurant,,,,,,latin_name central,https://www.openstreetmap.org/node/286576082,42.493903,27.476135
+62,20.2,,,Венеция,,restaurant,,,,,,recent_edit central,https://www.openstreetmap.org/node/1860055471,42.518573,27.452902
+63,19.9,,,Cardamon,,restaurant,,,,,,central,https://www.openstreetmap.org/node/6151466210,42.493812,27.476425
+64,19.9,,,Бистро Белека,,restaurant,,,,,,recent_edit,https://www.openstreetmap.org/node/10154537278,42.524384,27.465042
+65,19.8,,,Китайска Стена,,restaurant,asian chinese,"Абоба 4, Бургас",,,,cuisine address stale central,https://www.openstreetmap.org/node/3383898277,42.502462,27.478570
+66,19.7,,,Alohã street cáfe,,cafe,cafe,,,,09:30-20:30,hours recent_edit central,https://www.openstreetmap.org/node/11937337627,42.494075,27.479683
+67,19.7,,,Макси топли закуски,,pastry,dessert,,,,Mo-Su 05:00-14:00,hours recent_edit central,https://www.openstreetmap.org/node/14100546001,42.505853,27.474869
+68,19.5,,,Bosfor,,restaurant,,,,,"Mo-Su,PH 08:00-24:00",hours,https://www.openstreetmap.org/node/5575823221,42.442725,27.473977
+69,19.2,,,Месото,,restaurant,,,,,,recent_edit,https://www.openstreetmap.org/node/6634635218,42.487965,27.481212
+70,19.2,,,Republic,,restaurant,,,,,,central,https://www.openstreetmap.org/node/10157390120,42.496693,27.470729
+71,18.8,,,Хонг Конг,Hong Kong,restaurant,asian,,,,,cuisine latin_name stale central,https://www.openstreetmap.org/node/3905730423,42.498849,27.474151
+72,18.8,,,Док 5,Dock 5,restaurant,,,,,,latin_name,https://www.openstreetmap.org/node/7179253365,42.488907,27.479457
+73,18.5,,,Бохем,,restaurant,,,,,,central,https://www.openstreetmap.org/node/3840789387,42.495029,27.471711
+74,18.4,,,Грация,,restaurant,pizza,,,,Mo-Fr 08:30-20:00,hours cuisine stale,https://www.openstreetmap.org/way/149773669,42.457564,27.406677
+75,18.1,,,Bar du Port,,bar,,,,,08:30-19:30,hours recent_edit,https://www.openstreetmap.org/node/13004375705,42.490337,27.481984
+76,17.5,,,Амарето,Amaretto,cafe,cafe,,,,,latin_name recent_edit central,https://www.openstreetmap.org/node/3905730424,42.498502,27.473185
+77,17.1,,,"Бирария ""КИКИ""",,restaurant,asian chinese,,,,,cuisine stale central,https://www.openstreetmap.org/node/4026403356,42.509484,27.470151
+78,16.6,,,Тезгях,Tezgiah,bakery,bakery,,,,,latin_name recent_edit central,https://www.openstreetmap.org/node/11222287153,42.499669,27.476137
+79,16.5,,,Sezam,,fast_food,pizza,,,,,cuisine recent_edit central,https://www.openstreetmap.org/node/3833841642,42.503319,27.469800
+80,16.4,,,Fish Express,,fast_food,seafood,,,+359 89 840 5555,,cuisine phone central,https://www.openstreetmap.org/node/4201970290,42.493966,27.478613
+81,16.3,,,Златно пиле,,restaurant,bulgarian,,,,,cuisine stale central,https://www.openstreetmap.org/way/381689617,42.515255,27.452043
+82,16.3,,,Escobar,,bar,,"Александровска 16, Бургас",,,,address recent_edit central,https://www.openstreetmap.org/node/3381502435,42.492244,27.472813
+83,16.3,,,Kebab House,,fast_food,,"Васил Левски 13, Бургас",,,,address recent_edit central,https://www.openstreetmap.org/node/5052052584,42.498891,27.470030
+84,16.2,,,Фейт,Faith,cafe,cafe,,,,,latin_name recent_edit central,https://www.openstreetmap.org/node/4440311494,42.491293,27.476804
+85,16.2,,,Кафето,,cafe,cafe,,,,Mo-Su 08:00-23:45,hours,https://www.openstreetmap.org/node/5649859422,42.487747,27.481186
+86,16.1,,,скара на дървени въглища,BBQ,fast_food,bulgarian,,,,,cuisine latin_name central,https://www.openstreetmap.org/node/3838165676,42.500425,27.467610
+87,16,,,Венеция,,restaurant,pizza,,,,,cuisine stale central,https://www.openstreetmap.org/node/3828171770,42.493085,27.469173
+88,16,,,Sezam,,fast_food,pizza turkish,,,,,cuisine recent_edit central,https://www.openstreetmap.org/node/3883009956,42.494104,27.471816
+89,15.9,,,Pan-tastic pancakes,,cafe,cafe,,,,,recent_edit central,https://www.openstreetmap.org/node/13441874901,42.501976,27.470973
+90,15.7,,,Китайска Луна,,restaurant,asian chinese,,,,,cuisine stale central,https://www.openstreetmap.org/node/3374130580,42.494081,27.475112
+91,15.7,,,Oro Caffe,,cafe,cafe,,,,,recent_edit central,https://www.openstreetmap.org/node/13056274160,42.497320,27.461639
+92,15.5,,,Папагала,,cafe,cafe,,,,,recent_edit central,https://www.openstreetmap.org/node/3840789386,42.495009,27.472029
+93,15.5,,,Gorilla Food,,fast_food,,,,,,recent_survey recent_edit central,https://www.openstreetmap.org/node/10157390189,42.493695,27.473152
+94,15.4,,,BMS,,fast_food,bulgarian,,,,,cuisine recent_edit central,https://www.openstreetmap.org/node/3381502436,42.492477,27.472727
+95,15.4,,,Шан Хай,,restaurant,asian,,,,,cuisine stale,https://www.openstreetmap.org/node/3906409919,42.521016,27.450545
+96,15.2,,,Пържено&Печено,,fast_food,burger,,,,,cuisine recent_edit central,https://www.openstreetmap.org/way/1521154041,42.492717,27.479393
+97,15.2,,,Пекарна Ники,,bakery,bakery,,,,Mo-Sa 06:30-16:30,hours,https://www.openstreetmap.org/node/10158909433,42.524409,27.465125
+98,15.2,,,Si,,cafe,cafe,,,,,recent_edit central,https://www.openstreetmap.org/node/12553445610,42.498285,27.473108
+99,15.2,,,Дабов,,cafe,cafe,,,,,recent_edit central,https://www.openstreetmap.org/node/13323839832,42.498680,27.478478
+100,15.1,,,New World Coffee,,cafe,cafe,,,,,recent_edit central,https://www.openstreetmap.org/node/14068089718,42.496305,27.470602
+101,15,,,Сладкарница Роза,,cafe,cafe,,,,,recent_edit central,https://www.openstreetmap.org/node/3686787797,42.493820,27.475356
+102,14.9,,,Захаро,,pastry,dessert,,,,,recent_edit central,https://www.openstreetmap.org/node/12344107999,42.498505,27.465110
+103,14.8,,,Аллегро,,cafe,cafe,"Васил Априлов 14, Бургас",,,24/7,hours address stale central,https://www.openstreetmap.org/node/4100111690,42.494618,27.470799
+104,14.8,,,Кафе Еко,Eko,pub,,,,,,latin_name central,https://www.openstreetmap.org/node/5507055921,42.506748,27.474051
+105,14.8,,,Капан Каптан,,fast_food,seafood,,,,,cuisine recent_edit central,https://www.openstreetmap.org/node/10157385981,42.494102,27.478349
+106,14.8,,,Thaka,,pastry,dessert,,,,,recent_edit central,https://www.openstreetmap.org/node/10157390123,42.496078,27.470450
+107,14.7,,,Ники,,bakery,bakery,,,,,recent_edit central,https://www.openstreetmap.org/node/12587111920,42.498809,27.469310
+108,14.6,,,Гъбката,,cafe,cafe,,,,,recent_edit central,https://www.openstreetmap.org/way/1430065838,42.494264,27.481019
+109,14.5,,,Бистро Йорк,York,fast_food,bulgarian,,http://york.gombashop.com/,,,website cuisine latin_name stale central,https://www.openstreetmap.org/node/6418981881,42.511546,27.449687
+110,14.4,,,Лили,,bakery,bakery,,,,,recent_edit central,https://www.openstreetmap.org/node/3837567290,42.494737,27.466186
+111,14.4,,,Pizza Shop,,fast_food,pizza,,,,,cuisine central,https://www.openstreetmap.org/node/10157390125,42.496119,27.470629
+112,14.3,,,Роза - Сладкарски салон,,cafe,cafe,,,,,recent_edit central,https://www.openstreetmap.org/node/3768722575,42.516810,27.450367
+113,14.3,,,Захарó,,cafe,cafe,,,,,recent_edit,https://www.openstreetmap.org/node/8867800797,42.526179,27.465461
+114,14.3,,,Cafe Orfei,,bar,,,,,,recent_edit central,https://www.openstreetmap.org/node/9974921135,42.502375,27.477038
+115,14.3,,,Арнита,,bakery,bakery,,,,,recent_edit central,https://www.openstreetmap.org/node/11222287157,42.499180,27.475267
+116,14.2,,,Mezetto,,bar,,,,,,recent_edit central,https://www.openstreetmap.org/node/4862305521,42.497017,27.470604
+117,14.2,,,Мак,,bakery,bakery,,,,,recent_edit central,https://www.openstreetmap.org/node/12553447909,42.500797,27.477419
+118,14,,,Пекарна Зорница,,bakery,bakery,,,,,recent_edit central,https://www.openstreetmap.org/node/14463416801,42.514765,27.468854
+119,13.9,,,Bar Alive,,bar,,"Vazrazhdane 10, Бургас",,,,address central,https://www.openstreetmap.org/node/11152101696,42.494129,27.472841
+120,13.8,,,The Wall,,cafe,cafe,,,,,recent_edit central,https://www.openstreetmap.org/node/12073679271,42.496580,27.483558
+121,13.8,,,Beach bar,,cafe,cafe,,,,,recent_edit central,https://www.openstreetmap.org/node/12073686855,42.495904,27.483456
+122,13.7,,,Харна Пекарна,,bakery,bakery,,,,,recent_edit central,https://www.openstreetmap.org/node/7742732085,42.495889,27.475006
+123,13.7,,,Oasis,,cafe,cafe,,,,,recent_edit,https://www.openstreetmap.org/node/8867800807,42.525819,27.465478
+124,13.7,,,Закусвалня,,bakery,bakery,,,,,recent_edit central,https://www.openstreetmap.org/node/11801338385,42.494901,27.473336
+125,13.6,,,You Rush Pizza,,fast_food,pizza,,,,,cuisine central,https://www.openstreetmap.org/node/10157390117,42.498430,27.472155
+126,13.5,,,Сладко и Солено,Sladko & Soleno,pastry,dessert,,,,,latin_name central,https://www.openstreetmap.org/node/10157390163,42.494836,27.471772
+127,13.5,,,харна пекарна,,bakery,bakery,,,,,recent_edit central,https://www.openstreetmap.org/node/13323803486,42.498802,27.479345
+128,13.4,,,Старата Фурна,,bakery,bakery,,,,,recent_edit central,https://www.openstreetmap.org/node/13323834123,42.498532,27.479673
+129,13.3,,,Cotta,,cafe,cafe,,,,Mo-Su 07:00-23:45,hours,https://www.openstreetmap.org/node/4417311689,42.559009,27.523206
+130,13.3,,,"Бистро ""Анелия""","Fast Food - ""Anelia""",fast_food,,"Св. Пантелеймон Лечител, Бургас",,,Mo-Fr 07:00-17:00,hours address latin_name stale central,https://www.openstreetmap.org/node/5391070422,42.514115,27.464412
+131,13.1,,,Ядки Торнадо,,bakery,bakery,,,,,recent_edit central,https://www.openstreetmap.org/node/3905455075,42.494183,27.479071
+132,13.1,,,Gyros,,fast_food,greek,,,,,cuisine central,https://www.openstreetmap.org/node/10157390126,42.496172,27.470910
+133,13.1,,,Китайска Храна Тройката,,fast_food,asian chinese,,,,,cuisine central,https://www.openstreetmap.org/node/10157390127,42.496190,27.470990
+134,13,,,Aristo,,cafe,cafe,,,,,central,https://www.openstreetmap.org/node/3910708133,42.493749,27.471707
+135,13,,,ТЕЗГЯХ хлебарна и пекарна,Tezgiah Bread & Bakery,bakery,bakery,,,,,latin_name central,https://www.openstreetmap.org/node/7742734385,42.492453,27.464996
+136,13,,,Raphaelo,,fast_food,pizza,,,,,cuisine central,https://www.openstreetmap.org/node/10157390180,42.494086,27.471905
+137,12.9,,,100% Grill,,fast_food,,,,,,recent_edit central,https://www.openstreetmap.org/node/14100546003,42.506532,27.465638
+138,12.8,,,Soiree,,bar,,,,,,recent_edit central,https://www.openstreetmap.org/node/5812771506,42.502488,27.478836
+139,12.8,,,King Kong Burger,,fast_food,burger,,,,,cuisine central,https://www.openstreetmap.org/node/10157390169,42.494974,27.472474
+140,12.7,,,BMS,,fast_food,bulgarian,,,,,cuisine central,https://www.openstreetmap.org/node/11222287168,42.496175,27.470828
+141,12.6,,,Iskender,,fast_food,turkish,,,,,cuisine central,https://www.openstreetmap.org/node/10157390157,42.493397,27.471418
+142,12.6,,,Pasta Box,,fast_food,italian,,,,,cuisine central,https://www.openstreetmap.org/node/10157390182,42.493682,27.471548
+143,12.6,,,Попай,,fast_food,,,,,,cuisine central,https://www.openstreetmap.org/node/10157390186,42.494142,27.472528
+144,12.4,,,Bella Bonita,,fast_food,burger pizza,,,,,cuisine central,https://www.openstreetmap.org/node/5776373048,42.494210,27.478741
+145,12.4,,,Ваничарница Топли Закуски,,bakery,bakery,,,,,recent_edit,https://www.openstreetmap.org/node/10154537272,42.528084,27.463263
+146,12.2,,,Master Kebap,,fast_food,turkish,,,,,cuisine central,https://www.openstreetmap.org/node/5271888267,42.493739,27.476979
+147,12.1,,,Fresh Сладолед Frape,,ice_cream,dessert,,,,,recent_edit central,https://www.openstreetmap.org/node/6514984885,42.494106,27.478386
+148,12.1,,,Naked beach bar,,bar,,,,,,recent_edit central,https://www.openstreetmap.org/node/14100545601,42.512029,27.484888
+149,12,,,Bay Watch,,bar,,,,,,recent_edit central,https://www.openstreetmap.org/node/14053536801,42.498486,27.483786
+150,11.9,,,Дюнер,,fast_food,,,,,,recent_edit central,https://www.openstreetmap.org/node/10316964176,42.497996,27.462375
+151,11.8,,,Hashtag Pavilion,,bar,,,,,,recent_edit central,https://www.openstreetmap.org/node/9111338243,42.495209,27.483162
+152,11.8,,,Вкусно,,fast_food,pizza,,,,,cuisine central,https://www.openstreetmap.org/node/10157385979,42.493970,27.478507
+153,11.6,,,Кафе Тони,,cafe,cafe,,,,,central,https://www.openstreetmap.org/node/10154541947,42.492220,27.473255
+154,11.6,,,Beramo 5,,cafe,cafe,,,,,central,https://www.openstreetmap.org/node/10157385992,42.493871,27.475968
+155,11.6,,,Dani Bakery,,bakery,bakery,,,,,central,https://www.openstreetmap.org/node/10157386015,42.499329,27.473212
+156,11.6,,,Сандвичок,,fast_food,,,,,,recent_edit central,https://www.openstreetmap.org/node/14100545503,42.498437,27.469141
+157,11.4,,,Дюнер 100 кила,,fast_food,,,,,,recent_edit central,https://www.openstreetmap.org/node/11222287158,42.499115,27.475125
+158,11.4,,,Grill Station,,fast_food,,,,,,recent_edit central,https://www.openstreetmap.org/node/14240566985,42.496087,27.465464
+159,11.3,,,Caramel,,pastry,dessert,,,,,central,https://www.openstreetmap.org/node/10157390141,42.495742,27.471744
+160,11.2,,,Speedy Burgers,,fast_food,,,,,,recent_edit central,https://www.openstreetmap.org/node/5866493355,42.496622,27.474285
+161,11.2,,,ЯТ,,bakery,bakery,,,,,central,https://www.openstreetmap.org/node/10240290247,42.494894,27.463295
+162,11.2,,,Младост,,fast_food,,,,,,recent_edit central,https://www.openstreetmap.org/node/12587115935,42.495656,27.472603
+163,11,,,Бабините гозби,,fast_food,,,,,,recent_edit central,https://www.openstreetmap.org/node/12401100644,42.493826,27.464734
+164,10.9,,,Централен плаж Сарафово,Central Beach Sarafovo,bar,,,,,,latin_name recent_edit,https://www.openstreetmap.org/way/1508073065,42.557599,27.523378
+165,10.8,,,Sultan Bazar,,pastry,dessert,,,,,central,https://www.openstreetmap.org/node/10157390193,42.493677,27.473519
+166,10.6,,,Shots Bar & Billard,,bar,,,,,,central,https://www.openstreetmap.org/node/10157390142,42.495741,27.471354
+167,10.4,,,Gorilla,,fast_food,,,,,,recent_edit,https://www.openstreetmap.org/node/10154537266,42.522804,27.461522
+168,10.2,,,Sky Snack Bar,,cafe,cafe,,,,,recent_edit,https://www.openstreetmap.org/node/11261959114,42.565514,27.515756
+169,9.9,,,Costa Nera Beach,,bar,,,,,,recent_edit,https://www.openstreetmap.org/way/1508099103,42.534740,27.494714
+170,9.7,,,Голямата Уста,,fast_food,,,,,,recent_edit,https://www.openstreetmap.org/node/10154537270,42.528036,27.463018
+171,9.7,,,Keo,,fast_food,,,,,,recent_edit,https://www.openstreetmap.org/node/10154537273,42.528093,27.463328
+172,9.6,,,B62,,bar,,,,,,central,https://www.openstreetmap.org/node/3905447112,42.494367,27.480374
+173,9.5,,,GiGi,,ice_cream,dessert,,,,,central,https://www.openstreetmap.org/node/10157385984,42.493843,27.477237
+174,9.2,,,Гладникьт,Gladnikut,fast_food,,,,,,latin_name,https://www.openstreetmap.org/node/7733580986,42.524620,27.463971
+175,8.6,,,Beach Bar Scorpio,,bar,,,,,,recent_edit,https://www.openstreetmap.org/way/1508073057,42.558658,27.527373
+176,8.6,,,Снек бар МОРЕ,,bar,,,,,,recent_edit,https://www.openstreetmap.org/way/1508073059,42.558415,27.526100
+177,8.6,,,Capella Snack Bar,,bar,,,,,,recent_edit,https://www.openstreetmap.org/way/1508073067,42.557051,27.521431
+178,8.2,,,Cocktails & Dreams,,bar,,"Александровска 103, Бургас",,,,address stale central,https://www.openstreetmap.org/node/3381812461,42.498970,27.470342
+179,8,,,Малибу,,bar,,"Георги Кирков 3, Бургас",,,,address stale central,https://www.openstreetmap.org/node/6504340146,42.494831,27.472757
+180,7.3,,,Eco Point,,pub,,,,,,stale central,https://www.openstreetmap.org/node/3816373841,42.500772,27.466469
+181,6.8,,,Младост,,fast_food,,,,,,,https://www.openstreetmap.org/node/10154537276,42.525031,27.465636
+182,6.1,,,Фея,,pastry,dessert,,,,,stale central,https://www.openstreetmap.org/node/4520975109,42.498940,27.461928
+183,6,,,Crystal Palace,,pub,,,,,,stale central,https://www.openstreetmap.org/way/332281876,42.492801,27.468086
+184,6,,,Автограф,,cafe,cafe,,,,,stale central,https://www.openstreetmap.org/node/5803853494,42.497000,27.473357
+185,5.9,,,Unfild,,bar,,,,,,,https://www.openstreetmap.org/node/1619130274,42.463744,27.405288
+186,5.9,,,Кафе,,cafe,cafe,,,,,stale central,https://www.openstreetmap.org/node/3707229148,42.493473,27.462964
+187,5.6,,,Fresh,,cafe,cafe,,,,,stale central,https://www.openstreetmap.org/node/3409781135,42.515816,27.449268
+188,5.4,,,Тихия Кът,,cafe,cafe,,,,,stale central,https://www.openstreetmap.org/node/3452234348,42.507807,27.481704
+189,5.1,,,SpeedyBurger,,fast_food,,"Пморие, Бургас",,,,address stale central,https://www.openstreetmap.org/node/3383898278,42.503296,27.479101
+190,5.1,,,Amaya Beach,,bar,,,,,Mo-Su 08:30-06:00,hours stale,https://www.openstreetmap.org/node/4339439892,42.444494,27.494141
+191,4.9,,,Инкогнито,,cafe,cafe,,,,,stale central,https://www.openstreetmap.org/node/3827722617,42.490776,27.476114
+192,4.1,,,Караоке Бар,,bar,,,,,,stale central,https://www.openstreetmap.org/node/3381797637,42.494031,27.469750
+193,3.3,,,На Лугата,,biergarten,,,,,,stale,https://www.openstreetmap.org/way/330853469,42.531194,27.491826
+194,3.3,,,Retro Club Barcode,,bar,,,,,,stale central,https://www.openstreetmap.org/node/3381818276,42.492059,27.472034
+195,1.5,,,Китайска луна,,pub,,,,,,stale,https://www.openstreetmap.org/node/307062040,42.560986,27.527567
+196,1.4,,,Mr Tomato,,fast_food,,,,,,stale central,https://www.openstreetmap.org/node/3387744186,42.494268,27.475071
+197,0.6,,,Hm,,bakery,bakery,,,,,stale,https://www.openstreetmap.org/node/6435538486,42.456240,27.418552
+198,-1.9,,,Лакомата спирка,,fast_food,,,,,,stale,https://www.openstreetmap.org/node/1314317502,42.461974,27.418667
