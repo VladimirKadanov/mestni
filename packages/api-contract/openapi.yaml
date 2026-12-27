@@ -1536,6 +1536,11 @@ paths:
       summary: Delete an offer (owners and admins; works without a plan)
       responses:
         '204': { description: Deleted }
+        '409':
+          description: '`offer_hidden`: an administrator hid it; it stays as the record of that decision'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -1647,7 +1652,8 @@ paths:
         Only when the venue page's `reservations` is not null. Date and time
         are local Bulgarian time. It is a request: the owner is emailed and
         confirms or declines it. The venue gets the name, phone and note, not
-        the account's email. At most 5 upcoming reservations per person.
+        the account's email. At most 5 upcoming reservations per person and
+        10 requests a day.
       requestBody:
         required: true
         content:
@@ -2180,6 +2186,28 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
 
+  /v1/admin/offers/{offerId}/restore:
+    parameters:
+      - $ref: '#/components/parameters/OfferId'
+    post:
+      operationId: restoreOffer
+      tags: [admin]
+      summary: Show a hidden offer again; the owners are emailed
+      responses:
+        '200':
+          description: Restored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HiddenOffer' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`not_hidden`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 security:
   - bearerAuth: []
 

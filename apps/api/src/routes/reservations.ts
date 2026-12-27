@@ -34,7 +34,8 @@ const createBody = z.strictObject({
   date: z.iso.date(),
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'Must be HH:MM' }),
   partySize: z.number().int().min(1).max(50),
-  guestName: z.string().trim().min(1).max(80),
+  // One line: it goes into an email to the venue.
+  guestName: z.string().trim().min(1).max(80).regex(/^[^\p{Cc}\p{Zl}\p{Zp}]*$/u, { message: 'Must be one line' }),
   guestPhone: phoneSchema,
   note: z.string().trim().max(500).optional(),
 });
@@ -93,7 +94,7 @@ export function reservationRoutes(app: FastifyInstance, deps: RouteDeps & { mail
 
   app.post(
     '/v1/venues/:venueId/reservations',
-    { config: { rateLimit: { max: 10, timeWindow: '1 hour' } } },
+    { config: { rateLimit: { max: 30, timeWindow: '1 hour' } } },
     async (req, reply) => {
       const auth = requireAuth(req);
       const { venueId } = parse(venueParams, req.params);
@@ -134,6 +135,14 @@ export function reservationRoutes(app: FastifyInstance, deps: RouteDeps & { mail
         }
         if (open.rows[0]!.n >= max) {
           throw new ApiError(422, 'reservation_limit_reached', `You can have at most ${max} upcoming reservations`);
+        }
+        const perDay = await setting(tx, 'max_reservation_requests_per_day', 10);
+        const recent = await tx.query<{ n: number }>(
+          `select count(*)::int as n from reservations where profile_id = $1 and created_at > now() - interval '1 day'`,
+          [auth.profileId],
+        );
+        if (recent.rows[0]!.n >= perDay) {
+          throw new ApiError(422, 'reservation_limit_reached', `You can send at most ${perDay} requests a day`);
         }
         const { rows } = await tx.query<{ id: string }>(
           `insert into reservations (restaurant_id, profile_id, starts_at, party_size, guest_name, guest_phone, note)

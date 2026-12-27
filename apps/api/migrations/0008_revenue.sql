@@ -14,6 +14,9 @@ insert into app_settings (key, value) values
   ('max_offer_days', 92),
   -- Most upcoming reservations (waiting or confirmed) one person can hold.
   ('max_open_reservations', 5),
+  -- Most requests one person can send in 24 hours, cancelled ones included:
+  -- each one emails the venue's owners.
+  ('max_reservation_requests_per_day', 10),
   -- Reservations (guest name, phone, note) are deleted this many days after
   -- the visit; only the daily counts in venue_stats_daily stay.
   ('reservation_retention_days', 90);

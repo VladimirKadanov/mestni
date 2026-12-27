@@ -37,7 +37,9 @@ plan if their dates still run. The owner can still answer existing reservations.
 
 Shown on the venue page and in the city's Offers screen, labeled as
 advertising. An administrator can hide one (`POST /v1/admin/offers/{id}/hide`);
-the owners get the explanation by email (EU Digital Services Act, Art. 17).
+the owners get the explanation by email (EU Digital Services Act, Art. 17). A
+hidden offer can't be edited or deleted by the owner; `.../restore` brings it back.
+Offers also disappear when the venue has no owner left.
 
 ## Highlighted position
 
@@ -51,7 +53,8 @@ personalised.
 
 Always a request: the owner confirms or declines, and each step is emailed to
 the other side. The venue sees the guest's name, phone and note, not their
-account email; administrators can't list reservations. Opening hours are not
+account email; administrators can't list reservations. When a venue loses its
+last owner, waiting requests are declined and the guests told. Opening hours are not
 checked. A request not answered before its time reads as `expired`. If a guest
 deletes their account, the venue is told their upcoming reservations are off.
 
@@ -67,4 +70,4 @@ for the owner and feed nothing else.
 ## Settings (`app_settings`, no deploy needed)
 
 `max_owner_photos` 10, `max_offers_per_venue` 3, `max_offer_days` 92,
-`max_open_reservations` 5 per person, `reservation_retention_days` 90.
+`max_open_reservations` 5 per person, `max_reservation_requests_per_day` 10 per person, `reservation_retention_days` 90.

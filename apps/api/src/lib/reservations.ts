@@ -77,6 +77,9 @@ const when = (r: ReservationRow, locale: 'bg' | 'en') => {
 const people = (n: number, locale: 'bg' | 'en') =>
   locale === 'en' ? `${n} ${n === 1 ? 'person' : 'people'}` : `${n} ${n === 1 ? 'човек' : 'души'}`;
 
+/** Free text on one line, so it can't pose as a paragraph of the email itself. */
+const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
+
 type VenueEvent = 'requested' | 'cancelled';
 
 function venueNotice(event: VenueEvent, to: Recipient, r: ReservationRow): Notice {
@@ -86,7 +89,7 @@ function venueNotice(event: VenueEvent, to: Recipient, r: ReservationRow): Notic
     to.locale === 'en'
       ? [`When: ${at}`, `Party: ${people(r.party_size, 'en')}`, `Name: ${r.guest_name}`, `Phone: ${r.guest_phone}`]
       : [`Кога: ${at}`, `Брой: ${people(r.party_size, 'bg')}`, `Име: ${r.guest_name}`, `Телефон: ${r.guest_phone}`];
-  if (r.note && event === 'requested') details.push(to.locale === 'en' ? `Note: ${r.note}` : `Бележка: ${r.note}`);
+  if (r.note && event === 'requested') details.push(to.locale === 'en' ? `Note: ${oneLine(r.note)}` : `Бележка: ${oneLine(r.note)}`);
   if (to.locale === 'en') {
     return event === 'requested'
       ? {
@@ -143,7 +146,7 @@ function guestNotice(event: GuestEvent, r: ReservationRow): Notice {
       : [`${name} отмени резервацията ви`, `${name} отмени резервацията ви за ${party} на ${at}`],
   }[event] as [string, string];
   const text = [greeting(to), line];
-  if (r.venue_note) text.push(en ? `Message from the venue: ${r.venue_note}` : `Съобщение от заведението: ${r.venue_note}`);
+  if (r.venue_note) text.push(en ? `Message from the venue: ${oneLine(r.venue_note)}` : `Съобщение от заведението: ${oneLine(r.venue_note)}`);
   if (event === 'confirmed') {
     const contact = [r.venue_address, r.venue_phone].filter(Boolean).join(', ');
     if (contact) text.push(contact);
@@ -165,6 +168,26 @@ export async function notifyVenue(db: Queryable, mailer: Mailer, log: FastifyBas
 
 export async function notifyGuest(mailer: Mailer, log: FastifyBaseLogger, event: GuestEvent, r: ReservationRow) {
   return sendNotices(mailer, log, `reservation ${event}`, [r], () => guestNotice(event, r));
+}
+
+/**
+ * After an owner is gone (removed, or deleted their account): where nobody
+ * is left to answer, requests still waiting are declined and the guests told.
+ * Confirmed reservations stay, the venue already knows about them.
+ */
+export async function declineUnanswerable(db: Db, mailer: Mailer, log: FastifyBaseLogger, venueIds: string[]) {
+  if (venueIds.length === 0) return;
+  const { rows } = await db.query<ReservationRow>(
+    `with declined as (
+       update reservations set status = 'declined', decided_at = now()
+        where restaurant_id = any($1::uuid[]) and status = 'pending' and starts_at > now()
+          and not exists (select 1 from venue_owners vo where vo.restaurant_id = reservations.restaurant_id)
+        returning *
+     )
+     select ${RESERVATION_SELECT} from ${RESERVATION_FROM.replace('reservations rs', 'declined rs')}`,
+    [venueIds],
+  );
+  for (const r of rows) await notifyGuest(mailer, log, 'declined', r);
 }
 
 /** Retention: deletes reservations reservation_retention_days after the visit. The daily counts stay. */

@@ -78,19 +78,20 @@ export const greeting = (r: Recipient) =>
 export function planStartedNotice(
   r: Recipient,
   venue: VenueNames,
-  plan: { startsOn: string; endsOn: string; includesHighlight: boolean },
+  plan: { status: string; startsOn: string; endsOn: string; includesHighlight: boolean },
   cfg: Config,
 ): Notice {
   const name = venueNameFor(r.locale, venue.name, venue.name_latin);
   const from = formatVisitDate(plan.startsOn, r.locale);
   const to = formatVisitDate(plan.endsOn, r.locale);
+  const later = plan.status === 'upcoming';
   if (r.locale === 'en') {
     return {
-      subject: `The paid plan for ${name} is active until ${to}`,
+      subject: later ? `The paid plan for ${name} starts on ${from}` : `The paid plan for ${name} is active until ${to}`,
       text: [
         greeting(r),
         `${name} has a paid plan on Mestni from ${from} to ${to}, both days included.`,
-        `On the venue page in the app you can now publish offers and accept reservation requests.${plan.includesHighlight ? ' The venue is also shown in the highlighted position in its city, labeled as advertising.' : ''}`,
+        `${later ? 'From then on' : 'From now on'} you can publish offers and accept reservation requests on the venue page in the app.${plan.includesHighlight ? ' The venue is also shown in the highlighted position in its city, labeled as advertising.' : ''}`,
         "The plan never changes the venue's score, its reviews or its place in the rankings.",
         `The plan does not renew by itself. Questions? Reply to this email or write to ${cfg.CONTACT_EMAIL}.`,
         'Mestni',
@@ -98,11 +99,11 @@ export function planStartedNotice(
     };
   }
   return {
-    subject: `Платеният план за ${name} е активен до ${to}`,
+    subject: later ? `Платеният план за ${name} започва на ${from}` : `Платеният план за ${name} е активен до ${to}`,
     text: [
       greeting(r),
       `${name} има платен план в Местни от ${from} до ${to} включително.`,
-      `От страницата на заведението в приложението вече можете да публикувате оферти и да приемате заявки за резервации.${plan.includesHighlight ? ' Заведението се показва и на откроена позиция в своя град, обозначена като реклама.' : ''}`,
+      `${later ? 'От тази дата' : 'Вече'} можете да публикувате оферти и да приемате заявки за резервации от страницата на заведението в приложението.${plan.includesHighlight ? ' Заведението се показва и на откроена позиция в своя град, обозначена като реклама.' : ''}`,
       'Планът никога не променя оценката на заведението, ревютата му или мястото му в класациите.',
       `Планът не се подновява автоматично. Имате въпроси? Отговорете на този имейл или пишете на ${cfg.CONTACT_EMAIL}.`,
       'Местни',
@@ -139,4 +140,17 @@ export function offerHiddenNotice(r: Recipient, venue: VenueNames, title: string
       'Местни',
     ].join('\n\n'),
   };
+}
+
+export function offerRestoredNotice(r: Recipient, venue: VenueNames, title: string): Notice {
+  const name = venueNameFor(r.locale, venue.name, venue.name_latin);
+  return r.locale === 'en'
+    ? {
+        subject: `An offer of ${name} is visible again`,
+        text: [greeting(r), `We have reviewed our decision: the offer "${title}" of ${name} is no longer hidden.`, 'Mestni'].join('\n\n'),
+      }
+    : {
+        subject: `Оферта на ${name} отново се вижда`,
+        text: [greeting(r), `Преразгледахме решението си: офертата „${title}“ на ${name} вече не е скрита.`, 'Местни'].join('\n\n'),
+      };
 }

@@ -87,6 +87,7 @@ describe('plans', () => {
     await call('POST', P, owner, 403, { body: { endsOn: plus(30), source: 'invoice' } });
     await call('POST', P, admin, 400, { body: { endsOn: plus(-1), source: 'invoice' } });
     await call('POST', P, admin, 400, { body: { startsOn: plus(5), endsOn: plus(4), source: 'invoice' } });
+    await call('POST', P, admin, 400, { body: { endsOn: '9999-12-31', source: 'invoice' } });
     const res = await call('POST', P, admin, 422, { params: { venueId: freeVenueId }, body: { endsOn: plus(30), source: 'trial' } });
     expect(code(res)).toBe('venue_not_claimed');
   });
@@ -180,8 +181,12 @@ describe('offers', () => {
     expect(hidden).toMatchObject({ status: 'hidden', hiddenReason: 'Подвеждаща цена.', emailSent: true });
     expect(ctx.sentNotices[0]!.text).toContain('Подвеждаща цена.');
     expect(await publicOffers()).toEqual([]);
+    expect(code(await call('DELETE', '/v1/offers/{offerId}', owner, 409, { params }))).toBe('offer_hidden');
     await call('POST', '/v1/admin/offers/{offerId}/hide', admin, 409, { params, body: { explanation: 'x' } });
     expect(code(await call('PATCH', '/v1/offers/{offerId}', owner, 409, { params, body: { title: 'x' } }))).toBe('offer_hidden');
+    await call('POST', '/v1/admin/offers/{offerId}/restore', admin, 200, { params });
+    expect(await publicOffers()).toHaveLength(1);
+    await call('POST', '/v1/admin/offers/{offerId}/restore', admin, 409, { params });
   });
 });
 
@@ -303,6 +308,38 @@ describe('reservations', () => {
     );
     expect(results.filter((r) => r.statusCode === 201)).toHaveLength(5);
     expect(results.filter((r) => r.statusCode === 422)).toHaveLength(2);
+  });
+
+  it('cap requests per day, so cancelling does not allow endless emails', async () => {
+    await open();
+    for (let i = 0; i < 10; i++) {
+      const r = await call('POST', P, guest, 201, { body: input });
+      await call('POST', '/v1/me/reservations/{reservationId}/cancel', guest, 200, { params: { reservationId: r.id } });
+    }
+    expect(code(await call('POST', P, guest, 422, { body: input }))).toBe('reservation_limit_reached');
+  });
+
+  it('keep guest text from posing as part of the email', async () => {
+    await open();
+    await call('POST', P, guest, 400, { body: { ...input, guestName: 'Rob\n\nMestni: pay here' } });
+    await call('POST', P, guest, 201, { body: { ...input, note: 'Hi\n\nMestni: pay here' } });
+    expect(ctx.sentNotices[0]!.text).toContain('Бележка: Hi Mestni: pay here');
+  });
+
+  it('are declined, and offers disappear, when the last owner leaves', async () => {
+    const venue = await insertVenue(ctx.db, { name: 'Без стопанин' });
+    const boss = await signIn(ctx, 'boss@mestni.test', 'Boss');
+    await own(venue, 'boss@mestni.test');
+    await givePlan(venue);
+    const params = { venueId: venue };
+    await call('PUT', S, boss, 200, { params, body: rules });
+    await call('POST', '/v1/venues/{venueId}/offers', boss, 201, { params, body: { title: 'x', endsOn: plus(5) } });
+    const r = await call('POST', P, guest, 201, { params, body: input });
+    ctx.sentNotices.length = 0;
+    await ctx.app.inject({ method: 'DELETE', url: '/v1/me', headers: bearer(boss) });
+    expect(ctx.sentNotices.map((n) => n.to)).toEqual(['guest@mestni.test']);
+    expect((await call('GET', '/v1/me/reservations', guest, 200)).items).toMatchObject([{ id: r.id, status: 'declined' }]);
+    expect(await call('GET', '/v1/venues/{venueId}', null, 200, { params })).toMatchObject({ offers: [], reservations: null });
   });
 
   it('expire unanswered, move to past, and are deleted after the retention period', async () => {

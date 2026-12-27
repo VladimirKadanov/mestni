@@ -7,7 +7,7 @@ import { decodeCursor, encodeCursor } from '../lib/cursor.js';
 import { daysBetween, todayInSofia } from '../lib/dates.js';
 import type { Mailer } from '../lib/email.js';
 import { ApiError, notFound, parse } from '../lib/errors.js';
-import { offerHiddenNotice, requirePlan, requireVenueManager, sendNotices, venueOwners } from '../lib/plans.js';
+import { offerHiddenNotice, offerRestoredNotice, requirePlan, requireVenueManager, sendNotices, venueOwners } from '../lib/plans.js';
 import { VENUE_SELECT, serializeVenueSummary, type VenueRow } from '../lib/serialize.js';
 import { requireAdmin, requireAuth } from '../plugins/auth.js';
 import { isOffsetCursor } from './venues.js';
@@ -57,9 +57,10 @@ export interface OfferRow {
 /** `o` = venue_offers. */
 const OFFER_SELECT = `o.id as offer_id, o.title, o.body, o.starts_on, o.ends_on`;
 
-/** Running today, not hidden, and the venue's plan is active. */
+/** Running today, not hidden, the venue's plan is active and it still has an owner. */
 const OFFER_IS_PUBLIC = `o.hidden_at is null and today_sofia() between o.starts_on and o.ends_on
-  and venue_has_plan(o.restaurant_id)`;
+  and venue_has_plan(o.restaurant_id)
+  and exists (select 1 from venue_owners vo where vo.restaurant_id = o.restaurant_id)`;
 
 const serializeOffer = (o: OfferRow) => ({
   id: o.offer_id,
@@ -180,7 +181,8 @@ export function offerRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Ma
                    select 1 from restaurant_cuisines rc join cuisines cu on cu.id = rc.cuisine_id
                     where rc.restaurant_id = v.id and cu.slug = $2))
            order by random()
-           limit $3)`,
+           limit $3)
+        order by random()`,
       [await cityId(q.city), q.cuisine ?? null, q.limit],
     );
     return { items: rows.map((v) => ({ venue: serializeVenueSummary(v, photoUrls), label: 'advertisement' as const })) };
@@ -227,7 +229,7 @@ export function offerRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Ma
       );
       const before = rows[0];
       if (!before) throw notFound('Offer');
-      if (before.hidden_at) throw new ApiError(409, 'offer_hidden', 'The offer was hidden by an administrator');
+      if (before.hidden_at) throw offerHidden();
       await checkDates(tx, b.startsOn ?? before.starts_on, b.endsOn ?? before.ends_on);
       await tx.query(
         `update venue_offers set title = coalesce($2, title), body = coalesce($3, body),
@@ -244,7 +246,9 @@ export function offerRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Ma
     const auth = requireAuth(req);
     const { offerId } = parse(offerParams, req.params);
     await requireVenueManager(db, await offerVenue(offerId), auth.profileId);
-    await db.query(`delete from venue_offers where id = $1`, [offerId]);
+    // A hidden offer stays as the record of the decision (and why).
+    const { rowCount } = await db.query(`delete from venue_offers where id = $1 and hidden_at is null`, [offerId]);
+    if (!rowCount) throw offerHidden();
     return reply.code(204).send();
   });
 
@@ -269,4 +273,26 @@ export function offerRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Ma
     );
     return { ...(await managedOffer(offerId)), emailSent };
   });
+
+  // After the owner objected and the decision was reviewed.
+  app.post('/v1/admin/offers/:offerId/restore', async (req) => {
+    await requireAdmin(db, req);
+    const { offerId } = parse(offerParams, req.params);
+    const venueId = await offerVenue(offerId);
+    const { rows } = await db.query<{ title: string; name: string; name_latin: string | null }>(
+      `update venue_offers o set hidden_at = null, hidden_reason = null, hidden_by = null
+         from restaurants r
+        where o.id = $1 and o.hidden_at is not null and r.id = o.restaurant_id
+        returning o.title, r.name, r.name_latin`,
+      [offerId],
+    );
+    const restored = rows[0];
+    if (!restored) throw new ApiError(409, 'not_hidden', 'The offer is not hidden');
+    const emailSent = await sendNotices(mailer, req.log, 'offer restored', await venueOwners(db, venueId), (o) =>
+      offerRestoredNotice(o, restored, restored.title),
+    );
+    return { ...(await managedOffer(offerId)), emailSent };
+  });
 }
+
+const offerHidden = () => new ApiError(409, 'offer_hidden', 'The offer was hidden by an administrator');

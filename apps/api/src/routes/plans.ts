@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { RouteDeps } from '../deps.js';
 import type { Mailer } from '../lib/email.js';
-import { todayInSofia } from '../lib/dates.js';
+import { daysBetween, todayInSofia } from '../lib/dates.js';
 import { ApiError, notFound, parse } from '../lib/errors.js';
 import { planStartedNotice, requireVenueManager, sendNotices, venueOwners } from '../lib/plans.js';
 import { requireAdmin, requireAuth } from '../plugins/auth.js';
@@ -14,10 +14,14 @@ import { loadReservationSettings } from './reservations.js';
 
 const venueParams = z.object({ venueId: z.uuid() });
 const planParams = z.object({ planId: z.uuid() });
+// A typo in the year shouldn't give a venue a plan for centuries.
+const planDate = z.iso.date().refine((d) => d >= '2026-01-01' && daysBetween(todayInSofia(), d) <= 3 * 366, {
+  message: 'Must be within the next 3 years',
+});
 const createBody = z
   .strictObject({
-    startsOn: z.iso.date().optional(),
-    endsOn: z.iso.date(),
+    startsOn: planDate.optional(),
+    endsOn: planDate,
     includesHighlight: z.boolean().default(false),
     source: z.enum(['invoice', 'trial']),
     note: z.string().trim().max(500).optional(),

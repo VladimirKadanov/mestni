@@ -1015,7 +1015,8 @@ export interface paths {
          * @description Only when the venue page's `reservations` is not null. Date and time
          *     are local Bulgarian time. It is a request: the owner is emailed and
          *     confirms or declines it. The venue gets the name, phone and note, not
-         *     the account's email. At most 5 upcoming reservations per person.
+         *     the account's email. At most 5 upcoming reservations per person and
+         *     10 requests a day.
          */
         post: operations["requestReservation"];
         delete?: never;
@@ -1381,6 +1382,25 @@ export interface paths {
         put?: never;
         /** Hide an offer; the owners are emailed the explanation */
         post: operations["hideOffer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/offers/{offerId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offerId: components["parameters"]["OfferId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Show a hidden offer again; the owners are emailed */
+        post: operations["restoreOffer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3730,6 +3750,15 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            /** @description `offer_hidden`: an administrator hid it; it stays as the record of that decision */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     updateOffer: {
@@ -4529,6 +4558,41 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             /** @description `already_hidden` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    restoreOffer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offerId: components["parameters"]["OfferId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Restored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HiddenOffer"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `not_hidden` */
             409: {
                 headers: {
                     [name: string]: unknown;
