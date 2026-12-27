@@ -17,6 +17,16 @@ pnpm --filter @mestni/api osm:import -- --city sofia
 pnpm --filter @mestni/api osm:import -- --city sofia --dry-run
 ```
 
+Cities: `sofia`, `plovdiv`, `varna`, `burgas` (`apps/api/src/osm/cities.ts`).
+Run step 2 once per city; a city without an import is offered in the app but
+has no venues. Snapshots of all four are in `data/osm/`:
+
+```sh
+for city in sofia plovdiv varna burgas; do
+  pnpm --filter @mestni/api osm:import -- --city $city
+done
+```
+
 Options: `--file <path>` (another snapshot), `--overpass-url <url>` (another
 Overpass server), `--shortlist <n>` (default 250), `--keep-missing` (do not
 close venues that disappeared from OSM).
