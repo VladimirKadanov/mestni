@@ -174,8 +174,8 @@ export function offerRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Ma
          from restaurants_with_scores r
          join cities c on c.id = r.city_id
         where r.id in (
-          select v.id from venue_plans pl join restaurants v on v.id = pl.restaurant_id
-           where pl.includes_highlight and pl.ended_at is null and today_sofia() between pl.starts_on and pl.ends_on
+          select v.id from restaurants v
+           where exists (select 1 from venue_active_plans pl where pl.restaurant_id = v.id and pl.includes_highlight)
              and v.city_id = $1 and v.status = 'active' and v.is_claimed and venue_is_listed(v.verification_status)
              and ($2::text is null or exists (
                    select 1 from restaurant_cuisines rc join cuisines cu on cu.id = rc.cuisine_id

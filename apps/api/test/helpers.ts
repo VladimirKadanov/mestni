@@ -8,6 +8,7 @@ import { buildApp, OPENAPI_PATH } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { createPool, type Db } from '../src/db.js';
 import { runMigrations } from '../src/migrate.js';
+import type { StripeGateway } from '../src/lib/stripe.js';
 import type { IdentityDeps } from '../src/lib/identity.js';
 import { MemoryStorage, type ObjectStorage } from '../src/lib/storage.js';
 
@@ -34,6 +35,7 @@ export async function setup(
     env?: Record<string, string>;
     logger?: FastifyServerOptions['logger'];
     identity?: IdentityDeps;
+    stripe?: StripeGateway | null;
   } = {},
 ): Promise<TestContext> {
   const db = createPool(TEST_DATABASE_URL);
@@ -48,6 +50,7 @@ export async function setup(
     db,
     storage: storage satisfies ObjectStorage | null,
     identity: opts.identity ?? noIdentityKeys,
+    stripe: opts.stripe ?? null,
     logger: opts.logger ?? false,
     mailer: {
       async sendSignInCode(to, code) {

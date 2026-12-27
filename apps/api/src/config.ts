@@ -61,7 +61,26 @@ const schema = z.object({
   APPLE_PRIVATE_KEY: z.string().default(''),
   // The app's bundle id; defaults to the first of APPLE_AUDIENCES.
   APPLE_CLIENT_ID: z.string().default(''),
+  // Origin of the website, e.g. https://mestni.app. Stripe sends people back
+  // there, and only there.
+  WEB_BASE_URL: z
+    .union([z.literal(''), z.url({ protocol: /^https?$/ })])
+    .default('')
+    .transform((v) => v.replace(/\/+$/, '')),
+  // Card payments for venue plans. All three (and WEB_BASE_URL) or none.
+  STRIPE_SECRET_KEY: z.string().default(''),
+  STRIPE_WEBHOOK_SECRET: z.string().default(''),
+  STRIPE_PRODUCT_ID: z.string().default(''),
+  // Let Stripe Tax add VAT; needs tax registrations set up in Stripe first.
+  STRIPE_AUTOMATIC_TAX: bool.default(false),
 });
+
+export interface StripeConfig {
+  secretKey: string;
+  webhookSecret: string;
+  productId: string;
+  automaticTax: boolean;
+}
 
 export interface AppleRevocationConfig {
   teamId: string;
@@ -77,6 +96,8 @@ export type Config = z.infer<typeof schema> & {
   googleClientIds: string[];
   /** null when the APPLE_TEAM_ID / KEY_ID / PRIVATE_KEY trio is not set. */
   appleRevocation: AppleRevocationConfig | null;
+  /** null when card payments are not set up. */
+  stripe: StripeConfig | null;
 };
 
 const list = (v: string) => v.split(',').map((s) => s.trim()).filter(Boolean);
@@ -124,5 +145,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   } else if (trio > 0) {
     throw new Error('Invalid configuration: set all of APPLE_TEAM_ID, APPLE_KEY_ID and APPLE_PRIVATE_KEY, or none');
   }
-  return { ...cfg, testAccounts, appleAudiences, googleClientIds, appleRevocation };
+  let stripe: StripeConfig | null = null;
+  const stripeSet = [cfg.STRIPE_SECRET_KEY, cfg.STRIPE_WEBHOOK_SECRET, cfg.STRIPE_PRODUCT_ID].filter(Boolean).length;
+  if (stripeSet === 3) {
+    if (!cfg.WEB_BASE_URL) throw new Error('Invalid configuration: WEB_BASE_URL is needed for card payments');
+    stripe = {
+      secretKey: cfg.STRIPE_SECRET_KEY,
+      webhookSecret: cfg.STRIPE_WEBHOOK_SECRET,
+      productId: cfg.STRIPE_PRODUCT_ID,
+      automaticTax: cfg.STRIPE_AUTOMATIC_TAX,
+    };
+  } else if (stripeSet > 0) {
+    throw new Error('Invalid configuration: set all of STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET and STRIPE_PRODUCT_ID, or none');
+  }
+  return { ...cfg, testAccounts, appleAudiences, googleClientIds, appleRevocation, stripe };
 }

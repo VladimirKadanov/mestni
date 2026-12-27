@@ -1102,6 +1102,141 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the paid plan costs, for the website only
+         * @description The mobile app must not show this (App Store rule 3.1.3(g)).
+         *     `cardPayments` is false until Stripe is configured; then offer only the
+         *     invoice route.
+         */
+        get: operations["getPlanPrices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/venues/{venueId}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The venue's plan and how it is paid (owners and admins)
+         * @description After Stripe sends the owner back with `?checkout=success`, the plan can
+         *     take a few seconds to appear: poll this until `status` is `active`.
+         */
+        get: operations["getVenueSubscription"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/venues/{venueId}/billing/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a card subscription on Stripe's page (owners)
+         * @description Send the browser to `url`. Stripe returns to
+         *     `/business/venues/{venueId}/plan` on the website (`/en/business/...` for
+         *     English) with `?checkout=success` or `?checkout=cancelled`. An earlier
+         *     checkout page of the same venue stops working.
+         */
+        post: operations["createCheckout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/venues/{venueId}/billing/portal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Stripe's page to change the card, get invoices or cancel
+         * @description Only for the owner who subscribed (`canManageBilling`).
+         */
+        post: operations["createBillingPortal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/venues/{venueId}/billing/invoice-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for an invoice to pay by bank transfer (owners)
+         * @description Emailed to the team, who send the invoice and switch the plan on once it is paid.
+         */
+        post: operations["requestInvoice"];
+        /** Withdraw the open invoice request (owners) */
+        delete: operations["withdrawInvoiceRequest"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/webhooks/stripe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * For Stripe only
+         * @description Signed by Stripe (`Stripe-Signature`). 404 while card payments are not configured.
+         */
+        post: operations["stripeWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/reports": {
         parameters: {
             query?: never;
@@ -1369,6 +1504,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/invoice-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Venues that asked for an invoice (100 at most)
+         * @description Open ones oldest first, others newest first.
+         */
+        get: operations["listInvoiceRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/invoice-requests/{requestId}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close an invoice request without a plan
+         * @description The person who asked is emailed the note. A request that was paid is
+         *     closed by creating the plan with `invoiceRequestId` instead.
+         */
+        post: operations["dismissInvoiceRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/offers/{offerId}/hide": {
         parameters: {
             query?: never;
@@ -1464,6 +1642,11 @@ export interface components {
                  * @example reservation_exists
                  * @example reservation_limit_reached
                  * @example reservation_closed
+                 * @example plan_active
+                 * @example invoice_request_pending
+                 * @example no_card_subscription
+                 * @example card_payments_unavailable
+                 * @example invalid_signature
                  * @example internal_error
                  */
                 code: string;
@@ -1889,6 +2072,98 @@ export interface components {
             /** Format: email */
             contactEmail: string;
         };
+        /** @enum {string} */
+        BillingInterval: "month" | "year";
+        PlanPrices: {
+            /** @enum {string} */
+            currency: "EUR";
+            cardPayments: boolean;
+            prices: {
+                interval: components["schemas"]["BillingInterval"];
+                amountCents: number;
+            }[];
+        };
+        VenueSubscription: {
+            plan: components["schemas"]["VenuePlan"] | null;
+            /** @description How the current plan is paid; null without a plan */
+            source: ("invoice" | "trial" | "card") | null;
+            /**
+             * @description `past_due`: a card renewal failed; the plan stays on for 14 days while
+             *     Stripe retries, and the owner should update the card in the portal.
+             *     `canceled`: an earlier card subscription is over and there is no plan.
+             * @enum {string}
+             */
+            status: "none" | "active" | "past_due" | "canceled";
+            /** @description Of the card subscription; null if there never was one */
+            interval: components["schemas"]["BillingInterval"] | null;
+            /**
+             * Format: date-time
+             * @description Of the card subscription
+             */
+            currentPeriodEnd: string | null;
+            /** @description The card subscription was cancelled and ends at `currentPeriodEnd` */
+            cancelAtPeriodEnd: boolean;
+            /** @description This person subscribed by card and can open the billing portal */
+            canManageBilling: boolean;
+            /** @description The open invoice request */
+            invoiceRequest: components["schemas"]["InvoiceRequest"] | null;
+        };
+        CheckoutInput: {
+            interval: components["schemas"]["BillingInterval"];
+            /**
+             * @default bg
+             * @enum {string}
+             */
+            locale: "bg" | "en";
+        };
+        PortalInput: {
+            /**
+             * @default bg
+             * @enum {string}
+             */
+            locale: "bg" | "en";
+        };
+        RedirectUrl: {
+            /** Format: uri */
+            url: string;
+        };
+        InvoiceRequestInput: {
+            companyName: string;
+            /** @description Bulgarian company number (ЕИК) */
+            eik: string;
+            /** @description With the country code, e.g. BG123456789 */
+            vatNumber?: string;
+            address: string;
+            /** Format: email */
+            email: string;
+            interval: components["schemas"]["BillingInterval"];
+        };
+        InvoiceRequest: {
+            /** Format: uuid */
+            id: string;
+            companyName: string;
+            eik: string;
+            vatNumber: string | null;
+            address: string;
+            email: string;
+            interval: components["schemas"]["BillingInterval"];
+            /** @description The price when it was asked for */
+            amountCents: number;
+            /** @enum {string} */
+            status: "open" | "paid" | "dismissed";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdminInvoiceRequestList: {
+            items: (components["schemas"]["InvoiceRequest"] & {
+                venue: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    nameLatin: string | null;
+                };
+            })[];
+        };
         VenueStatsTotals: {
             views: number;
             calls: number;
@@ -1995,6 +2270,11 @@ export interface components {
             endsOn: string;
             /** @default false */
             includesHighlight: boolean;
+            /**
+             * Format: uuid
+             * @description The invoice request this plan answers; closed as paid
+             */
+            invoiceRequestId?: string;
             source: components["schemas"]["PlanSource"];
             /** @description For administrators only, e.g. the invoice number */
             note?: string;
@@ -4100,6 +4380,244 @@ export interface operations {
             };
         };
     };
+    getPlanPrices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Prices */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanPrices"];
+                };
+            };
+        };
+    };
+    getVenueSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Plan and payment state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueSubscription"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutInput"];
+            };
+        };
+        responses: {
+            /** @description Where to send the browser */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedirectUrl"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `plan_active`: the venue already has a plan, or a subscription with an unpaid renewal. `invoice_request_pending`: withdraw the invoice request first */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            /** @description `card_payments_unavailable`: not configured, or Stripe did not answer */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createBillingPortal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalInput"];
+            };
+        };
+        responses: {
+            /** @description Where to send the browser */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedirectUrl"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `no_card_subscription` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            /** @description `card_payments_unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    requestInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceRequestInput"];
+            };
+        };
+        responses: {
+            /** @description Request sent */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceRequest"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `plan_active` or `invoice_request_pending` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    withdrawInvoiceRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["parameters"]["VenueId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Withdrawn */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    stripeWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Processed or not relevant */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `invalid_signature` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
     listOpenReports: {
         parameters: {
             query?: never;
@@ -4472,7 +4990,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            /** @description `plan_overlap`: the venue already has a plan in this period */
+            /** @description `plan_overlap`: the venue already has a plan in this period, or pays by card */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4525,6 +5043,61 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    listInvoiceRequests: {
+        parameters: {
+            query?: {
+                status?: "open" | "paid" | "dismissed";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Requests */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminInvoiceRequestList"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    dismissInvoiceRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Closed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     hideOffer: {
