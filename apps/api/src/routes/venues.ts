@@ -15,6 +15,9 @@ import {
   type VenueRow,
 } from '../lib/serialize.js';
 import { LIST_ORDER } from './lists.js';
+import { loadPublicOffers } from './offers.js';
+import { loadBookable } from './reservations.js';
+import { loadOwnerPhotos } from './venue-photos.js';
 
 /** Largest map viewport, in degrees each way (Bulgaria is about 7 x 3). */
 export const MAX_BBOX_SPAN_DEG = 10;
@@ -70,7 +73,7 @@ const searchQuery = z
     path: ['sort'],
   });
 
-const isOffsetCursor = (v: unknown): v is { o: number } =>
+export const isOffsetCursor = (v: unknown): v is { o: number } =>
   typeof v === 'object' && v !== null && Number.isInteger((v as { o: unknown }).o) && (v as { o: number }).o >= 0;
 
 const venueParams = z.object({ venueId: z.uuid() });
@@ -169,6 +172,11 @@ export async function loadVenueDetail(db: Db, venueId: string, viewerId: string 
   const v = rows[0];
   if (!v) return undefined;
 
+  const [ownerPhotos, offers, reservations] = await Promise.all([
+    loadOwnerPhotos(db, venueId, photoUrls),
+    loadPublicOffers(db, venueId),
+    loadBookable(db, venueId),
+  ]);
   let myReview = null;
   let myListIds: string[] | undefined;
   let isOwner = false;
@@ -200,6 +208,9 @@ export async function loadVenueDetail(db: Db, venueId: string, viewerId: string 
     menuUrl: v.menu_url,
     status: v.status,
     photoCount: v.photo_count,
+    ownerPhotos,
+    offers,
+    reservations,
     myReview,
     ...(myListIds ? { myListIds } : {}),
     viewer: { isOwner },

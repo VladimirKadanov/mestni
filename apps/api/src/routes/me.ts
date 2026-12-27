@@ -4,6 +4,7 @@ import { withTransaction } from '../db.js';
 import type { RouteDeps } from '../deps.js';
 import { decodeCursor, encodeCursor } from '../lib/cursor.js';
 import { revokeAppleTokens } from '../lib/identity.js';
+import type { Mailer } from '../lib/email.js';
 import { notFound, parse } from '../lib/errors.js';
 import { proofKeysOfClaims } from '../lib/claims.js';
 import { deleteStoredFiles, deleteStoredPhotos, photoKeysOfReviews } from '../lib/photos.js';
@@ -15,6 +16,7 @@ import {
   type ProfileRow,
   type ReviewRow,
 } from '../lib/serialize.js';
+import { declineUnanswerable, notifyVenue, RESERVATION_FROM, RESERVATION_SELECT, type ReservationRow } from '../lib/reservations.js';
 import { requireAuth } from '../plugins/auth.js';
 import { isTimeCursor, pageQuery } from './reviews.js';
 
@@ -29,7 +31,8 @@ const patchBody = z
   })
   .refine((b) => Object.keys(b).length > 0, { message: 'Nothing to update' });
 
-export function meRoutes(app: FastifyInstance, { db, cfg, storage, photoUrls, identity }: RouteDeps) {
+export function meRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Mailer }) {
+  const { db, cfg, storage, photoUrls, identity, mailer } = deps;
   app.get('/v1/me', async (req) => {
     const auth = requireAuth(req);
     const { rows } = await db.query<ProfileRow>(`select ${PROFILE_COLUMNS} from profiles where id = $1`, [
@@ -67,9 +70,9 @@ export function meRoutes(app: FastifyInstance, { db, cfg, storage, photoUrls, id
     const auth = requireAuth(req);
     // Cascades to sessions, reviews (and their photos and reports), reports,
     // lists, venue claims (and their proofs), ownerships (is_claimed is
-    // recomputed by a trigger) and review replies.
+    // recomputed by a trigger), review replies and reservations.
     // Sign-in codes (with IP addresses) are keyed by email, so delete them too.
-    const { photoKeys, proofKeys, appleTokens } = await withTransaction(db, async (tx) => {
+    const { photoKeys, proofKeys, appleTokens, openReservations, ownedVenueIds } = await withTransaction(db, async (tx) => {
       // Lock the reviews and claims so no photo or proof is added between
       // reading the keys and the delete (uploads lock those rows too).
       await tx.query(`select 1 from reviews where profile_id = $1 for update`, [auth.profileId]);
@@ -85,12 +88,24 @@ export function meRoutes(app: FastifyInstance, { db, cfg, storage, photoUrls, id
           where profile_id = $1 and provider = 'apple' and refresh_token is not null`,
         [auth.profileId],
       );
+      const owned = await tx.query<{ restaurant_id: string }>(
+        `select restaurant_id from venue_owners where profile_id = $1`,
+        [auth.profileId],
+      );
+      const open = await tx.query<ReservationRow>(
+        `select ${RESERVATION_SELECT} from ${RESERVATION_FROM}
+          where rs.profile_id = $1 and rs.status in ('pending', 'confirmed') and rs.starts_at > now()`,
+        [auth.profileId],
+      );
       await tx.query(`delete from profiles where id = $1`, [auth.profileId]);
-      return { photoKeys: keys, proofKeys: proofs, appleTokens: apple.rows };
+      return { photoKeys: keys, proofKeys: proofs, appleTokens: apple.rows, openReservations: open.rows, ownedVenueIds: owned.rows.map((r) => r.restaurant_id) };
     });
     // The stored files go after the commit; failures are logged for clean-up by hand.
     await deleteStoredPhotos(storage, photoKeys, req.log);
     await deleteStoredFiles(storage, proofKeys, req.log);
+    // Venues must not keep a table for someone who is gone.
+    for (const r of openReservations) await notifyVenue(db, mailer, req.log, 'cancelled', r);
+    await declineUnanswerable(db, mailer, req.log, ownedVenueIds);
     // Apple requires revoking the app's access; best effort, the account is gone either way.
     await revokeAppleTokens(cfg, identity, appleTokens, req.log);
     return reply.code(204).send();
