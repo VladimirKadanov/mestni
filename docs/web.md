@@ -67,3 +67,15 @@ and whether card payment works come from the API; without Stripe keys only the
 invoice form shows. Stripe sends the owner back with `?checkout=success`, and
 the page asks the API again every three seconds, for a minute, until Stripe's
 webhook has switched the plan on. Setting Stripe up: `docs/paid-features.md`.
+
+## Offers, ads and reservations
+
+- Everything paid carries the "Реклама" / "Advertisement" label. The ad card
+  (`components/Highlight.tsx`) stands above the results on city pages and in
+  Search, never in a ranking and not in "near me".
+- Owners run a venue under `/business/venues/{id}`: statistics, reservations,
+  offers, photos and the plan.
+- Views and taps for the statistics are sent by the visitor's browser to
+  `/api/events/{id}` once the page or the ad is really on the screen, so
+  prefetching doesn't count, and known bots are left out. No cookie, nothing
+  about the person is kept.

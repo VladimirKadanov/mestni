@@ -91,7 +91,8 @@ const bg = {
     free: [
       'Точни телефон, работно време, уебсайт и меню',
       'Отговори на ревютата от името на заведението',
-      'Знак, че данните са проверени от собственика',
+      'Снимки, публикувани от заведението',
+      'Статистика за това колко хора виждат страницата ти',
     ],
     scoreTitle: 'Оценката не се продава',
     scoreBody: 'Плащането никога не променя оценка, ред в класацията или ревю. Платените позиции са отделни и винаги са означени като реклама.',
@@ -102,6 +103,17 @@ const bg = {
     openPage: 'Страница',
     claims: 'Заявки за собственост',
     signIn: 'Вход за собственици',
+  },
+  offers: {
+    next: 'Още оферти',
+    all: 'Всички оферти',
+  },
+  reserve: {
+    sent: 'Още не е потвърдена: ще получиш имейл, когато мястото отговори.',
+  },
+  manage: {
+    needsPlan: 'Това е част от платения план.',
+    seePlan: 'Виж плана',
   },
   plan: {
     title: 'Платен план',
@@ -264,7 +276,8 @@ const en: WebStrings = {
     free: [
       'The right phone, opening hours, website and menu',
       'Replies to reviews in the name of the venue',
-      'A badge that the owner has checked the details',
+      'Photos published by the venue',
+      'Statistics on how many people see your page',
     ],
     scoreTitle: 'The score is not for sale',
     scoreBody: 'Paying never changes a score, a place in the ranking or a review. Paid positions are separate and always labeled as ads.',
@@ -275,6 +288,17 @@ const en: WebStrings = {
     openPage: 'Page',
     claims: 'Ownership claims',
     signIn: 'Sign in as an owner',
+  },
+  offers: {
+    next: 'More offers',
+    all: 'All offers',
+  },
+  reserve: {
+    sent: 'It is not confirmed yet: you will get an email when the venue answers.',
+  },
+  manage: {
+    needsPlan: 'This is part of the paid plan.',
+    seePlan: 'See the plan',
   },
   plan: {
     title: 'Paid plan',

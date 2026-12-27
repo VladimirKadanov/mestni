@@ -62,6 +62,7 @@ export default async function Profile({ params, searchParams }: Props) {
       <aside className="card stack-sm">
         <Link href={to('/welcome')}>{t.profile.editName}</Link>
         <Link href={to('/lists')}>{t.lists.title}</Link>
+        <Link href={to('/reservations')}>{t.reservations.mine}</Link>
         <Link href={to('/profile/claims')}>{t.myClaims.title}</Link>
         {me.ownedVenues.length ? <Link href={to('/business')}>{w.business.yourVenues}</Link> : null}
         <ActionForm action={signOut.bind(null, locale)} submit={t.profile.signOut} tone="link" />

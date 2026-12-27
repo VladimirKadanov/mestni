@@ -42,7 +42,7 @@ export default async function Business({ params }: Props) {
                 <h3>{venueName(v, locale)}</h3>
                 <span className="row">
                   <Link href={to(`/venue/${v.id}`)}>{b.openPage}</Link>
-                  <Link href={to(`/venue/${v.id}/edit`)}>{t.owner.editDetails}</Link>
+                  <Link href={to(`/business/venues/${v.id}`)}>{t.manage.open}</Link>
                   <Link href={to(`/business/venues/${v.id}/plan`)}>{w.plan.link}</Link>
                 </span>
               </li>

@@ -1,25 +1,25 @@
 import type { NextRequest } from 'next/server';
 import { sessionToken, visitorHeaders } from '~/lib/api';
-import { apiUrl, siteUrl } from '~/lib/env';
+import { apiUrl } from '~/lib/env';
+import { fromThisSite } from '~/lib/origin';
 import { isUuid } from '~/lib/routes';
 
 const TARGETS = {
   review: (id: string) => `/v1/reviews/${id}/photos`,
   claim: (id: string) => `/v1/me/claims/${id}/proofs`,
+  venue: (id: string) => `/v1/venues/${id}/owner-photos`,
 } as const;
 
 const refuse = (status: number, code: string) => Response.json({ error: { code, message: code } }, { status });
 
 /**
- * One photo for a review, or one proof image for a claim, passed straight to
+ * One photo for a review or a venue, or one proof image for a claim, passed straight to
  * the API with the person's session. The API checks size, type and rights.
  */
 export async function POST(req: NextRequest, { params }: RouteContext<'/api/uploads/[kind]/[id]'>) {
   const { kind, id } = await params;
-  if (!(kind === 'review' || kind === 'claim') || !isUuid(id)) return refuse(404, 'not_found');
-  // The cookie is SameSite=Lax already; this also refuses other subdomains.
-  const origin = req.headers.get('origin');
-  if (origin !== new URL(siteUrl()).origin && origin !== req.nextUrl.origin) return refuse(403, 'forbidden');
+  if (!(kind === 'review' || kind === 'claim' || kind === 'venue') || !isUuid(id)) return refuse(404, 'not_found');
+  if (!fromThisSite(req)) return refuse(403, 'forbidden');
   const token = await sessionToken();
   if (!token) return refuse(401, 'unauthorized');
   const type = req.headers.get('content-type') ?? '';
