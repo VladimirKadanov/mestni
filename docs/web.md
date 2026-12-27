@@ -58,3 +58,12 @@ address and dodge the limits.
   `src/components/MapView.tsx` and `TILES` in `src/proxy.ts`.
 - **Privacy policy and terms** are the files in `site/src`, also published to
   GitHub Pages.
+
+## The paid plan
+
+`/business/venues/{id}/plan` (`/en/...` in English) shows the owner the venue's
+plan and the two ways to pay: by card on Stripe's page, or by invoice. Prices
+and whether card payment works come from the API; without Stripe keys only the
+invoice form shows. Stripe sends the owner back with `?checkout=success`, and
+the page asks the API again every three seconds, for a minute, until Stripe's
+webhook has switched the plan on. Setting Stripe up: `docs/paid-features.md`.

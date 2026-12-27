@@ -34,7 +34,7 @@ export function validateInvoice(d: InvoiceDraft): InvoiceField[] {
   const bad: InvoiceField[] = [];
   if (!d.companyName) bad.push('companyName');
   if (!/^(\d{9}|\d{13})$/.test(d.eik)) bad.push('eik');
-  if (d.vatNumber && !/^BG\d{9,10}$/.test(d.vatNumber)) bad.push('vatNumber');
+  if (d.vatNumber && !/^[A-Z]{2}[0-9A-Z]{2,13}$/.test(d.vatNumber)) bad.push('vatNumber');
   if (!d.address) bad.push('address');
   if (!isValidEmail(d.email)) bad.push('email');
   return bad;

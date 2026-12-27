@@ -99,6 +99,7 @@ export default async function Plan({ params, searchParams }: Props) {
                 email: s.invoiceRequest.email,
               })}
             </p>
+            {plans.cardPayments && v.viewer.isOwner ? <p className="quiet">{p.withdrawForCard}</p> : null}
             {v.viewer.isOwner ? (
               <ActionForm action={withdrawInvoice.bind(null, locale, v.id)} submit={p.withdraw} tone="link" confirm={p.withdrawConfirm} />
             ) : null}
@@ -116,10 +117,10 @@ export default async function Plan({ params, searchParams }: Props) {
         <p className="quiet">{p.fair}</p>
       </section>
 
-      {/* While Stripe confirms a payment, don't invite a second one. */}
+      {/* An open invoice request blocks card payment. While Stripe confirms a payment, don't invite a second one. */}
       {canBuy && v.viewer.isOwner && checkout !== 'success' ? (
         <>
-          {plans.cardPayments ? (
+          {plans.cardPayments && !s.invoiceRequest ? (
             <section className="card stack" aria-labelledby="card">
               <h2 id="card">{p.cardTitle}</h2>
               <p>{p.cardBody}</p>
