@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import { runUploads, setStatus, toUpload, uploadProgress, type LocalPhoto } from '@/lib/photos';
-import { uploadClaimProof } from '@/lib/photoUpload';
+import { uploadClaimProof, type PreparedPhoto } from '@/lib/photoUpload';
 
 /**
- * Picked proof photos and their upload to a claim, one at a time ("2 of 3").
+ * Picked photos and their upload, one at a time ("2 of 3"): to a claim as
+ * proof, or wherever `send` puts them (`upload` gets the id to send to).
  * Failed ones stay in the list for another try.
  */
-export function useProofQueue() {
+export function useProofQueue(send: (id: string, photo: PreparedPhoto) => Promise<unknown> = uploadClaimProof) {
   const [photos, setPhotosState] = useState<LocalPhoto[]>([]);
   const ref = useRef(photos);
   const update = (fn: (prev: LocalPhoto[]) => LocalPhoto[]) => {
@@ -17,7 +18,7 @@ export function useProofQueue() {
   const [uploading, setUploading] = useState(false);
 
   /** Upload what is still pending or failed; resolves with how many failed. */
-  const upload = async (claimId: string): Promise<number> => {
+  const upload = async (targetId: string): Promise<number> => {
     const queue = toUpload(ref.current);
     if (!queue.length) return 0;
     setRound(queue.map((p) => p.key));
@@ -25,7 +26,7 @@ export function useProofQueue() {
     try {
       const { failed } = await runUploads(
         queue,
-        (p) => uploadClaimProof(claimId, p),
+        (p) => send(targetId, p),
         (key, status, error) => update((prev) => setStatus(prev, key, status, error)),
       );
       return failed.length;

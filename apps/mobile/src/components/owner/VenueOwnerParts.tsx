@@ -25,12 +25,34 @@ export function OwnerVenueActions({ venue }: { venue: VenueDetail }) {
         {t.owner.cannotReview}
       </Text>
       <Button
+        label={t.manage.open}
+        accessibilityLabel={`${t.manage.open}: ${t.manage.openHint}`}
+        leading={<Ionicons name="stats-chart-outline" size={18} color={colors.textOnPrimary} />}
+        onPress={() => router.push({ pathname: '/venue/[id]/manage', params: { id: venue.id } })}
+      />
+      <Button
         label={t.owner.editDetails}
         variant="secondary"
         leading={<Ionicons name="create-outline" size={18} color={colors.text} />}
         onPress={() => router.push({ pathname: '/venue/[id]/edit', params: { id: venue.id } })}
       />
     </View>
+  );
+}
+
+/** For administrators on other people's venues: plan, offers, photos. */
+export function AdminVenueLink({ venue }: { venue: VenueDetail }) {
+  const { t } = useI18n();
+  const router = useRouter();
+  const { me } = useAuth();
+  if (me?.role !== 'admin' || venue.viewer.isOwner) return null;
+  return (
+    <Button
+      label={t.manage.openAdmin}
+      variant="ghost"
+      fullWidth={false}
+      onPress={() => router.push({ pathname: '/venue/[id]/manage', params: { id: venue.id } })}
+    />
   );
 }
 

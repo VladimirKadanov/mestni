@@ -102,6 +102,15 @@ export function localISODate(d: Date = new Date()): string {
  * by hand so it doesn't depend on the time-zone data a JS engine ships.
  */
 export function sofiaISODate(now: Date = new Date()): string {
+  return sofiaISO(now).slice(0, 10);
+}
+
+/** The time in Sofia as HH:MM. */
+export function sofiaTime(now: Date = new Date()): string {
+  return sofiaISO(now).slice(11, 16);
+}
+
+function sofiaISO(now: Date): string {
   const y = now.getUTCFullYear();
   const lastSunday = (month: number) => {
     const d = new Date(Date.UTC(y, month + 1, 0)); // last day of the month
@@ -110,7 +119,7 @@ export function sofiaISODate(now: Date = new Date()): string {
   const t = now.getTime();
   const summer = t >= lastSunday(2) && t < lastSunday(9);
   const sofia = new Date(t + (summer ? 3 : 2) * 3_600_000);
-  return sofia.toISOString().slice(0, 10);
+  return sofia.toISOString();
 }
 
 /** Parse YYYY-MM-DD as a local calendar date (midday, so DST never shifts the day). */
@@ -134,6 +143,18 @@ export function daysBetween(iso: string, today: string): number {
 export function longDate(iso: string, t: Strings): string {
   const d = parseISODate(iso);
   return `${d.getDate()} ${t.dates.months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+/** "пт, 15 яну" / "Fri, 15 Jan": for day chips and reservations. */
+export function shortDay(iso: string, t: Strings): string {
+  const d = parseISODate(iso);
+  return `${t.dates.weekdays[d.getDay()]}, ${d.getDate()} ${t.dates.monthsShort[d.getMonth()]}`;
+}
+
+/** "6,50 €" / "€6.50"; whole amounts without decimals. */
+export function euroLabel(cents: number, locale: Locale): string {
+  const n = cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2);
+  return locale === 'bg' ? `${n.replace('.', ',')} €` : `€${n}`;
 }
 
 /** "днес", "вчера", "преди 3 дни", "преди 2 седмици", "преди 5 месеца", "преди 1 година". */

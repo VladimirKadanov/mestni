@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ShevitsaMark, Text, colors, palette, radius, shadow, space, touch } from '@mestni/ui';
 import { ChipRow } from '@/components/ChipRow';
+import { HighlightCard } from '@/components/revenue/HighlightCard';
 import { NearMeControls } from '@/components/NearMeControls';
 import type { EmptyAction } from '@/components/StateView';
 import { VenueList } from '@/components/VenueList';
@@ -87,6 +88,18 @@ export default function DiscoverScreen() {
         <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
       </Pressable>
 
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${fill(t.offers.entry, { city: currentCity ? cityName(currentCity, locale) : '' })}. ${t.offers.entryBody}`}
+        onPress={() => router.push('/offers')}
+        style={({ pressed }) => [styles.offers, pressed && { opacity: 0.6 }]}
+      >
+        <Ionicons name="pricetag-outline" size={18} color={colors.primary} />
+        <Text variant="bodyStrong" tone="primary">
+          {currentCity ? fill(t.offers.entry, { city: cityName(currentCity, locale) }) : t.offers.title}
+        </Text>
+      </Pressable>
+
       {cities.data && cities.data.length > 1 && !near.active ? (
         <ChipRow
           label={t.discover.cityLabel}
@@ -120,6 +133,8 @@ export default function DiscoverScreen() {
           onSelect={setCuisine}
         />
       ) : null}
+
+      <HighlightCard city={city} cuisine={cuisine} enabled={!near.on} />
 
       {near.active ? (
         <Text variant="overline" tone="secondary" style={styles.section}>
@@ -163,6 +178,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     ...shadow.card,
   },
+  offers: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: touch.min, paddingHorizontal: space.sm },
   trophy: {
     width: 40,
     height: 40,

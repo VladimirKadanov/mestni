@@ -102,6 +102,11 @@ export async function uploadClaimProof(claimId: string, photo: PreparedPhoto): P
   return uploadJpeg<ClaimProof>(`/v1/me/claims/${encodeURIComponent(claimId)}/proofs`, photo);
 }
 
+/** Send one prepared JPEG as a photo published by the venue (owners and admins). */
+export async function uploadOwnerPhoto(venueId: string, photo: PreparedPhoto): Promise<Photo> {
+  return uploadJpeg<Photo>(`/v1/venues/${encodeURIComponent(venueId)}/owner-photos`, photo);
+}
+
 async function uploadJpeg<T>(path: string, photo: PreparedPhoto): Promise<T> {
   const form = new FormData();
   if (Platform.OS === 'web') {

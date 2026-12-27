@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Chip, Text, TextField, colors, space } from '@mestni/ui';
 import { ChipRow } from '@/components/ChipRow';
+import { HighlightCard } from '@/components/revenue/HighlightCard';
 import { NearMeControls } from '@/components/NearMeControls';
 import { EmptyState, type EmptyAction } from '@/components/StateView';
 import { VenueList } from '@/components/VenueList';
@@ -85,6 +86,7 @@ export default function SearchScreen() {
           onSelect={setCuisine}
         />
       ) : null}
+      <HighlightCard city={city} cuisine={cuisine} enabled={!near.on && (q.length > 0 || cuisine != null)} />
       {near.active ? (
         <Text variant="overline" tone="secondary">
           {fill(t.near.within, { distance: radius })}
