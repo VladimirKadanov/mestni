@@ -4,7 +4,7 @@ import { EntryCard } from '@/components/owner/ProfileOwnerSection';
 import { Screen } from '@/components/Screen';
 import { useI18n } from '@/i18n/I18nProvider';
 
-/** Administration (role `admin`): the reports queue and the claims queue. */
+/** Administration (role `admin`): the reports queue, the claims queue and paid plans. */
 export default function AdminScreen() {
   const { t } = useI18n();
   const router = useRouter();
@@ -22,6 +22,12 @@ export default function AdminScreen() {
           title={t.admin.claims}
           subtitle={t.admin.claimsEntry}
           onPress={() => router.push('/admin/claims')}
+        />
+        <EntryCard
+          icon="card-outline"
+          title={t.adminPlans.title}
+          subtitle={t.adminPlans.entry}
+          onPress={() => router.push('/admin/plans')}
         />
       </Screen>
     </AdminOnly>

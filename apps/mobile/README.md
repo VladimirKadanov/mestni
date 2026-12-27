@@ -7,7 +7,13 @@ writing, editing and deleting a review. Stage 2 adds Near me, the map, the
 cuisine filter in search, lists (Want to visit, Favorites and your own),
 review photos and the rankings. Stage 3 adds "confirm your visit" (the
 verified visit badge), Sign in with Apple and Google, and shows the venue's
-replies to reviews and its menu link.
+replies to reviews and its menu link. Stage 4 adds reservation requests,
+offers, one highlighted venue labeled as an advertisement, and for owners and
+administrators the "Manage" screens (`venue/[id]/manage/`, `admin/plans`).
+
+**No prices for the plan and no links to paying for it in this app**: the App
+Store requires in-app purchase for ads sold in the app that shows them
+(guideline 3.1.3(g), see `docs/paid-features.md`). Owners pay on the website.
 
 ## Run it
 
@@ -19,7 +25,7 @@ pnpm --filter @mestni/mobile start
 
 Scan the QR code with a development build, or press `i` / `a` for a
 simulator. The map (react-native-maps) and location (expo-location) are in
-Expo Go too, but test release behaviour in a development build
+Expo Go too (`expo start --go`), but test release behaviour in a development build
 (`eas build --profile development`): only a build of your own carries the
 permission texts and the Google Maps key from this repo. In development the app calls port 3000 on the computer running
 `expo start`, so a phone on the same Wi-Fi reaches the local API. Set
@@ -29,6 +35,21 @@ builds must set it, or the app stops at start-up rather than call localhost.
 `pnpm --filter @mestni/mobile web` opens a browser preview, handy for
 reviewing screens. It needs the API to allow the preview's origin
 (`CORS_ORIGINS=http://localhost:8081`).
+
+## Builds (EAS)
+
+The Expo project is `@mestni/mestni` (`owner` and `extra.eas.projectId` in
+`app.json`); profiles are in `eas.json`. Run from `apps/mobile`:
+
+```sh
+npx eas-cli@latest login
+npx eas-cli@latest build --platform android --profile development
+```
+
+The first Android build offers to generate the signing keystore; EAS keeps it.
+`development` is the build for `expo start` (expo-dev-client). `preview` and
+`production` are release builds and need `EXPO_PUBLIC_API_URL` set in the EAS
+environment of the same name.
 
 ## Layout
 
@@ -210,24 +231,24 @@ Manager, which this package offers only in its paid edition; the Expo docs
 also name `react-native-nitro-google-signin` as a Credential Manager
 alternative if this ever stops working).
 
-1. Google Cloud console → APIs & Services → OAuth consent screen: set it up
-   (app name Местни, support email, privacy policy link), publish it.
-2. Credentials → Create OAuth client ID, three times:
-   - **Web application** (no redirect URIs needed): its id is the
-     `webClientId`, the audience of the tokens the app sends.
-   - **iOS**, bundle id `bg.mestni.app`.
-   - **Android**, package `bg.mestni.app` and the **SHA-1** of each signing
-     certificate (EAS: `eas credentials` → Android → Keystore; Play: Play
-     Console → Test and release → App integrity → App signing key
-     certificate). One Android client per SHA-1.
-3. App build env (`.env` locally, `eas env:create` for EAS, like the maps
-   key): `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<web client id>` and
-   `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=<iOS client id>`. `app.config.ts`
-   derives the URL scheme (`com.googleusercontent.apps.<id>`) and adds the
-   config plugin only when the iOS id is set. Without the web id there is no
-   Google button anywhere; without the iOS id, none on iPhone. Make a new
-   build after changing them.
-4. API: `GOOGLE_CLIENT_IDS=<web id>,<iOS id>,<Android id(s)>`.
+Google Cloud project: `mestni`, owned by the company account. Web and iOS
+clients exist; their ids are the defaults in `app.config.ts` and
+`.env.example` (public values, not secrets).
+
+1. **Android client** (still to create): package `bg.mestni.app` and the
+   **SHA-1** of each signing certificate (EAS: `eas credentials` → Android →
+   Keystore; Play: Play Console → Test and release → App integrity → App
+   signing key certificate). One Android client per SHA-1. The app does not
+   need its id, but Google refuses sign-in from an unregistered SHA-1.
+2. **Before release**: Google Auth Platform → Audience → publish the app
+   (until then only listed test users can be let in), and Branding → privacy
+   policy link once the site has its domain.
+3. `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` / `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`
+   override the ids. `app.config.ts` derives the iOS URL scheme
+   (`com.googleusercontent.apps.<id>`) and adds the config plugin only when
+   the iOS id is set. Make a new build after changing them.
+4. API: `GOOGLE_CLIENT_IDS=<web id>,<iOS id>` (already in the root
+   `.env.example`), plus the Android id(s) once they exist.
 
 See `docs/operations.md` ("Sign in with Apple and Google") for the API side.
 Deleting an account works as before (the API also revokes Apple access).
@@ -264,5 +285,4 @@ pnpm --filter @mestni/mobile exec expo export --platform ios --platform android
 
 ## Not yet
 
-- No EAS project yet (`eas init` needs the Expo account owner).
 - Pinch-zoom in the photo viewer.

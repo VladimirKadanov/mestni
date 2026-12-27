@@ -2,9 +2,12 @@ import type { Locale, Plural } from './strings';
 
 /** Fill `{name}` placeholders. Unknown placeholders are left as they are. */
 export function fill(template: string, vars: Record<string, string | number> = {}): string {
-  return template.replace(/\{(\w+)\}/g, (match, key: string) =>
-    key in vars ? String(vars[key]) : match,
-  );
+  return template
+    // Bulgarian "в" is "във" before a word in в or ф: "в София", "във Варна".
+    .replace(/(^|\s)([вВ]) \{(\w+)\}/g, (match, before: string, v: string, key: string) =>
+      /^[вф]/i.test(String(vars[key] ?? '')) ? `${before}${v}ъв {${key}}` : match,
+    )
+    .replace(/\{(\w+)\}/g, (match, key: string) => (key in vars ? String(vars[key]) : match));
 }
 
 /**

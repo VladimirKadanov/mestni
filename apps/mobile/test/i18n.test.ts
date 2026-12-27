@@ -12,6 +12,14 @@ function leaves(obj: unknown, prefix = ''): Map<string, string> {
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
+describe('Bulgarian "в" before a city', () => {
+  it('becomes "във" before в and ф only', () => {
+    expect(fill('Оферти в {city}', { city: 'Варна' })).toBe('Оферти във Варна');
+    expect(fill('Оферти в {city}', { city: 'София' })).toBe('Оферти в София');
+    expect(fill('Offers in {city}', { city: 'Varna' })).toBe('Offers in Varna');
+  });
+});
+
 describe('dictionaries', () => {
   const bg = leaves(strings.bg);
   const en = leaves(strings.en);
