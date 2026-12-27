@@ -1,0 +1,251 @@
+rank,score,verified,notes,name,name_latin,type,cuisines,address,website,phone,opening_hours,why_ranked,osm_url,lat,lng
+1,56.9,,,Суши Мастърс,Sushi masters,restaurant,asian japanese,"Русе 37, Варна",https://www.sushivarna.com/,+359 885 82 02 22,Mo-Sa 11:00-21:00,website hours cuisine phone address latin_name social recent_survey recent_edit central,https://www.openstreetmap.org/node/5822778356,43.203678,27.907770
+2,54.8,,,Карте,Karte,restaurant,burger grill italian pizza seafood,"Тролейна 9, Варна",https://karte.bg/,+359 892 260 555,08:00-24:00,website hours cuisine phone address latin_name social recent_survey recent_edit,https://www.openstreetmap.org/node/13512439121,43.228680,27.890484
+3,52.1,,,Omelette Varna,,restaurant,cafe dessert international,"бул. Княз Борис I 115, Варна",https://www.instagram.com/omeletteandfitdesserts,+359 887 897 889,Mo-Su 08:00-20:00,website hours cuisine phone address social recent_edit central,https://www.openstreetmap.org/node/13718447465,43.210569,27.930615
+4,52,,,Ла Кашет Ресторант & Бар,La Cachette Restaurant & Bar,restaurant,burger italian pizza seafood,"Братя Шкорпил 16, Варна",,+359 88 261 9226,Mo-Fr 11:00-23:00; Sa 17:00-24:00,hours cuisine phone address latin_name social recent_survey recent_edit central,https://www.openstreetmap.org/node/13451523926,43.206417,27.912637
+5,50,,,Егоист,Egoist,restaurant,,"Тролейна 12, Варна",https://www.restorantegoist.com/,+359 899 99 99 62,Mo-Su 10:00-00:00,website hours phone address latin_name social recent_survey recent_edit,https://www.openstreetmap.org/node/2376903600,43.227314,27.892762
+6,49.9,,,Тавичката,,restaurant,pizza,"Васил Друмев 27, Варна",https://tavichkata.bg/,+359 88 554 0012,Mo-Sa 10:00-21:30; Su 11:00-20:00,website hours cuisine phone address recent_edit central,https://www.openstreetmap.org/node/13141913286,43.210944,27.927129
+7,49.8,,,Port Riva,,restaurant,bulgarian italian pizza seafood,,https://portriva.bg/,+359 88 212 1211,11:00-23:30,website hours cuisine phone social recent_survey recent_edit,https://www.openstreetmap.org/node/10816471458,43.196236,27.918738
+8,49.7,,,Буната,Bunata,restaurant,mediterranean seafood,"Брегалница 1, Варна",https://bunatavarna.com/,+359 88 487 0791,Mo-Su 10:00-23:00,website hours cuisine phone address latin_name recent_edit central,https://www.openstreetmap.org/node/13097016993,43.217535,27.916248
+9,49.2,,,Souvlaki Traditional Greek Grill,,restaurant,greek,"Любен Каравелов 32, Варна",https://souvlakivarna.com/,+359 87 989 4634,Mo-Su 17:00-00:00,website hours cuisine phone address social recent_edit central,https://www.openstreetmap.org/node/9132525693,43.210393,27.924820
+10,47.9,,,Чифлика BBQ&Pizza,Chiflika BBQ&Pizza,restaurant,bulgarian grill seafood,"Крайбрежна алея, Варна",https://www.facebook.com/chiflikabbq,+359898560379,Mo-Su 10:00-02:00,website hours cuisine phone address latin_name recent_edit central,https://www.openstreetmap.org/way/981646914,43.206606,27.933111
+11,47.4,,,ГьозлеМеЛи,GiozleMeLi,restaurant,turkish,"Цар Асен I-ви 66, Варна",,+359 88 226 2222,Tu-Sa 10:00-18:00,hours cuisine phone address latin_name recent_survey recent_edit central,https://www.openstreetmap.org/node/13540385821,43.213923,27.922960
+12,47.2,,,Flame's Bar & Food,,bar,burger,"Македония 82-84, Варна",https://www.flamesbar.com/,+359 87 996 6689,Mo-Su 09:00-01:00,website hours cuisine phone address social recent_survey recent_edit central,https://www.openstreetmap.org/node/10231572259,43.210800,27.917890
+13,46.8,,,Мартини Бар,Martini Bar,restaurant,asian italian japanese,"Никола Михайловски 24, Варна",https://martini.bg/,+359 89 337 4437,Mo-Su 08:00-24:00,website hours cuisine phone address latin_name recent_edit central,https://www.openstreetmap.org/node/6142314349,43.211351,27.926223
+14,46.6,,,Nemo,Nemo,restaurant,cafe pizza,,https://nemo.bg/,+359 87 667 0002,Mo-Su 10:00-23:00,website hours cuisine phone latin_name social recent_survey recent_edit,https://www.openstreetmap.org/node/1270803413,43.193061,27.921089
+15,46.6,,,Ateş-i Âlâ,,restaurant,middle_eastern turkish,"Студентска 6, Варна",https://ates-restaurant.com/,+359 887 885 955,Mo-Su 11:00-23:00,website hours cuisine phone address social recent_edit central,https://www.openstreetmap.org/node/14412295565,43.224416,27.926078
+16,46.4,,,Burrata Italiana,,restaurant,italian,,https://burrata.bg/,+359 700 20888,Mo-Su 11:00-22:30,website hours cuisine phone social recent_survey recent_edit,https://www.openstreetmap.org/node/9403520723,43.196267,27.917988
+17,45,,,Халбата Food & Pub,Halbata,restaurant,,"бул. Мария Луиза 34, Варна",https://halbata.com/,+359 87 769 9976,,website phone address latin_name social recent_survey recent_edit central,https://www.openstreetmap.org/way/375733402,43.206443,27.915792
+18,45,,,Немо Евксиноград,Nemo Evksinovgrad,restaurant,pizza seafood,"Местност Траката,, Варна",https://nemo.bg/,+359 87 6 670 002,Mo-Su 10:00-23:00,website hours cuisine phone address latin_name social recent_edit,https://www.openstreetmap.org/node/2424853064,43.218868,27.980248
+19,44.9,,,Ичираку Рамен,Ichiraku Ramen,restaurant,asian japanese,"Проф. Марин Дринов 54, Варна",,+359 89 678 8515,Tu-Su 11:00-22:00,hours cuisine phone address latin_name social recent_edit central,https://www.openstreetmap.org/node/6069301090,43.211086,27.920810
+20,44.2,,,ТиганЪ,,restaurant,,"бул. Чаталджа 35-В, Варна",https://titan.bg/,+359 88 480 3183,"Mo-Fr 08:00-20:00; Sa 08:00-18:00; Su,PH off",website hours phone address social recent_edit central,https://www.openstreetmap.org/node/11572662943,43.212731,27.923737
+21,43.7,,,Попов,Popoff,fast_food,pizza,"Топра Хисар 1, Варна",https://popoff.pizza/,+359 87 700 4332,Mo-Su 11:00-23:00,website hours cuisine phone address latin_name social recent_edit central,https://www.openstreetmap.org/node/13092580634,43.216008,27.916313
+22,43.4,,,Sundogs,,restaurant,international pizza,"Михаил Колони 1, Варна",,+359 98 893 6630,Mo-Sa 09:00-24:00; Su 10:00-24:00,hours cuisine phone address recent_edit central,https://www.openstreetmap.org/node/4383838789,43.203491,27.917453
+23,43.4,,,Academica,,restaurant,bulgarian international,"Оборище 13А, Варна",,+359 89 473 0570,Mo-Sa 08:30-18:30,hours cuisine phone address recent_edit central,https://www.openstreetmap.org/node/8629354390,43.211905,27.909055
+24,42.9,,,Пицария Магнолия,Pizzaria Magnolia,restaurant,grill pizza,"бул. Света Елена 23, Варна",,+359 89 917 3645,Mo-Su 08:00-23:00,hours cuisine phone address latin_name recent_survey recent_edit,https://www.openstreetmap.org/way/175894735,43.246122,27.846834
+25,42.8,,,Pasta Station Gigli,,restaurant,italian,"Драгоман 28, Варна",,+359 89 994 6832,"Mo off; Tu-Su 11:30-21:00; Aug 30,Sep 08 off",hours cuisine phone address social recent_edit central,https://www.openstreetmap.org/node/7747323978,43.205282,27.913501
+26,42.6,,,Макалали,Makalali,restaurant,bulgarian international,,,+359 88 282 8220,Mo-Su 08:00-06:00,hours cuisine phone latin_name recent_survey recent_edit central,https://www.openstreetmap.org/node/4983737541,43.203057,27.924615
+27,42.1,,,Мантиоли,Mantioli,restaurant,italian,"Драгоман 45, Варна",,+359 89 344 7313,Mo-Su 11:00-21:00,hours cuisine phone address latin_name recent_edit central,https://www.openstreetmap.org/node/12393853111,43.206865,27.912344
+28,42,,,BBQ Park,,restaurant,burger grill italian,"ул 46-та 12, Варна",https://www.bbqpark.bg/,+359898852550,Mo-Su 12:00-23:00,website hours cuisine phone address social recent_edit,https://www.openstreetmap.org/way/1546720466,43.227530,28.005355
+29,42,,,Jasmin Coffee Roastery,,cafe,cafe,"Преслав 28, Варна",https://jasmin.coffee/,+359 89 783 8029,09:00-19:00,website hours phone address social recent_survey recent_edit central,https://www.openstreetmap.org/node/7760568085,43.201650,27.915583
+30,42,,,Мате Брънч Бар,Mate Brunch Bar,cafe,cafe,,https://matefood.bg/homepage-brunch/,+359 897875023,Mo-Su 08:00-18:00,website hours cuisine phone latin_name recent_survey recent_edit central,https://www.openstreetmap.org/node/12393792028,43.206710,27.912489
+31,41.8,,,Вавилон,Vavilon,restaurant,balkan,"Генерал Георги Попов 1, Варна",http://varna.zavedenia.com/944/%D0%9C%D0%B5%D1%85%D0%B0%D0%BD%D0%B0.%D0%92%D0%B0%D0%B2%D0%B8%D0%BB%D0%BE%D0%BD/,+359 88 833 1348,,website cuisine phone address latin_name recent_edit central,https://www.openstreetmap.org/way/232014186,43.225635,27.918910
+32,41.8,,,Gokorec Varna,,restaurant,turkish,"Братя Шкорпил 26, Варна",,+359 878130444,Mo-Su 11:30-23:30,hours cuisine phone address recent_edit central,https://www.openstreetmap.org/node/3967726027,43.205924,27.911367
+33,41.6,,,Captain Cook,,restaurant,seafood,,http://www.captaincook.bg/,+359 88 299 9002,Mo-Su 12:00-24:00,website hours cuisine phone social recent_edit,https://www.openstreetmap.org/node/1087990947,43.192884,27.921220
+34,41.5,,,БМС Българска кухня,,fast_food,bulgarian,"27-ми юли 18, Варна",http://bmsfood.bg/,+359 88 629 9292,Mo-Su 10:00-21:00,website hours cuisine phone address social recent_survey recent_edit central,https://www.openstreetmap.org/node/6828155727,43.204450,27.918370
+35,41.1,,,Морско Казино,Sea Casino Varna,restaurant,,,https://morskocasino.com/,+359 89 601 2222,"Mo-Fr 10:00-20:00; Sa,Su 09:30-20:00",website hours phone latin_name social recent_edit central,https://www.openstreetmap.org/way/381732434,43.203743,27.923925
+36,41,,,Чжоу,Chzou,restaurant,asian chinese,"Васил Друмев 43, Варна",,+359 52 641 138,Mo-Su 11:00-23:00,hours cuisine phone address latin_name recent_edit central,https://www.openstreetmap.org/node/2666293432,43.210551,27.924322
+37,40.7,,,"Кафене ""Буров""",Burov Cafe,cafe,cafe dessert international,"Хан Омуртаг 11, Варна",,+359 52 464 567,Mo-Su 08:00-22:00,hours cuisine phone address latin_name recent_survey recent_edit central,https://www.openstreetmap.org/node/8315686916,43.199765,27.914955
+38,40.3,,,Surf & Turf,,restaurant,grill seafood,,https://surfandturf.bg/,+359 89 8888 132,Mo-Su 10:00-02:00,website hours cuisine phone social recent_edit,https://www.openstreetmap.org/node/13936499902,43.180208,27.910453
+39,40,,,Ключето,The Key,biergarten,,"Русе 27A, Варна",https://thekeybeerbar.com/,+359 87 755 5535,Mo-Su 12:00-24:00,website hours phone address latin_name recent_survey recent_edit central,https://www.openstreetmap.org/node/7151689610,43.203679,27.909689
+40,39.9,,,Зоро Кебап,Zorro'lar Turkish Food & Grill,fast_food,turkish,"Проф. Марин Дринов 51, Варна",,+359 89 588 7110,Mo-Fr 10:30-18:30,hours cuisine phone address latin_name social recent_survey recent_edit central,https://www.openstreetmap.org/node/13540346472,43.211388,27.920916
+41,39.2,,,Trifon Zarezan,,restaurant,bulgarian,"Шейново 14, Варна",,+359898610587,,cuisine phone address recent_edit central,https://www.openstreetmap.org/way/494228323,43.204110,27.914555
+42,39.1,,,Кафе Сладкарница Кейк,Cake,cafe,cafe dessert,"Южен Залив 2, Варна",,+359 88 920 4180,Mo-Fr 08:00-20:00; Sa-Su 09:00-20:00,hours cuisine phone address latin_name social recent_survey recent_edit,https://www.openstreetmap.org/node/13196529422,43.174000,27.912819
+43,38.8,,,Социалната чайна,The Social Teahouse,cafe,cafe,"Преслав 53, Варна",https://thesocialteahouse.bg/,,Tu-Su 10:00-22:00,website hours cuisine address latin_name social recent_edit central,https://www.openstreetmap.org/node/4973502621,43.201979,27.915138
+44,38.8,,,Fratelli,,restaurant,,,https://fratelli.bg/,+359 87 661 5151,08:00-23:00,website hours phone social recent_edit central,https://www.openstreetmap.org/node/8112697618,43.216364,27.903385
+45,38.6,,,Слънчев Хляб,,bakery,bakery,"Тодор Влайков 12, Варна",https://www.facebook.com/limeccom,+359888443699,Mo-Sa 08:15-19:00,website hours phone address social recent_edit central,https://www.openstreetmap.org/node/12320278132,43.206761,27.899482
+46,38.5,,,So Fresh Sevastopol,,fast_food,vegetarian,"бул. Сливница 16, Варна",https://sofresh.bg/,+359 87 927 7266,Mo-Su 08:00-21:30,website hours cuisine phone address social recent_edit central,https://www.openstreetmap.org/node/5706954421,43.205062,27.920714
+47,38.4,,,Контейнера,The Cointainer,fast_food,international,"ж.к. Възраждане 2 34-37, Варна",,+359876585510,Tu-Su 11:00-22:00,hours cuisine phone address latin_name recent_survey recent_edit,https://www.openstreetmap.org/node/12273521498,43.237766,27.884064
+48,38,,,SEA GARDEN RESTAURANT,,restaurant,,,https://dimyat.rosslyn-hotels.com/zavedeniya/,+359 88 296 9742,Mo-Su 07:00-23:00,website hours phone social recent_edit central,https://www.openstreetmap.org/node/13909224905,43.209856,27.928897
+49,37.9,,,Le Chef,,fast_food,balkan bulgarian international,"бул. Княз Борис I 46, Варна",https://lechef.bg/,+359 70090090,Mo-Su 10:00-23:00,website hours cuisine phone address social recent_edit central,https://www.openstreetmap.org/node/5825114053,43.204850,27.918901
+50,37.9,,,Vailet Coffee Shop,,cafe,cafe dessert,"Топра Хисар 15, Варна",,+359 89 936 4466,Mo-Fr 08:00-18:30; Sa 09:00-17:30,hours cuisine phone address social recent_edit central,https://www.openstreetmap.org/node/14512507335,43.217338,27.917835
+51,37.8,,,Happy Candy,,pastry,dessert,"бул. Княз Борис I 36, Варна",https://www.happy-candy.eu/,+359 87 713 3757,Mo-Su 11:00-19:00,website hours phone address social recent_edit central,https://www.openstreetmap.org/node/7706574739,43.204149,27.917976
+52,37.8,,,Иванилла,Ivanilla,pastry,dessert,"Братя Бъкстон 9, Варна",,+359 89 872 7932,Mo-Sa 10:00-19:00,hours phone address latin_name social recent_survey recent_edit central,https://www.openstreetmap.org/node/13196707041,43.217275,27.918692
+53,36.9,,,Свети Никола,Sveti Nikola,restaurant,bulgarian grill,,https://hashove.bg/restaurant/,+359 52 302 265,,website cuisine phone latin_name social recent_edit,https://www.openstreetmap.org/node/13104647812,43.216469,27.961735
+54,36.8,,,Фратели,,restaurant,pizza,,,+359 897 40 50 60,"Mo-Su,PH 08:00-23:00",hours cuisine phone social recent_edit,https://www.openstreetmap.org/node/1336428603,43.217199,27.941462
+55,36.6,,,Averi Beers,,bar,,"Архимандрит Филарет 9, Варна",https://averibeers.com/,,Mo-Su 10:00-22:00,website hours address social recent_survey recent_edit central,https://www.openstreetmap.org/node/4279918789,43.203043,27.916809
+56,36.3,,,Захир,Zahir,pastry,dessert,"Македония 102, Варна",,+359879057609,Mo-Fr 09:00-19:00; Sa-Su 09:00-18:30,hours phone address latin_name recent_survey recent_edit central,https://www.openstreetmap.org/node/14112200801,43.211815,27.916505
+57,36,,,Nida,,restaurant,international,"Генерал Столипин 17, Варна",,,Mo-Fr 12:00-20:00; PH closed,hours cuisine address social central,https://www.openstreetmap.org/node/10919483898,43.210963,27.920114
+58,35.2,,,Номад кубински сандвичи,Nomad cuban sandwiches,fast_food,,,https://nomadfood.bg/,+359 87 999 8928,Tu-Su 12:00-21:00,website hours cuisine phone latin_name social recent_edit central,https://www.openstreetmap.org/node/14202147709,43.202655,27.916443
+59,35.1,,,Мистър Баба,Restaurant Mr. Baba,restaurant,,,https://www.mrbaba.net/,+359 89 650 5050,,website phone latin_name social recent_edit central,https://www.openstreetmap.org/way/524017211,43.196856,27.920620
+60,35,,,Хепи Хаус,Happy House,restaurant,,"Генерал Георги Попов 30, Варна",,,09:00-23:00,hours address latin_name recent_edit central,https://www.openstreetmap.org/way/232014245,43.224648,27.918944
+61,35,,,Smash Burger,,fast_food,burger,"Брегалница, Варна",,+359 88 622 4220,Tu-Su 11:00-22:00,hours cuisine phone address recent_survey recent_edit central,https://www.openstreetmap.org/node/760336498,43.218909,27.916276
+62,35,,,Суматоха,Sumatoha,pub,,"Русе 13, Варна",,+359 89 867 2657,Mo-Su 09:00-00:00,hours phone address latin_name social recent_edit central,https://www.openstreetmap.org/node/2389552509,43.203279,27.911554
+63,35,,,Efé,,restaurant,seafood,,,+359 88 892 2213,Mo-Su 10:00-23:45,hours cuisine phone social recent_edit,https://www.openstreetmap.org/node/7862236895,43.218716,27.980040
+64,34.7,,,Бар Калмар,Bar Calmar,restaurant,,"Михаил Колони 20, Варна",,+359 89 951 5036,Mo-Su 08:30-23:00,hours phone address latin_name central,https://www.openstreetmap.org/node/1367061529,43.202611,27.920680
+65,34.7,,,Печката,,restaurant,balkan bulgarian,"Алея Кап. Георги Георгиев, Варна",https://www.facebook.com/pg/PechkataVarna,+359 88 200 6006,,website cuisine phone address central,https://www.openstreetmap.org/node/6573470885,43.201359,27.923451
+66,34.6,,,PUB РЪБ,PUB RUB,pub,,"Добри Чинтулов 18, Варна",,+359 88 762 1916,Mo-Su 09:00-00:00,hours phone address latin_name social recent_edit central,https://www.openstreetmap.org/node/13104519030,43.209851,27.923997
+67,34.5,,,Пармаксъзов,,pastry,dessert,"Мусала 7, Варна",https://parmaksazov.com/,+359 89 551 3745,Mo-Su 07:00-20:30,website hours phone address recent_edit central,https://www.openstreetmap.org/node/6156546273,43.202492,27.915308
+68,34.4,,,Мидена къща,Musselhouse,restaurant,seafood,,,+359 89 484 9475,09:00-24:00,hours cuisine phone latin_name,https://www.openstreetmap.org/node/1410764300,43.177125,27.911288
+69,34.1,,,Майстор Миро,Master Miro,bakery,bakery,"бул. Владислав Варненчик 6, Варна",https://mastermiro.bg/,+359 88 803 2771,,website phone address latin_name social recent_edit central,https://www.openstreetmap.org/node/5822778355,43.205723,27.910881
+70,33.7,,,Амичи,Amici,restaurant,pizza,"Арх. Петко Момчилов 2, Варна",,,,cuisine address latin_name recent_edit central,https://www.openstreetmap.org/way/232236149,43.220978,27.918578
+71,33.7,,,Рубик,Rubik Art and Music Center,bar,,"бул. Приморски 5, Варна",https://rubikbg.com/,+359 89 788 2135,"Su-Th 20:00-04:00, Fr-Sa 20:00-06:00",website hours phone address latin_name recent_edit central,https://www.openstreetmap.org/node/7085636091,43.197686,27.916382
+72,33.5,,,Зеленика,Zelenika,restaurant,balkan bulgarian cafe mediterranean,"бул. 1-ви май, Варна",,,Mo-Su 17:00-00:00,hours cuisine address latin_name recent_edit,https://www.openstreetmap.org/node/12122246302,43.168375,27.920813
+73,33.2,,,Акварел,Akvarel,restaurant,pizza,"Генерал Георги Попов 24, Варна",,,,cuisine address latin_name recent_edit central,https://www.openstreetmap.org/way/232014249,43.225014,27.919068
+74,33.2,,,Фратели Фиш,Fratelli Fish,restaurant,seafood,,,,"Mo-Su,PH 08:00-23:00",hours cuisine latin_name recent_edit,https://www.openstreetmap.org/node/3874276777,43.217194,27.941021
+75,33.2,,,Nutrio bar,,fast_food,vegetarian,"бул. Княз Борис I 82, Варна",http://nutrio.bar/,+359 87 722 5526,Mo-Su 09:00-18:00,website hours cuisine phone address central,https://www.openstreetmap.org/node/5358398195,43.207706,27.922576
+76,33,,,Costa Coffee - Варна Европа,,cafe,cafe,"бул. Сливница 11, Варна",https://costacoffee.bg/,+359 2 962 7531,Mo-Su 07:30-20:00,website hours phone address recent_edit central,https://www.openstreetmap.org/node/12312551343,43.204344,27.921203
+77,32.9,,,Петте Кьошета 3,5 Corners,restaurant,,"Македония 44, Варна",,,,address latin_name recent_survey recent_edit central,https://www.openstreetmap.org/node/1270803310,43.208795,27.920703
+78,32.9,,,Морски Вълк,,restaurant,balkan bulgarian greek,"Одрин 21, Варна",,+359 89 476 0816,,cuisine phone address recent_edit central,https://www.openstreetmap.org/node/4226621589,43.201563,27.920172
+79,32.8,,,Casa Felice,,cafe,cafe,,https://casafelice.bg/,+359 899 900 470,Mo-Su 10:00-22:30,website hours phone social recent_edit central,https://www.openstreetmap.org/way/552983973,43.215696,27.933508
+80,32.8,,,Чучура,Chuchura,restaurant,,"Драгоман 11, Варна",,,Mo-Fr 10:00-17:00,hours address latin_name recent_edit central,https://www.openstreetmap.org/node/4368496124,43.203843,27.913528
+81,32.7,,,Сладкарница Синчец,Sinchetz Confectionary,cafe,cafe dessert,"Васил Друмев 28, Варна",,,Mo-Su 08:30-19:30,hours cuisine address latin_name recent_edit central,https://www.openstreetmap.org/node/6142314347,43.210616,27.926142
+82,32.3,,,Си кейк,SiCake,pastry,dessert,"Железни врата 29, Варна",,+359 88 680 2445,Mo-Fr 10:00-19:00; Sa 10:00-16:00,hours phone address latin_name social recent_edit central,https://www.openstreetmap.org/way/231436915,43.223677,27.922391
+83,32.1,,,Снек-бар Вихрен,,restaurant,bulgarian,,,+359899558838,Tu-Sa 16:00-00:00,hours cuisine phone recent_edit,https://www.openstreetmap.org/node/13275583801,43.225291,27.883459
+84,32,,,Вкъщи,Pizzarella,restaurant,pizza,,,,"Mo-Su,PH 11:00-24:00",hours cuisine latin_name recent_edit central,https://www.openstreetmap.org/node/4404495692,43.222075,27.934144
+85,31.7,,,Cherry by Mary,,cafe,cafe,"бул. Сливница 8, Варна",,,"Mo-Su,PH 08:00-24:00",hours address recent_survey recent_edit central,https://www.openstreetmap.org/node/10054390895,43.204525,27.921565
+86,31.6,,,Пекин,,restaurant,asian chinese,,,,"Mo-Su,PH 11:00-23:00",hours cuisine recent_edit central,https://www.openstreetmap.org/node/12393768894,43.207718,27.912494
+87,31.5,,,Крамер,,cafe,cafe dessert,"Проф. Марин Дринов 66, Варна",http://kramer.bg/,+359 5 260 3632,,website phone address social recent_edit central,https://www.openstreetmap.org/node/487736086,43.212044,27.922064
+88,31.5,,,Ориент,Orient,restaurant,turkish,,,,,cuisine latin_name recent_survey recent_edit central,https://www.openstreetmap.org/node/1238095266,43.200447,27.915871
+89,31.5,,,Bravo BBQ,,restaurant,balkan bulgarian cafe grill italian pizza seafood,,http://facebook.com/Bravo.BBQ,+359 89 988 9903,Mo-Su 11:00-23:00,website hours cuisine phone,https://www.openstreetmap.org/node/4308656289,43.275084,28.037865
+90,31.4,,,La Pastaria,,restaurant,italian,,,,09:00-22:00,hours cuisine recent_edit,https://www.openstreetmap.org/node/9420779397,43.215296,27.954700
+91,31.2,,,Ресторант Градската Къща,,restaurant,balkan,"Драгоман 18, Варна",,,,cuisine address recent_edit central,https://www.openstreetmap.org/way/494222632,43.204268,27.913843
+92,31.1,,,By Me - Lunch and Dinner,,restaurant,,,https://www.facebook.com/profile.php?id=100093543721615,+359899964497,Mo-Su 11:00-23:00,website hours phone social,https://www.openstreetmap.org/node/10957961342,43.153169,27.893872
+93,30.8,,,Майстор Миро,,bakery,bakery,"Капитан Петко Войвода 16, Варна",https://mastermiro.bg/,+359 98 874 2771,,website phone address social recent_edit central,https://www.openstreetmap.org/node/11253598266,43.202154,27.911326
+94,30.6,,,Oreshe - Pizza & Wine,,restaurant,cafe pizza vegetarian,,,,,cuisine recent_edit,https://www.openstreetmap.org/way/1388235301,43.211266,27.940358
+95,30.5,,,Часовникъ,,restaurant,,"Княз Николай Николаевич 6A, Варна",,,,address recent_survey recent_edit central,https://www.openstreetmap.org/node/1238094267,43.209758,27.922331
+96,30.5,,,Delfino di Moda,,cafe,cafe,"бул. Княз Борис I 33A, Варна",,,"PH,Mo-Su 09:00-18:00",hours address recent_survey recent_edit central,https://www.openstreetmap.org/node/7563813450,43.204276,27.917685
+97,30.5,,,La Pala,,restaurant,italian,,,,,cuisine recent_survey recent_edit central,https://www.openstreetmap.org/node/7710382071,43.207943,27.918717
+98,30.4,,,Кафе-бар Клеопатра,Cafe-bar Cleopatra,cafe,cafe,"Братя Миладинови 144, Варна",,+359 52 614 057,Mo-Su 07:00-24:00,hours phone address latin_name central,https://www.openstreetmap.org/node/6468037818,43.214567,27.910214
+99,30.3,,,Cherry by Mary,,cafe,cafe,"Граф Игнатиев 20, Варна",,,08:30-20:00,hours address recent_survey recent_edit central,https://www.openstreetmap.org/node/11618545710,43.199552,27.918729
+100,30.2,,,Ред Рок,Red Rock,pub,,,https://www.red-rock-varna.com/,+359 89 476 0999,,website phone latin_name recent_edit,https://www.openstreetmap.org/way/600381802,43.175218,27.913105
+101,30,,,Селена,Selena,restaurant,pizza,,,,,cuisine latin_name recent_edit central,https://www.openstreetmap.org/way/232014170,43.224901,27.918714
+102,30,,,Норд,Nord,restaurant,seafood,,,,Mo-Su 10:00-23:30,hours cuisine latin_name central,https://www.openstreetmap.org/node/6030727686,43.204288,27.925790
+103,30,,,Кафе-бар Валенти,Cafe-bar Valenti,cafe,cafe,"Братя Миладинови 148, Варна",,+359 88 874 9150,Mo-Su 08:00-23:00,hours phone address latin_name central,https://www.openstreetmap.org/node/6468616120,43.214848,27.909791
+104,29.9,,,БМ Залива,,restaurant,bulgarian,"бул. Приморски, Варна",,+359 52 614 887,,cuisine phone address central,https://www.openstreetmap.org/way/641471770,43.197624,27.920442
+105,29.8,,,Dolce Amaro,,restaurant,pizza,,,,,cuisine recent_survey recent_edit,https://www.openstreetmap.org/way/640369563,43.194322,27.921296
+106,29.8,,,Corner burger & more,,restaurant,burger international,,,,Tu-Sa 11:00-23:00,hours cuisine central,https://www.openstreetmap.org/node/11143425452,43.211733,27.921640
+107,29.7,,,Иванова Воденица,,restaurant,bulgarian,,,,,cuisine recent_survey recent_edit central,https://www.openstreetmap.org/way/597841943,43.215625,27.929579
+108,29.7,,,Ninja Kitchen Sushi,,restaurant,,"Русе, Варна",,,Mo-Sa 11:00-21:00,hours address recent_edit central,https://www.openstreetmap.org/node/13149558401,43.203921,27.909048
+109,29.6,,,Старо село,,restaurant,bulgarian,,,,,cuisine recent_survey recent_edit central,https://www.openstreetmap.org/way/45330843,43.212486,27.934842
+110,29.6,,,Monkeys,,restaurant,international seafood,,,,09:00-24:00,hours cuisine central,https://www.openstreetmap.org/node/4950889056,43.203939,27.925437
+111,29.4,,,Fenix Café & Bar,,cafe,bulgarian cafe,"Иларион Макариополски 20, Варна",,,Mo-Su 08:00-22:00,hours cuisine address recent_edit central,https://www.openstreetmap.org/node/12092115469,43.205536,27.917849
+112,29.3,,,Готварница,Gotvarnica,fast_food,bulgarian,"Опълченска 2, Варна",,,Mo-Sa 09:00 - 19:00,hours cuisine address latin_name recent_edit central,https://www.openstreetmap.org/node/3886137927,43.206985,27.918857
+113,29.3,,,Oreshe,,restaurant,cafe pizza,,,,,cuisine recent_edit,https://www.openstreetmap.org/node/12168605599,43.210997,27.940411
+114,29.2,,,Кубо,Cubo,bar,cafe,"бул. Приморски, Варна",,,Mo-Su 08:00-04:00,hours cuisine address latin_name recent_edit central,https://www.openstreetmap.org/node/4157061489,43.202308,27.924001
+115,29.1,,,Златната Овца,The Golden Sheep,restaurant,burger grill,,,,,cuisine latin_name recent_edit central,https://www.openstreetmap.org/node/4884742510,43.199967,27.913203
+116,29.1,,,La Bocca,,restaurant,italian,,,,11:00-23:00,hours cuisine central,https://www.openstreetmap.org/node/6069301092,43.211974,27.921976
+117,28.7,,,Craft Beer & Meat,,restaurant,burger grill,,,,,cuisine recent_survey recent_edit,https://www.openstreetmap.org/node/9744933719,43.196221,27.919131
+118,28.5,,,Ресто,,restaurant,bulgarian,"Преслав 31, Варна",,,,cuisine address recent_edit central,https://www.openstreetmap.org/node/5437361048,43.200369,27.915946
+119,28.4,,,Трета буна,,restaurant,bulgarian,,,,,cuisine recent_survey recent_edit,https://www.openstreetmap.org/way/618976506,43.211364,27.950221
+120,28.3,,,Shisha Pharaohs,,bar,,"Здравко Чакъров 9, Варна",https://www.instagram.com/shisha.pharaohs_bg,,Mo-Su 10:00 - 01:00,website hours address recent_edit,https://www.openstreetmap.org/node/11727056667,43.237966,27.873276
+121,28.1,,,Фурна,,bakery,bakery,"Стефан Караджа 8, Варна",,,Mo-Fr 07:00-18:00; Su 07:00-14:00,hours address recent_survey recent_edit central,https://www.openstreetmap.org/node/6813083806,43.204335,27.920464
+122,27.9,,,Пъб Трите лъва,Three Lions Pub,pub,,"Княз Александър Батенберг 41, Варна",,+359 88 847 5082,10:00-01:00,hours phone address latin_name central,https://www.openstreetmap.org/node/4528535671,43.201293,27.919643
+123,27.8,,,The Shed,,fast_food,burger,,,,Mo-Sa 10:00-22:00; Su 12:00-21:00,hours cuisine recent_survey recent_edit central,https://www.openstreetmap.org/way/231458338,43.223677,27.925019
+124,27.8,,,Морска тераса,The Sea Terrace,restaurant,burger italian mediterranean,,,,,cuisine latin_name recent_edit central,https://www.openstreetmap.org/node/4983737542,43.202434,27.924306
+125,27.7,,,Камелия,,restaurant,bulgarian,"бул. Княз Борис I 147, Варна",,,,cuisine address recent_edit,https://www.openstreetmap.org/node/1243236062,43.217922,27.960275
+126,27.6,,,Любо Бърза Храна,Lubo Fast Food,fast_food,,"Хаджи Димитър 40, Варна",,,Mo-Su 09:00-23:00,hours cuisine address latin_name central,https://www.openstreetmap.org/way/689434737,43.215688,27.912077
+127,27.4,,,Немо Марек,Nemo Marek,restaurant,seafood,,,,,cuisine latin_name recent_survey recent_edit,https://www.openstreetmap.org/node/3619553708,43.228649,28.001138
+128,27.1,,,Веранда,Veranda,restaurant,,,,,,latin_name recent_survey recent_edit,https://www.openstreetmap.org/way/833319848,43.209218,27.938801
+129,27,,,"Ресторант ""Варна""",,restaurant,bulgarian,,,,,cuisine recent_edit central,https://www.openstreetmap.org/way/983640689,43.208043,27.917359
+130,27,,,Кръчмата,Krachmata,restaurant,bulgarian seafood,,,,,cuisine latin_name recent_edit central,https://www.openstreetmap.org/node/4968971700,43.205909,27.931422
+131,26.9,,,Немо,,restaurant,seafood,,,,,cuisine recent_edit central,https://www.openstreetmap.org/node/1634914261,43.219241,27.916283
+132,26.9,,,Барбоса,Barbosa,restaurant,,"Дебър 58, Варна",,,,address latin_name recent_edit central,https://www.openstreetmap.org/node/3856040396,43.199602,27.907848
+133,26.8,,,La Bocca,,restaurant,italian,,,,,cuisine recent_edit central,https://www.openstreetmap.org/node/6067344407,43.206616,27.921171
+134,26.7,,,Godzilla,,restaurant,international,,,,,cuisine recent_edit central,https://www.openstreetmap.org/node/7847539496,43.206407,27.920911
+135,26.6,,,Елан,Elan,restaurant,,,,,,latin_name recent_survey recent_edit,https://www.openstreetmap.org/way/892625265,43.209914,27.940377
+136,26.5,,,AQUEDUCT cafe,,cafe,cafe,"Иван Вазов 9, Варна",,,,address recent_survey recent_edit central,https://www.openstreetmap.org/node/7040430027,43.203976,27.915952
+137,26.5,,,Веранда,Veranda,restaurant,,,,,,latin_name recent_survey recent_edit central,https://www.openstreetmap.org/node/7779163980,43.209283,27.937687
+138,26.5,,,Барбекю стандарт,,fast_food,burger,,,,"Mo-Fr 10:30-20:00; Sa-Su,PH off",hours cuisine recent_survey recent_edit central,https://www.openstreetmap.org/node/10196061119,43.223455,27.924669
+139,26.4,,,Le Chef,,fast_food,,"Дубровник 50, Варна",,,,cuisine address recent_survey recent_edit central,https://www.openstreetmap.org/node/10845306972,43.223854,27.925326
+140,26.4,,,Наргиле Хаусбар,Nargile House Bar,bar,,,,+359 98 875 0990,Mo-Su 10:00-01:00,hours phone latin_name social recent_edit central,https://www.openstreetmap.org/node/11511859569,43.201678,27.913708
+141,26.1,,,Тбилиси,,restaurant,middle_eastern,,,,Mo-Su 10:00-24:00,hours cuisine recent_edit,https://www.openstreetmap.org/node/5713927622,43.286727,28.045101
+142,25.9,,,Ей тука,,cafe,cafe,,https://www.facebook.com/eitukacafe/,,Mo-Fr 10:00-19:30; Sa 10:30-19:00; Su 13:00-19:00,website hours recent_edit central,https://www.openstreetmap.org/node/7457188452,43.202998,27.916964
+143,25.9,,,El Gato,,fast_food,burger,"Дубровник 46А, Варна",,,,cuisine address recent_survey recent_edit central,https://www.openstreetmap.org/node/9389018690,43.222755,27.925081
+144,25.7,,,Ко Ши Ям,,fast_food,bulgarian,,,,Mo-Su 10:30-20:30,hours cuisine recent_survey recent_edit central,https://www.openstreetmap.org/node/452875594,43.221763,27.924611
+145,25.7,,,Blue Bird,,pastry,dessert,"бул. Сливница 8, Варна",,,"Mo-Su,PH 09:00-24:00",hours address recent_edit central,https://www.openstreetmap.org/node/10815977811,43.204597,27.921401
+146,25.7,,,Habits,,restaurant,,"Цар Асен, Варна",,,,address recent_edit central,https://www.openstreetmap.org/node/14188800301,43.213091,27.921241
+147,25.6,,,Мокатини,,cafe,cafe,,,,"PH,Mo-Su 08:00-24:00",hours recent_survey recent_edit central,https://www.openstreetmap.org/node/448951141,43.222484,27.928427
+148,25.6,,,Иванчов хан,,restaurant,,"Драгоман 35, Варна",,,,address recent_edit central,https://www.openstreetmap.org/node/3848918198,43.206063,27.912996
+149,25.6,,,Ла каза,,restaurant,,"Драгоман 35, Варна",,,,address recent_edit central,https://www.openstreetmap.org/node/3848918199,43.206033,27.913007
+150,25.6,,,Класик,,bakery,bakery,,,,Mo-Fr 06:00-19:00; Sa 07:00-17:00,hours recent_survey recent_edit central,https://www.openstreetmap.org/node/7770156285,43.206376,27.910763
+151,25.6,,,Sushi house,,restaurant,asian japanese,,,,,cuisine recent_edit central,https://www.openstreetmap.org/node/13052137891,43.204540,27.917353
+152,25.5,,,Сладкарница Милена,,pastry,dessert,"Атанас Христов 4, Варна",,,"Mo-Tu,Th-Sa 08:00-18:00; PH closed",hours address recent_edit central,https://www.openstreetmap.org/node/13804352957,43.218093,27.899309
+153,25.4,,,Dubrovnik spa,,cafe,cafe,,,,"Mo-Su,PH 09:00-18:00",hours recent_survey recent_edit central,https://www.openstreetmap.org/way/1166036184,43.223763,27.924860
+154,25.4,,,Endorfino,,pastry,dessert,"бул. Княз Борис I 53, Варна",,,,address recent_survey recent_edit central,https://www.openstreetmap.org/node/4433311032,43.205679,27.919244
+155,25.4,,,Sugar free,,restaurant,,"Дубровник 4, Варна",,,,address recent_edit central,https://www.openstreetmap.org/node/6187464784,43.221279,27.925190
+156,25.2,,,Механа,,restaurant,,,,,,recent_survey recent_edit central,https://www.openstreetmap.org/node/9413581237,43.203785,27.906983
+157,25,,,Арест,Arrest,restaurant,,"бул. Приморски 5, Варна",,,,address latin_name central,https://www.openstreetmap.org/node/7085636090,43.197688,27.916208
+158,24.9,,,Best Burgers,,fast_food,burger,,https://www.facebook.com/BestBurgersVarna,,Mo-Sa 10:00-21:00; Su 10:00-20:00,website hours cuisine central,https://www.openstreetmap.org/node/8018509229,43.216204,27.903803
+159,24.4,,,Викинг,Viking,biergarten,,,,,Mo-Su 18:00-23:00,hours latin_name recent_edit central,https://www.openstreetmap.org/node/1238094181,43.210122,27.923498
+160,24.4,,,Pizza Тавичката,,cafe,cafe pizza,"Кюстенджа 14, Варна",,,,cuisine address recent_edit central,https://www.openstreetmap.org/node/14204326204,43.218053,27.918389
+161,24.3,,,sense,,cafe,cafe,,,+359 88 474 1522,"Mo-Fr 08:00-12:00, 13:00-18:00; Sa 09:00-12:00, 13:00-18:00",hours phone recent_edit central,https://www.openstreetmap.org/node/6807564872,43.203508,27.918435
+162,24.3,,,"Снек бар ""Кубо Рибарски плаж""","Snack Bar ""Cubo Ribaraki Plazh""",bar,,,,,10:00-06:00,hours latin_name recent_edit central,https://www.openstreetmap.org/node/9732614234,43.205525,27.927901
+163,24.2,,,Gusto del Mare,,fast_food,seafood,,,,Mo-Fr 11:30-21:00,hours cuisine recent_edit central,https://www.openstreetmap.org/way/232318095,43.220878,27.924599
+164,24.2,,,Meraki,,restaurant,turkish,,,,,cuisine recent_edit,https://www.openstreetmap.org/way/640369565,43.195076,27.921263
+165,24.2,,,Еделвайс,,cafe,cafe,"бул. Сливница 69, Варна",,,,address recent_survey recent_edit central,https://www.openstreetmap.org/node/4858667452,43.208661,27.914698
+166,24.2,,,Нашата пекарна,,bakery,bakery,"Дубровник 46Б, Варна",,,,address recent_survey recent_edit central,https://www.openstreetmap.org/node/6014462846,43.223055,27.925191
+167,24.1,,,Рощок,Roshtok,restaurant,,,,,,latin_name recent_edit central,https://www.openstreetmap.org/node/5647714421,43.207369,27.910253
+168,24.1,,,Coffee cup,,cafe,cafe,"Stefan Stambolov 9, Варна",,,Mo-Fr 09:00-19:00; Sa 10:00-17:00,hours address recent_edit central,https://www.openstreetmap.org/node/5738726621,43.204404,27.919165
+169,24.1,,,The Brick,,restaurant,,,,,,recent_survey recent_edit,https://www.openstreetmap.org/node/9403520722,43.196253,27.918336
+170,24.1,,,Континентал,Continental Restaurant & Bar,restaurant,,,,,Mo-Fr 09:00-18:00,hours latin_name,https://www.openstreetmap.org/node/11251927338,43.198875,27.896761
+171,24,,,Каса Феличе Бийч,Casa Felice Beach,restaurant,pizza,,,,,cuisine latin_name central,https://www.openstreetmap.org/way/708014319,43.201231,27.923209
+172,24,,,Рибарска шатра,,restaurant,,,,,09:00-24:00,hours central,https://www.openstreetmap.org/node/10815827703,43.204999,27.926635
+173,23.9,,,BM Olea,,restaurant,,,,,,recent_survey recent_edit,https://www.openstreetmap.org/node/9318250413,43.226764,27.953627
+174,23.7,,,Пицария Тавичката,,fast_food,pizza,"Драгоман 2, Варна",,,,cuisine address recent_survey recent_edit central,https://www.openstreetmap.org/node/7951696093,43.203362,27.914009
+175,23.5,,,Плевенски закуски,Plevenski zakuski,bakery,bakery,"Фредерик Шопен 6, Варна",,,,address latin_name recent_edit central,https://www.openstreetmap.org/node/4193648887,43.204070,27.912959
+176,23.5,,,Дом на Архитекта,House of Architects,restaurant,,,,,,latin_name recent_edit central,https://www.openstreetmap.org/node/8898031440,43.202543,27.914778
+177,23.5,,,Three Lions Pub,,restaurant,,,,,,recent_edit central,https://www.openstreetmap.org/node/12320244597,43.201245,27.919596
+178,23.4,,,Tijuana,,restaurant,,,,,,recent_survey recent_edit,https://www.openstreetmap.org/way/618976509,43.211345,27.949442
+179,23.4,,,Zeppelin,,bar,,"бул. Цар Освободител 12, Варна",,,Mo-Su 17:00-24:00,hours address social central,https://www.openstreetmap.org/node/10909065979,43.209184,27.922004
+180,23.3,,,Стефания,,restaurant,bulgarian,,,,,cuisine recent_edit,https://www.openstreetmap.org/node/6549919797,43.214456,27.947545
+181,23.1,,,Muffin Bar&Coffee,,cafe,cafe,"бул. Чаталджа 14, Варна",,,,cuisine address central,https://www.openstreetmap.org/node/1270802028,43.214150,27.922542
+182,23.1,,,Стария дъб,Old Oak,restaurant,balkan international italian,,,,,cuisine latin_name recent_edit,https://www.openstreetmap.org/node/5926596098,43.287266,28.043886
+183,23.1,,,THouse,,restaurant,,,,,,recent_edit central,https://www.openstreetmap.org/node/11729811243,43.212421,27.913332
+184,22.9,,,Mazu,,restaurant,,"бул. Приморски 27, Варна",,,,address central,https://www.openstreetmap.org/way/640369562,43.197618,27.919652
+185,22.9,,,Чичо Митко,,restaurant,bakery bulgarian,,,,,cuisine central,https://www.openstreetmap.org/way/983240475,43.216368,27.927881
+186,22.9,,,Condor,,restaurant,,,,,,recent_edit central,https://www.openstreetmap.org/node/4806467735,43.204555,27.913832
+187,22.8,,,Street Spirit Burger Factory,,fast_food,burger,,,,Mo-Fr 11:30-19:00; Sa 11:30-18:00,hours cuisine recent_survey recent_edit,https://www.openstreetmap.org/node/13995860225,43.227106,27.884414
+188,22.7,,,Парми,,cafe,cafe,,,,07:00-20:00,hours recent_edit central,https://www.openstreetmap.org/node/7856672317,43.206227,27.920653
+189,22.7,,,Пицария „Амичи“,"""Amici"" Pizzeria",restaurant,,,,,Mo-Su 08:00-00:00,hours latin_name,https://www.openstreetmap.org/node/8847011818,43.238012,27.883620
+190,22.7,,,Fratelli,,restaurant,,,,,,recent_survey recent_edit,https://www.openstreetmap.org/node/10168041390,43.226677,27.878733
+191,22.6,,,Stories Cafe,,cafe,cafe,"Ulitsa Sofia 1, Варна",,,,cuisine address recent_edit central,https://www.openstreetmap.org/node/11085623110,43.199056,27.914396
+192,22.6,,,DERZKIY BAR,,bar,,"Дръзки 9, Варна",,,12:00-00:00,hours address recent_edit central,https://www.openstreetmap.org/node/14250321060,43.199191,27.914665
+193,22.5,,,Къщата,,restaurant,bulgarian,,,,,cuisine central,https://www.openstreetmap.org/node/3875683857,43.198988,27.918027
+194,22.5,,,Nomad,,restaurant,burger international,,,,,cuisine central,https://www.openstreetmap.org/node/10839435764,43.216012,27.928109
+195,22.5,,,Ванко,,cafe,cafe grill,,,,Mo-Sa 10:30-23:00; Su 17:00-23:00,hours cuisine recent_edit,https://www.openstreetmap.org/node/13990560601,43.225535,27.884494
+196,22.2,,,Осман баба,,fast_food,turkish,"Фредерик Шопен 10, Варна",,,Mo-Su 09:00-04:00,hours cuisine address central,https://www.openstreetmap.org/node/9551338903,43.204159,27.912904
+197,22.1,,,Factor,,fast_food,turkish,,,,24/7,hours cuisine recent_edit central,https://www.openstreetmap.org/way/1021443888,43.223947,27.925035
+198,22.1,,,Парми,Parmi,restaurant,international italian mediterranean pizza,,,,,cuisine latin_name,https://www.openstreetmap.org/node/5228408621,43.213754,27.958787
+199,21.9,,,PIANO BAR JACKIE,,bar,,"бул. Генерал Колев 54, Варна",,,Tu-Sa 10:00-04:00,hours address central,https://www.openstreetmap.org/node/7886927674,43.211976,27.917329
+200,21.9,,,Lin'Bo,,bakery,bakery,,,,Mo-Fr 06:30-19:00; Sa 07:00-18:00,hours recent_survey recent_edit,https://www.openstreetmap.org/node/13995904637,43.221951,27.886884
+201,21.8,,,4312.concept,,cafe,cafe,,,,,cuisine social recent_edit central,https://www.openstreetmap.org/node/9557221262,43.203956,27.916868
+202,21.8,,,Nero,,pastry,dessert,,,,09:00-23:00,hours recent_edit central,https://www.openstreetmap.org/node/11818492566,43.204597,27.920812
+203,21.7,,,Афтъръ,,fast_food,,,,,Mo-Fr 11:00-19:30,hours recent_survey recent_edit central,https://www.openstreetmap.org/node/10815830685,43.204907,27.926179
+204,21.7,,,Dabov,,cafe,cafe,,,,"Mo-Fr 09:00-18:30; Sa,Su,PH 10:00-18:30",hours recent_edit central,https://www.openstreetmap.org/node/10816777298,43.204838,27.916201
+205,21.6,,,Muffin,,restaurant,pizza,,,,,cuisine central,https://www.openstreetmap.org/node/7817744165,43.218361,27.936945
+206,21.5,,,Макао fast food,,restaurant,bulgarian,,,,,cuisine central,https://www.openstreetmap.org/node/1238095057,43.198816,27.914249
+207,21.5,,,Lavash,,restaurant,middle_eastern,,,,,cuisine recent_edit,https://www.openstreetmap.org/way/1448150338,43.234096,28.013991
+208,21,,,Бай Бисер – Кракра,,pastry,burger dessert,,,,Mo-Fr 00:00-24:00; Sa 00:00-21:00; Su 12:00-24:00,hours cuisine central,https://www.openstreetmap.org/node/2673134802,43.205690,27.901751
+209,20.9,,,Острава,,fast_food,,,,,"Mo-Fr 10:00-19:00; PH,Sa,Su off",hours recent_survey recent_edit central,https://www.openstreetmap.org/node/6014462845,43.224500,27.925778
+210,20.9,,,"Хлебарница ""Пармаксъзов""",,bakery,bakery,,,,Mo-Sa 07:30-19:30,hours recent_edit central,https://www.openstreetmap.org/node/6450846626,43.218344,27.918990
+211,20.8,,,Караоке Sing it,,bar,,"Д-р Петър Берон 11, Варна",,,Tu-Sa 22:00-04:00,hours address central,https://www.openstreetmap.org/node/3832249942,43.217065,27.907701
+212,20.8,,,Café Lavé,,cafe,cafe,,,,Mo-Su 08:30-20:00,hours recent_edit central,https://www.openstreetmap.org/node/14141391422,43.205783,27.911071
+213,20.7,,,Leo Cafe,,cafe,cafe,,,,"Mo-Fr 08:00-21:00,09:30-21:00",hours recent_edit central,https://www.openstreetmap.org/node/7709727473,43.209787,27.925670
+214,20.7,,,Браво,,fast_food,,,,,Mo-Fr 08:30-18:00,hours recent_survey recent_edit central,https://www.openstreetmap.org/node/11602280022,43.203284,27.917348
+215,20.7,,,Centro,,restaurant,italian,,,,,cuisine recent_edit,https://www.openstreetmap.org/node/13286839529,43.226298,28.005415
+216,20.5,,,La Bonboniera,,fast_food,italian,,,,,cuisine recent_survey recent_edit central,https://www.openstreetmap.org/node/8831029270,43.223885,27.927868
+217,20.4,,,Пепи,,fast_food,burger,,,,,cuisine recent_survey recent_edit central,https://www.openstreetmap.org/way/232023639,43.221554,27.924833
+218,20.4,,,Café Ole,,bakery,bakery,,,,"Mo-Fr 07:00-19:00; Sa,Su 08:00-17:00",hours recent_edit central,https://www.openstreetmap.org/node/7743828002,43.217495,27.921174
+219,20.4,,,Bianco,,cafe,cafe,,,,Mo-Fr 08:00-22:00,hours recent_edit central,https://www.openstreetmap.org/node/9973133484,43.219427,27.927383
+220,20.2,,,The Island,,restaurant,greek,,,,,cuisine,https://www.openstreetmap.org/way/927260768,43.192781,27.883545
+221,20.2,,,Сийкретс,SeaCrets,bar,,,,,Mo-Su 09:00-04:00,hours latin_name recent_edit central,https://www.openstreetmap.org/node/6832835085,43.202754,27.924390
+222,20.1,,,Сохо,Soho,bar,,"27-ми юли 21, Варна",,,,address latin_name recent_edit central,https://www.openstreetmap.org/node/747105169,43.205323,27.917215
+223,19.9,,,Кристал Bar & Lounge,Crystal Bar&Lounge,bar,,"Дубровник, Варна",,,,address latin_name recent_edit central,https://www.openstreetmap.org/node/448949338,43.222890,27.925168
+224,19.9,,,Дивото брашно,,bakery,bakery,,,,Mo-Sa 06:30-20:00,hours recent_edit central,https://www.openstreetmap.org/node/6127132292,43.212124,27.925428
+225,19.8,,,Burgero,,fast_food,burger,,,,,cuisine recent_survey recent_edit central,https://www.openstreetmap.org/node/3948130922,43.213873,27.933694
+226,19.8,,,Табла,,fast_food,bulgarian,,,,,cuisine recent_survey recent_edit central,https://www.openstreetmap.org/node/3948130923,43.213669,27.933884
+227,19.8,,,Buongiorno,,bakery,bakery,,,,Mo-Fr 09:00-17:00,hours recent_edit central,https://www.openstreetmap.org/node/7705768116,43.223083,27.929467
+228,19.5,,,Стефани,,bakery,bakery,,,,,recent_survey recent_edit central,https://www.openstreetmap.org/node/5471151009,43.208720,27.912953
+229,19.4,,,НебоСтъргаЧа-Бар,PriVateBar,bar,,"Ана Феликсова 21, Варна",,,24/7,hours address latin_name,https://www.openstreetmap.org/node/9945527959,43.238767,27.877844
+230,19.4,,,"Скара Бира ,,Шампиони""","Grill ,,Shampioni""",fast_food,grill,,,,,cuisine latin_name recent_edit central,https://www.openstreetmap.org/node/13859808643,43.219913,27.913205
+231,19.4,,,L-Master Doner,,fast_food,turkish,,,,Mo-Fr 09:30-19:30,hours cuisine recent_edit,https://www.openstreetmap.org/node/14492002965,43.216578,27.939761
+232,19.3,,,Sweet Street,,pastry,dessert,,,,,recent_survey recent_edit central,https://www.openstreetmap.org/node/6540891761,43.222332,27.924996
+233,19.2,,,Маестро,,restaurant,pizza,,,,,cuisine,https://www.openstreetmap.org/node/9540152195,43.231108,27.872510
+234,19.1,,,Дежа Вю,Deja Vu,bar,,"Братя Миладинови 142, Варна",,,Mo-Su 08:00-23:00,hours address latin_name stale central,https://www.openstreetmap.org/node/6468037817,43.214506,27.910315
+235,18.9,,,Рибарница Чироз,,fast_food,seafood,,,,Mo-Sa 11:00-19:30,hours cuisine recent_edit,https://www.openstreetmap.org/node/13995275901,43.224029,27.887498
+236,18.7,,,Форнети,,fast_food,bulgarian,"Алея Акад. Никола Обрешков, Варна",,,,cuisine address recent_edit,https://www.openstreetmap.org/node/6307708283,43.216552,27.939695
+237,18.7,,,Бубачето,,fast_food,turkish,,,,Mo-Fr 10:30-18:00,hours cuisine recent_edit,https://www.openstreetmap.org/node/13985899701,43.222971,27.881567
+238,18.7,,,Кексче и бисквитка,,pastry,dessert,"бул. 8-ми Приморски полк 101, Варна",,,,address recent_edit central,https://www.openstreetmap.org/node/14189575402,43.211474,27.922576
+239,18.5,,,Зоза,,bakery,bakery,"Неофит Рилски, Варна",,,,address recent_edit central,https://www.openstreetmap.org/way/1050419869,43.218134,27.906558
+240,18.5,,,Рафи,,pastry,dessert,,,,10:00-22:00,hours central,https://www.openstreetmap.org/node/10814121288,43.204997,27.920789
+241,18.4,,,Барселона,,pub,,,,,Mo-Fr 08:00-20:00; Sa 09:00-20:00,hours central,https://www.openstreetmap.org/node/6071152206,43.218176,27.920712
+242,18.2,,,Трета,,bar,,,,,,recent_survey recent_edit,https://www.openstreetmap.org/node/7767152410,43.211453,27.948312
+243,18.2,,,Мекиците на Марго,,fast_food,,,,+359 88 656 5755,Mo-Sa 06:30-13:30; Su 07:00-11:30,hours phone recent_edit,https://www.openstreetmap.org/node/13987545401,43.214765,27.941351
+244,17.9,,,Иглика,Iglika,fast_food,,,,,,latin_name recent_survey recent_edit central,https://www.openstreetmap.org/node/1238094590,43.205197,27.920520
+245,17.9,,,Юлинел,Yulinel,pastry,dessert,"бул. 8-ми Приморски полк, Варна",,,,address latin_name central,https://www.openstreetmap.org/node/7710382070,43.207998,27.918783
+246,17.6,,,Bar de Rouge,,bar,,,,,Mo-Su 08:00-02:00,hours central,https://www.openstreetmap.org/node/1885968559,43.204133,27.922236
+247,17.4,,,Old Lighthouse Saint Nikolai,,restaurant,seafood,,,,,cuisine,https://www.openstreetmap.org/way/1092264427,43.279279,28.043252
+248,17.3,,,Bai Dencho,,restaurant,balkan,,,,,cuisine stale central,https://www.openstreetmap.org/node/3089293533,43.215404,27.906179
+249,17.3,,,Nutrio Bar,,fast_food,,,,,"Mo-Su,PH 10:00-22:00",hours recent_edit central,https://www.openstreetmap.org/node/4568609200,43.224486,27.924958
+250,17.1,,,Varna Live Club,,bar,,"бул. Княз Борис I 115, Варна",,,,address recent_edit central,https://www.openstreetmap.org/node/11203978989,43.210468,27.930827

@@ -1,0 +1,90 @@
+{
+  "attribution": "© OpenStreetMap contributors, ODbL 1.0 — https://www.openstreetmap.org/copyright",
+  "osmTimestamp": "2026-12-27T09:36:21Z",
+  "stats": {
+    "elements": 682,
+    "skipped": {
+      "closed": 1
+    },
+    "duplicatesMerged": 10,
+    "venues": 671,
+    "chains": 51,
+    "byType": {
+      "restaurant": 241,
+      "fast_food": 123,
+      "cafe": 109,
+      "bar": 77,
+      "pastry": 43,
+      "bakery": 52,
+      "pub": 17,
+      "biergarten": 3,
+      "ice_cream": 6
+    },
+    "withCuisine": 391,
+    "withLatinName": 117,
+    "unmappedCuisines": {
+      "sandwich": 17,
+      "smoothies": 2,
+      "fries": 2,
+      "fast_food": 1,
+      "street_food": 1,
+      "diner": 1,
+      "lunch": 1,
+      "wings": 1,
+      "fine_dining": 1,
+      "българска_кухня": 1
+    }
+  },
+  "duplicatesMerged": [
+    {
+      "dropped": "node/6069301091",
+      "keptAs": "node/487736086",
+      "name": "Крамер"
+    },
+    {
+      "dropped": "node/8567886208",
+      "keptAs": "node/1270803413",
+      "name": "Немо"
+    },
+    {
+      "dropped": "node/8908084277",
+      "keptAs": "way/227383548",
+      "name": "Иванчов хан"
+    },
+    {
+      "dropped": "node/9870916241",
+      "keptAs": "node/7767152411",
+      "name": "Сладолед"
+    },
+    {
+      "dropped": "node/8632642967",
+      "keptAs": "node/8632642961",
+      "name": "Густо"
+    },
+    {
+      "dropped": "node/10815787168",
+      "keptAs": "node/10815827703",
+      "name": "Рибарска шатра"
+    },
+    {
+      "dropped": "node/11741285559",
+      "keptAs": "node/14206900801",
+      "name": "ege food"
+    },
+    {
+      "dropped": "node/12433482802",
+      "keptAs": "node/12433482801",
+      "name": "Пиле"
+    },
+    {
+      "dropped": "way/1497921181",
+      "keptAs": "node/13718447465",
+      "name": "Omelette Varna"
+    },
+    {
+      "dropped": "way/1162788627",
+      "keptAs": "way/983240475",
+      "name": "Чичо Митко"
+    }
+  ]
+}
