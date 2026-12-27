@@ -19,7 +19,9 @@ import { canConfirmVisit } from '@/lib/visit';
 import { deleteReply, saveReply } from '~/actions/venue';
 import { ActionForm } from '~/components/ActionForm';
 import { ConfirmVisit } from '~/components/ConfirmVisit';
+import { CountTap, CountView } from '~/components/Count';
 import { Link } from '~/components/Link';
+import { Offer } from '~/components/Offer';
 import { Review } from '~/components/Review';
 import { SaveMenu } from '~/components/SaveMenu';
 import { Score } from '~/components/Score';
@@ -86,6 +88,7 @@ export default async function VenuePage({ params, searchParams }: Props) {
         dangerouslySetInnerHTML={{ __html: venueJsonLd(v, site + to(path), site, city ? cityName(city, locale) : '') }}
       />
       <header className="stack">
+        <CountView venueId={v.id} type="view" />
         {city ? (
           <nav className="crumbs" aria-label={w.venue.breadcrumb}>
             <Link href={to(`/${city.slug}`)}>{cityName(city, locale)}</Link>
@@ -142,53 +145,84 @@ export default async function VenuePage({ params, searchParams }: Props) {
       </header>
 
       <div className="two">
-        <section className="stack" aria-labelledby="reviews">
-          <h2 id="reviews">{t.venue.reviewsTitle}</h2>
-          {v.myReview && canConfirmVisit(v.myReview) ? (
-            <ConfirmVisit
-              locale={locale}
-              reviewId={v.myReview.id}
-              words={{
-                explain: t.visit.explain,
-                confirm: t.visit.confirm,
-                busy: t.visit.locating,
-                problems: { ...locateProblems(t), timeout: t.visit.timeout },
-              }}
-            />
+        <div className="stack-lg">
+          {v.offers.length ? (
+            <section className="stack" aria-labelledby="offers">
+              <h2 id="offers">{t.offers.venueTitle}</h2>
+              <ul className="stack">
+                {v.offers.map((o) => (
+                  <li key={o.id}>
+                    <Offer offer={o} i18n={i18n} />
+                  </li>
+                ))}
+              </ul>
+            </section>
           ) : null}
-          {reviews.items.length ? (
-            <ul className="reviews">
-              {reviews.items.map((r) => (
-                <li key={r.id}>
-                  <Review review={r} i18n={i18n} venueName={name}>
-                    {v.viewer.isOwner ? <ReplyControls venue={v} review={r} i18n={i18n} /> : null}
-                    {me?.id === r.author.id ? null : (
-                      <p className="small">
-                        <Link className="quiet" href={to(`/report/${r.id}`)} rel="nofollow">
-                          {t.review.report}
-                        </Link>
-                      </p>
-                    )}
-                  </Review>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>{t.venue.noReviews}</p>
-          )}
-          {reviews.nextCursor ? (
-            <p>
-              <Link className="btn second" href={to(withQuery(path, { cursor: reviews.nextCursor }))}>
-                {t.venue.loadMore}
-              </Link>
-            </p>
+          {v.ownerPhotos.length ? (
+            <section className="stack" aria-labelledby="owner-photos">
+              <h2 id="owner-photos">{t.ownerPhotos.title}</h2>
+              <div className="photos">
+                {v.ownerPhotos.map((p) => (
+                  <a key={p.id} href={photoSrc(p.urls.large)}>
+                    <img src={photoSrc(p.urls.thumb)} alt={`${name}. ${t.ownerPhotos.caption}`} loading="lazy" />
+                  </a>
+                ))}
+              </div>
+            </section>
           ) : null}
-        </section>
+          <section className="stack" aria-labelledby="reviews">
+            <h2 id="reviews">{t.venue.reviewsTitle}</h2>
+            {v.myReview && canConfirmVisit(v.myReview) ? (
+              <ConfirmVisit
+                locale={locale}
+                reviewId={v.myReview.id}
+                words={{
+                  explain: t.visit.explain,
+                  confirm: t.visit.confirm,
+                  busy: t.visit.locating,
+                  problems: { ...locateProblems(t), timeout: t.visit.timeout },
+                }}
+              />
+            ) : null}
+            {reviews.items.length ? (
+              <ul className="reviews">
+                {reviews.items.map((r) => (
+                  <li key={r.id}>
+                    <Review review={r} i18n={i18n} venueName={name}>
+                      {v.viewer.isOwner ? <ReplyControls venue={v} review={r} i18n={i18n} /> : null}
+                      {me?.id === r.author.id ? null : (
+                        <p className="small">
+                          <Link className="quiet" href={to(`/report/${r.id}`)} rel="nofollow">
+                            {t.review.report}
+                          </Link>
+                        </p>
+                      )}
+                    </Review>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>{t.venue.noReviews}</p>
+            )}
+            {reviews.nextCursor ? (
+              <p>
+                <Link className="btn second" href={to(withQuery(path, { cursor: reviews.nextCursor }))}>
+                  {t.venue.loadMore}
+                </Link>
+              </p>
+            ) : null}
+          </section>
+        </div>
 
         <aside className="stack">
           <div className="stack-sm save-actions">
+            {v.reservations && !v.viewer.isOwner ? (
+              <Link className="btn" href={to(`${path}/reserve`)}>
+                {t.reserve.button}
+              </Link>
+            ) : null}
             {canReview ? (
-              <Link className="btn" href={to(`${path}/review`)}>
+              <Link className={v.reservations ? 'btn second' : 'btn'} href={to(`${path}/review`)}>
                 {v.myReview ? t.venue.editReview : t.venue.writeReview}
               </Link>
             ) : null}
@@ -203,8 +237,9 @@ export default async function VenuePage({ params, searchParams }: Props) {
           {v.viewer.isOwner ? (
             <div className="card stack-sm">
               <p>{t.owner.youOwn}</p>
+              <Link href={to(`/business/venues/${v.id}`)}>{t.manage.open}</Link>
+              <p className="small quiet">{t.manage.openHint}</p>
               <Link href={to(`${path}/edit`)}>{t.owner.editDetails}</Link>
-              <Link href={to(`/business/venues/${v.id}/plan`)}>{w.plan.link}</Link>
             </div>
           ) : null}
           <Facts venue={v} i18n={i18n} />
@@ -243,21 +278,25 @@ function Facts({ venue: v, i18n }: { venue: VenueDetail; i18n: I18n }) {
       )),
     ]);
   }
-  if (v.phone) rows.push([t.venue.phone, <a key="phone" href={phoneHref(v.phone)}>{v.phone}</a>]);
+  if (v.phone) rows.push([t.venue.phone, <CountTap key="phone" venueId={v.id} type="call"><a href={phoneHref(v.phone)}>{v.phone}</a></CountTap>]);
   if (v.website) {
     rows.push([
       t.venue.website,
-      <a key="site" href={websiteHref(v.website)} rel="noopener noreferrer nofollow">
-        {websiteLabel(v.website)}
-      </a>,
+      <CountTap key="site" venueId={v.id} type="website">
+        <a href={websiteHref(v.website)} rel="noopener noreferrer nofollow">
+          {websiteLabel(v.website)}
+        </a>
+      </CountTap>,
     ]);
   }
   if (v.menuUrl) {
     rows.push([
       t.venueExtras.menu,
-      <a key="menu" href={v.menuUrl} rel="noopener noreferrer nofollow">
-        {t.venueExtras.menuValue}
-      </a>,
+      <CountTap key="menu" venueId={v.id} type="menu">
+        <a href={v.menuUrl} rel="noopener noreferrer nofollow">
+          {t.venueExtras.menuValue}
+        </a>
+      </CountTap>,
     ]);
   }
   return (

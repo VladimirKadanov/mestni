@@ -233,3 +233,24 @@ body:has(.map-page) .site-foot { display: none; }
 .options input { position: absolute; opacity: 0; pointer-events: none; }
 .options label:has(:checked) { border-color: var(--ink); background: var(--white); }
 .options label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* ------------------------------------------------------------------ paid */
+.ad { padding: 14px; border-radius: var(--r-card); background: var(--paprika-tint); }
+.ad .venue { box-shadow: none; }
+.ad .badge.warm { background: var(--white); }
+.ad summary { min-height: 32px; display: inline-flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.offer { height: 100%; display: grid; gap: 6px; align-content: start; padding: 16px 18px; border-radius: var(--r-card); background: var(--white); box-shadow: 0 1px 2px rgb(35 28 23 / .08); overflow-wrap: anywhere; }
+.lines { white-space: pre-line; overflow-wrap: anywhere; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+details > summary { cursor: pointer; }
+.under { padding-top: 14px; }
+.input.short { min-height: 90px; }
+.picked.wide { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.stats { display: grid; }
+.stats > div { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-block: 12px; border-top: 1px solid var(--stitch); }
+.stats > div:first-child { border-top: 0; }
+.stats dd { display: grid; justify-items: end; font-variant-numeric: tabular-nums; }
+.stats dd b { font-size: 22px; line-height: 1.2; }
+.daily { display: flex; align-items: stretch; gap: 2px; height: 120px; border-bottom: 1px solid var(--stitch); }
+.daily > i { flex: 1; display: flex; align-items: flex-end; }
+.daily > i > i { width: 100%; border-radius: 3px 3px 0 0; background: var(--pine); }

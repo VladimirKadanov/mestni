@@ -1,9 +1,9 @@
 import { notFound, redirect } from 'next/navigation';
 import { fill } from '@/i18n/translate';
-import { longDate, sofiaISODate, venueName } from '@/lib/format';
+import { longDate, sofiaISODate } from '@/lib/format';
 import { askForInvoice, manageBilling, payByCard, withdrawInvoice } from '~/actions/billing';
 import { ActionForm } from '~/components/ActionForm';
-import { Link } from '~/components/Link';
+import { ManageHead } from '~/components/ManageHead';
 import { WaitForPlan } from '~/components/WaitForPlan';
 import { authedCall, publicCall, requireMe } from '~/lib/api';
 import { money } from '~/lib/billing';
@@ -17,7 +17,8 @@ type Props = PageProps<'/[locale]/business/venues/[id]/plan'>;
 export const generateMetadata = async ({ params }: Props) => privateMeta((await getI18n(params)).w.plan.title);
 
 export default async function Plan({ params, searchParams }: Props) {
-  const { t, w, to, locale } = await getI18n(params);
+  const i18n = await getI18n(params);
+  const { t, w, to, locale } = i18n;
   const p = w.plan;
   const { id } = await params;
   const me = await requireMe(locale, `/business/venues/${id}/plan`);
@@ -56,13 +57,8 @@ export default async function Plan({ params, searchParams }: Props) {
 
   return (
     <div className="wrap reading stack-lg">
-      <header className="stack-sm">
-        <p className="crumbs">
-          <Link href={to('/business')}>{w.business.title}</Link>
-          {' / '}
-          {v ? <Link href={to(`/venue/${id}`)}>{venueName(v, locale)}</Link> : venueName(venue, locale)}
-        </p>
-        <h1>{p.title}</h1>
+      <div className="stack-sm">
+        <ManageHead venue={venue} current="/plan" title={p.title} i18n={i18n} />
         {checkout === 'success' ? (
           s.source === 'card' ? (
             <p className="msg good" role="status">
@@ -73,7 +69,7 @@ export default async function Plan({ params, searchParams }: Props) {
           ) : null
         ) : null}
         {checkout === 'cancelled' && canBuy ? <p className="msg">{p.cancelled}</p> : null}
-      </header>
+      </div>
 
       <section className="card stack" aria-labelledby="now">
         <h2 id="now">{p.now}</h2>

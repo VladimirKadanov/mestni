@@ -34,7 +34,7 @@ export async function shrink(file: File): Promise<Blob> {
   );
 }
 
-export async function uploadPhoto(kind: 'review' | 'claim', id: string, file: File): Promise<void> {
+export async function uploadPhoto(kind: 'review' | 'claim' | 'venue', id: string, file: File): Promise<void> {
   const form = new FormData();
   form.append('file', await shrink(file), 'photo.jpg');
   let res: Response;

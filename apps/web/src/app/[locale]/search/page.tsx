@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { fill } from '@/i18n/translate';
 import { cuisineChips } from '@/lib/cuisines';
 import { cityName, cuisineName, radiusLabel } from '@/lib/format';
+import { Highlight } from '~/components/Highlight';
 import { Link } from '~/components/Link';
 import { NearMe } from '~/components/NearMe';
 import { VenueGrid } from '~/components/VenueCard';
@@ -136,6 +137,9 @@ export default async function SearchPage({ params, searchParams }: Props) {
           </Link>
         </div>
       </header>
+
+      {/* The API picks one from the whole city: near a person it could be far away. */}
+      {s.near || s.cursor ? null : <Highlight city={city} cuisine={cuisine?.slug} i18n={i18n} />}
 
       {items.length ? (
         <VenueGrid venues={items} i18n={i18n} />
