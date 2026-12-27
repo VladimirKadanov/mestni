@@ -48,8 +48,8 @@ npx eas-cli@latest build --platform android --profile development
 
 The first Android build offers to generate the signing keystore; EAS keeps it.
 `expo.autolinking.android.buildFromSource` in `package.json` compiles the
-Expo modules instead of using their prebuilt files: Gradle looks for those on
-Maven Central first, and its rate limit (429) failed a build on EAS.
+Expo modules instead of using their prebuilt files: Gradle asked Maven Central
+for those, and its rate limit (429) failed a build on EAS.
 
 `development` is the build for `expo start` (expo-dev-client). `preview` and
 `production` are release builds and need `EXPO_PUBLIC_API_URL` set in the EAS
