@@ -18,7 +18,7 @@ export function ReservationCard({
   details?: (string | null)[];
   children?: ReactNode;
 }) {
-  const { t, plural, fill } = useI18n();
+  const { t, locale, plural, fill } = useI18n();
   return (
     <Card style={styles.card}>
       <Badge label={t.reservations.status[r.status]} tone={reservationTone(r.status)} />
@@ -29,7 +29,7 @@ export function ReservationCard({
           {line}
         </Text>
       ))}
-      {r.note ? <Text variant="body">{`„${r.note}“`}</Text> : null}
+      {r.note ? <Text variant="body">{locale === 'bg' ? `„${r.note}“` : `“${r.note}”`}</Text> : null}
       {r.venueNote ? <Text variant="body">{fill(t.reservations.venueSays, { note: r.venueNote })}</Text> : null}
       {children ? <View style={styles.actions}>{children}</View> : null}
     </Card>

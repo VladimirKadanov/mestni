@@ -185,7 +185,13 @@ export function websiteHref(raw: string): string {
 
 /** Show a website without the scheme and trailing slash: "bistro.bg". */
 export function websiteLabel(raw: string): string {
-  return raw.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/$/, '');
+  const label = raw.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/$/, '');
+  try {
+    // Cyrillic addresses arrive percent-encoded, six characters per letter.
+    return decodeURI(label);
+  } catch {
+    return label;
+  }
 }
 
 /** tel: link with only the characters a dialer accepts. */

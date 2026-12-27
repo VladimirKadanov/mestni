@@ -169,6 +169,8 @@ describe('input and links', () => {
     expect(websiteHref('bistro.bg')).toBe('https://bistro.bg');
     expect(websiteHref('http://bistro.bg')).toBe('http://bistro.bg');
     expect(websiteLabel('https://www.bistro.bg/')).toBe('bistro.bg');
+    expect(websiteLabel('https://victoria.bg/%D0%BF%D0%B0%D1%80%D0%BA')).toBe('victoria.bg/парк');
+    expect(websiteLabel('https://bistro.bg/100%')).toBe('bistro.bg/100%');
     expect(phoneHref('+359 88 123 4567')).toBe('tel:+359881234567');
   });
 });
