@@ -4,6 +4,7 @@ import { createPool } from './db.js';
 import { runMigrations } from './migrate.js';
 import { purgeOldClaimProofs } from './lib/claims.js';
 import { startJob } from './lib/jobs.js';
+import { purgeInvoiceRequests } from './lib/billing.js';
 import { purgeOldReservations } from './lib/reservations.js';
 import { createStorage, ensureBucket } from './lib/storage.js';
 import { recalculateTrustWeights } from './lib/trust.js';
@@ -63,15 +64,16 @@ const stopClaimPurgeJob = claimStorage
     })
   : () => {};
 
-// Retention of reservations (guest names and phones): daily.
-const stopReservationPurgeJob = startJob({
-  name: 'reservations-purge',
+// Retention of reservations (guest names and phones) and closed invoice requests: daily.
+const stopRetentionJob = startJob({
+  name: 'retention',
   everyMs: 24 * 60 * 60 * 1000,
   firstRunAfterMs: 6 * 60 * 1000,
   log: app.log,
   run: async () => {
-    const deleted = await purgeOldReservations(db);
-    if (deleted) app.log.info({ deleted }, 'old reservations deleted');
+    const reservations = await purgeOldReservations(db);
+    const invoiceRequests = await purgeInvoiceRequests(db);
+    if (reservations || invoiceRequests) app.log.info({ reservations, invoiceRequests }, 'old personal data deleted');
   },
 });
 
@@ -79,7 +81,7 @@ const shutdown = async (signal: string) => {
   app.log.info({ signal }, 'shutting down');
   stopTrustJob();
   stopClaimPurgeJob();
-  stopReservationPurgeJob();
+  stopRetentionJob();
   await app.close();
   await db.end();
   process.exit(0);

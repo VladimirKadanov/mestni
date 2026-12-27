@@ -14,9 +14,11 @@ import { registerErrorHandler } from './lib/errors.js';
 import { defaultIdentityDeps, type IdentityDeps } from './lib/identity.js';
 import { photoUrlBuilder } from './lib/serialize.js';
 import { createStorage, type ObjectStorage } from './lib/storage.js';
+import { createStripeGateway, type StripeGateway } from './lib/stripe.js';
 import { registerAuth } from './plugins/auth.js';
 import { adminRoutes } from './routes/admin.js';
 import { authRoutes, CODE_TTL_SEC } from './routes/auth.js';
+import { billingRoutes } from './routes/billing.js';
 import { claimRoutes } from './routes/claims.js';
 import { identityRoutes } from './routes/identity.js';
 import { listRoutes } from './routes/lists.js';
@@ -43,10 +45,12 @@ export interface AppDeps {
   storage?: ObjectStorage | null;
   /** Defaults to Apple's and Google's published keys. Tests pass their own keys and HTTP client. */
   identity?: IdentityDeps;
+  /** Defaults to Stripe from the config (null if not configured). Tests pass a fake. */
+  stripe?: StripeGateway | null;
   logger?: FastifyServerOptions['logger'];
 }
 
-export async function buildApp({ cfg, db, mailer, storage, identity, logger }: AppDeps) {
+export async function buildApp({ cfg, db, mailer, storage, identity, stripe, logger }: AppDeps) {
   const app = Fastify({
     logger: logger ?? { level: cfg.LOG_LEVEL, redact: ['req.headers.authorization'] },
     trustProxy: cfg.TRUST_PROXY,
@@ -94,6 +98,7 @@ export async function buildApp({ cfg, db, mailer, storage, identity, logger }: A
     storage: storage === undefined ? createStorage(cfg) : storage,
     photoUrls: photoUrlBuilder(cfg.PUBLIC_BASE_URL),
     identity: identity ?? defaultIdentityDeps(),
+    stripe: stripe === undefined ? (cfg.stripe ? createStripeGateway(cfg.stripe) : null) : stripe,
   };
   authRoutes(app, deps);
   identityRoutes(app, deps);
@@ -111,6 +116,7 @@ export async function buildApp({ cfg, db, mailer, storage, identity, logger }: A
   statsRoutes(app, deps);
   planRoutes(app, deps);
   offerRoutes(app, deps);
+  billingRoutes(app, deps);
   reservationRoutes(app, deps);
 
   return app;

@@ -17,6 +17,7 @@ import type { Mailer, Notice } from '../lib/email.js';
 import { ApiError, notFound, parse } from '../lib/errors.js';
 import { hideLockedReview, lockReview, sendHiddenNotice, venueNameFor, type HiddenReview } from '../lib/moderation.js';
 import { deleteStoredFiles, processImage, readImageUpload, storageUnavailable } from '../lib/photos.js';
+import { cancelAbandonedSubscriptions } from '../lib/billing.js';
 import { declineUnanswerable } from '../lib/reservations.js';
 import { requireAdmin, requireAuth } from '../plugins/auth.js';
 import { assertVenueExists } from './reviews.js';
@@ -121,7 +122,7 @@ interface Claimant {
 }
 
 export function claimRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Mailer }) {
-  const { db, cfg, storage, mailer } = deps;
+  const { db, cfg, storage, mailer, stripe } = deps;
 
   // ------------------------------------------------------------ claimant
 
@@ -448,6 +449,7 @@ export function claimRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Ma
     ]);
     if (!rowCount) throw notFound('Owner');
     await declineUnanswerable(db, mailer, req.log, [venueId]);
+    await cancelAbandonedSubscriptions(db, stripe, req.log, [venueId], profileId);
     return reply.code(204).send();
   });
 }

@@ -62,6 +62,11 @@ services:
       EMAIL_FROM: ${EMAIL_FROM:-Mestni <no-reply@mestni.app>}
       CONTACT_EMAIL: ${CONTACT_EMAIL:-contact@mestni.app}
       LEGAL_BASE_URL: ${LEGAL_BASE_URL:-https://vladimirkadanov.github.io/mestni}
+      WEB_BASE_URL: ${SITE_URL:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_PRODUCT_ID: ${STRIPE_PRODUCT_ID:-}
+      STRIPE_AUTOMATIC_TAX: ${STRIPE_AUTOMATIC_TAX:-false}
       TRUST_PROXY: ${TRUST_PROXY:-false}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       S3_ENDPOINT: http://storage:8333

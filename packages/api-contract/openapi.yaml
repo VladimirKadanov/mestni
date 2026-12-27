@@ -50,6 +50,10 @@ tags:
       Table reservations (stage 4, part of the paid plan). Always a request
       that the venue confirms or declines; each step is emailed to the other
       side. No payment and no commission.
+  - name: billing
+    description: |
+      Paying for a venue's plan, on the website only: by card through Stripe,
+      or by invoice. The mobile app must not call or link to these.
   - name: admin
     description: |
       Moderation and venue claims, for profiles with role `admin` only (403
@@ -1780,6 +1784,177 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
 
   # ------------------------------------------------------------------- admin
+  /v1/plans:
+    get:
+      operationId: getPlanPrices
+      tags: [billing]
+      security: []
+      summary: What the paid plan costs, for the website only
+      description: |
+        The mobile app must not show this (App Store rule 3.1.3(g)).
+        `cardPayments` is false until Stripe is configured; then offer only the
+        invoice route.
+      responses:
+        '200':
+          description: Prices
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PlanPrices' }
+
+  /v1/venues/{venueId}/subscription:
+    parameters:
+      - $ref: '#/components/parameters/VenueId'
+    get:
+      operationId: getVenueSubscription
+      tags: [billing]
+      summary: The venue's plan and how it is paid (owners and admins)
+      description: |
+        After Stripe sends the owner back with `?checkout=success`, the plan can
+        take a few seconds to appear: poll this until `status` is `active`.
+      responses:
+        '200':
+          description: Plan and payment state
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VenueSubscription' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/venues/{venueId}/billing/checkout:
+    parameters:
+      - $ref: '#/components/parameters/VenueId'
+    post:
+      operationId: createCheckout
+      tags: [billing]
+      summary: Start a card subscription on Stripe's page (owners)
+      description: |
+        Send the browser to `url`. Stripe returns to
+        `/business/venues/{venueId}/plan` on the website (`/en/business/...` for
+        English) with `?checkout=success` or `?checkout=cancelled`. An earlier
+        checkout page of the same venue stops working.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CheckoutInput' }
+      responses:
+        '200':
+          description: Where to send the browser
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RedirectUrl' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`plan_active`: the venue already has a plan, or a subscription with an unpaid renewal'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503':
+          description: '`card_payments_unavailable`: not configured, or Stripe did not answer'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/venues/{venueId}/billing/portal:
+    parameters:
+      - $ref: '#/components/parameters/VenueId'
+    post:
+      operationId: createBillingPortal
+      tags: [billing]
+      summary: Open Stripe's page to change the card, get invoices or cancel
+      description: Only for the owner who subscribed (`canManageBilling`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PortalInput' }
+      responses:
+        '200':
+          description: Where to send the browser
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RedirectUrl' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`no_card_subscription`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503':
+          description: '`card_payments_unavailable`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/venues/{venueId}/billing/invoice-request:
+    parameters:
+      - $ref: '#/components/parameters/VenueId'
+    post:
+      operationId: requestInvoice
+      tags: [billing]
+      summary: Ask for an invoice to pay by bank transfer (owners)
+      description: Emailed to the team, who send the invoice and switch the plan on once it is paid.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvoiceRequestInput' }
+      responses:
+        '201':
+          description: Request sent
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvoiceRequest' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`plan_active` or `invoice_request_pending`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    delete:
+      operationId: withdrawInvoiceRequest
+      tags: [billing]
+      summary: Withdraw the open invoice request (owners)
+      responses:
+        '204': { description: Withdrawn }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/webhooks/stripe:
+    post:
+      operationId: stripeWebhook
+      tags: [billing]
+      security: []
+      summary: For Stripe only
+      description: Signed by Stripe (`Stripe-Signature`). 404 while card payments are not configured.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '204': { description: Processed or not relevant }
+        '400':
+          description: '`invalid_signature`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /v1/admin/reports:
     get:
       operationId: listOpenReports
@@ -2116,7 +2291,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
-          description: '`plan_overlap`: the venue already has a plan in this period'
+          description: '`plan_overlap`: the venue already has a plan in this period, or pays by card'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -2152,6 +2327,56 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/admin/invoice-requests:
+    get:
+      operationId: listInvoiceRequests
+      tags: [admin]
+      summary: Venues that asked for an invoice (100 at most)
+      description: Open ones oldest first, others newest first.
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [open, paid, dismissed], default: open }
+      responses:
+        '200':
+          description: Requests
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminInvoiceRequestList' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /v1/admin/invoice-requests/{requestId}/dismiss:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      operationId: dismissInvoiceRequest
+      tags: [admin]
+      summary: Close an invoice request without a plan
+      description: |
+        The person who asked is emailed the note. A request that was paid is
+        closed by creating the plan with `invoiceRequestId` instead.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [note]
+              properties:
+                note: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        '204': { description: Closed }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   /v1/admin/offers/{offerId}/hide:
     parameters:
@@ -2332,7 +2557,9 @@ components:
                 email_required, sign_in_unavailable, plan_required, plan_overlap, plan_ended,
                 venue_not_claimed, offer_limit_reached, offer_hidden, reservations_unavailable,
                 party_too_large, too_far_ahead, too_soon, reservation_exists,
-                reservation_limit_reached, reservation_closed, internal_error]
+                reservation_limit_reached, reservation_closed, plan_active,
+                invoice_request_pending, no_card_subscription, card_payments_unavailable,
+                invalid_signature, internal_error]
             message: { type: string }
             details:
               type: array
@@ -2881,6 +3108,119 @@ components:
         pendingReservations: { type: integer, description: Requests waiting for an answer }
         contactEmail: { type: string, format: email }
 
+    BillingInterval:
+      type: string
+      enum: [month, year]
+    PlanPrices:
+      type: object
+      required: [currency, cardPayments, prices]
+      properties:
+        currency: { type: string, enum: [EUR] }
+        cardPayments: { type: boolean }
+        prices:
+          type: array
+          items:
+            type: object
+            required: [interval, amountCents]
+            properties:
+              interval: { $ref: '#/components/schemas/BillingInterval' }
+              amountCents: { type: integer }
+    VenueSubscription:
+      type: object
+      required: [plan, source, status, interval, currentPeriodEnd, cancelAtPeriodEnd, canManageBilling, invoiceRequest]
+      properties:
+        plan:
+          oneOf:
+            - $ref: '#/components/schemas/VenuePlan'
+            - type: 'null'
+        source:
+          description: How the current plan is paid; null without a plan
+          oneOf:
+            - type: string
+              enum: [invoice, trial, card]
+            - type: 'null'
+        status:
+          type: string
+          enum: [none, active, past_due, canceled]
+          description: |
+            `past_due`: a card renewal failed; the plan stays on for 14 days while
+            Stripe retries, and the owner should update the card in the portal.
+            `canceled`: an earlier card subscription is over and there is no plan.
+        interval:
+          description: Of the card subscription; null if there never was one
+          oneOf:
+            - $ref: '#/components/schemas/BillingInterval'
+            - type: 'null'
+        currentPeriodEnd: { type: [string, 'null'], format: date-time, description: Of the card subscription }
+        cancelAtPeriodEnd: { type: boolean, description: 'The card subscription was cancelled and ends at `currentPeriodEnd`' }
+        canManageBilling: { type: boolean, description: 'This person subscribed by card and can open the billing portal' }
+        invoiceRequest:
+          description: The open invoice request
+          oneOf:
+            - $ref: '#/components/schemas/InvoiceRequest'
+            - type: 'null'
+    CheckoutInput:
+      type: object
+      additionalProperties: false
+      required: [interval]
+      properties:
+        interval: { $ref: '#/components/schemas/BillingInterval' }
+        locale: { type: string, enum: [bg, en], default: bg }
+    PortalInput:
+      type: object
+      additionalProperties: false
+      properties:
+        locale: { type: string, enum: [bg, en], default: bg }
+    RedirectUrl:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string, format: uri }
+    InvoiceRequestInput:
+      type: object
+      additionalProperties: false
+      required: [companyName, eik, address, email, interval]
+      properties:
+        companyName: { type: string, minLength: 1, maxLength: 200 }
+        eik: { type: string, pattern: '^(\d{9}|\d{13})$', description: 'Bulgarian company number (ЕИК)' }
+        vatNumber: { type: string, description: 'With the country code, e.g. BG123456789' }
+        address: { type: string, minLength: 1, maxLength: 300 }
+        email: { type: string, format: email, maxLength: 254 }
+        interval: { $ref: '#/components/schemas/BillingInterval' }
+    InvoiceRequest:
+      type: object
+      required: [id, companyName, eik, vatNumber, address, email, interval, amountCents, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        companyName: { type: string }
+        eik: { type: string }
+        vatNumber: { type: [string, 'null'] }
+        address: { type: string }
+        email: { type: string }
+        interval: { $ref: '#/components/schemas/BillingInterval' }
+        amountCents: { type: integer, description: The price when it was asked for }
+        status: { type: string, enum: [open, paid, dismissed] }
+        createdAt: { type: string, format: date-time }
+    AdminInvoiceRequestList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/InvoiceRequest'
+              - type: object
+                required: [venue]
+                properties:
+                  venue:
+                    type: object
+                    required: [id, name, nameLatin]
+                    properties:
+                      id: { type: string, format: uuid }
+                      name: { type: string }
+                      nameLatin: { type: [string, 'null'] }
+
     VenueStatsTotals:
       type: object
       required: [views, calls, websiteOpens, menuOpens, highlightViews, highlightOpens, reservations, saves, reviews]
@@ -3001,6 +3341,7 @@ components:
         startsOn: { type: string, format: date, description: Defaults to today }
         endsOn: { type: string, format: date, description: 'Last day, included' }
         includesHighlight: { type: boolean, default: false }
+        invoiceRequestId: { type: string, format: uuid, description: The invoice request this plan answers; closed as paid }
         source: { $ref: '#/components/schemas/PlanSource' }
         note: { type: string, maxLength: 500, description: 'For administrators only, e.g. the invoice number' }
     AdminPlan:

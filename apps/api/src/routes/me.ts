@@ -16,6 +16,7 @@ import {
   type ProfileRow,
   type ReviewRow,
 } from '../lib/serialize.js';
+import { cancelAbandonedSubscriptions } from '../lib/billing.js';
 import { declineUnanswerable, notifyVenue, RESERVATION_FROM, RESERVATION_SELECT, type ReservationRow } from '../lib/reservations.js';
 import { requireAuth } from '../plugins/auth.js';
 import { isTimeCursor, pageQuery } from './reviews.js';
@@ -32,7 +33,7 @@ const patchBody = z
   .refine((b) => Object.keys(b).length > 0, { message: 'Nothing to update' });
 
 export function meRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Mailer }) {
-  const { db, cfg, storage, photoUrls, identity, mailer } = deps;
+  const { db, cfg, storage, photoUrls, identity, mailer, stripe } = deps;
   app.get('/v1/me', async (req) => {
     const auth = requireAuth(req);
     const { rows } = await db.query<ProfileRow>(`select ${PROFILE_COLUMNS} from profiles where id = $1`, [
@@ -106,6 +107,7 @@ export function meRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Maile
     // Venues must not keep a table for someone who is gone.
     for (const r of openReservations) await notifyVenue(db, mailer, req.log, 'cancelled', r);
     await declineUnanswerable(db, mailer, req.log, ownedVenueIds);
+    await cancelAbandonedSubscriptions(db, stripe, req.log, ownedVenueIds, auth.profileId);
     // Apple requires revoking the app's access; best effort, the account is gone either way.
     await revokeAppleTokens(cfg, identity, appleTokens, req.log);
     return reply.code(204).send();

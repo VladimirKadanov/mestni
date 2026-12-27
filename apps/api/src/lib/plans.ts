@@ -33,6 +33,32 @@ export async function requireVenueManager(db: Db, venueId: string, profileId: st
   if (!(await isVenueOwner(db, venueId, profileId)) && !(await isAdmin(db, profileId))) throw forbidden();
 }
 
+export interface ActivePlan {
+  startsOn: string;
+  endsOn: string;
+  includesHighlight: boolean;
+  source: 'invoice' | 'trial' | 'card';
+}
+
+/** Today's plan. Back-to-back periods (a renewal added early) read as one: endsOn is the last day of all. */
+export async function loadActivePlan(db: Queryable, venueId: string): Promise<ActivePlan | null> {
+  const { rows } = await db.query<{ starts_on: string; ends_on: string; includes_highlight: boolean; source: ActivePlan['source'] }>(
+    `with recursive current as (
+       select starts_on, ends_on, includes_highlight, source from venue_active_plans
+        where restaurant_id = $1 order by ends_on desc limit 1
+     ), chain as (
+       select ends_on from current
+       union all
+       select n.ends_on from chain c join venue_plans n
+         on n.restaurant_id = $1 and n.ended_at is null and n.starts_on = c.ends_on + 1
+     )
+     select c.starts_on, (select max(ends_on) from chain) as ends_on, c.includes_highlight, c.source from current c`,
+    [venueId],
+  );
+  const p = rows[0];
+  return p ? { startsOn: p.starts_on, endsOn: p.ends_on, includesHighlight: p.includes_highlight, source: p.source } : null;
+}
+
 export interface Recipient {
   email: string;
   display_name: string | null;
@@ -152,5 +178,52 @@ export function offerRestoredNotice(r: Recipient, venue: VenueNames, title: stri
     : {
         subject: `Оферта на ${name} отново се вижда`,
         text: [greeting(r), `Преразгледахме решението си: офертата „${title}“ на ${name} вече не е скрита.`, 'Местни'].join('\n\n'),
+      };
+}
+
+/** To the team (CONTACT_EMAIL), so in Bulgarian. */
+export function invoiceRequestedNotice(
+  venueName: string,
+  q: { companyName: string; eik: string; vatNumber: string | null; address: string; email: string; interval: 'month' | 'year'; amountCents: number },
+): Notice {
+  return {
+    subject: `Заявка за фактура: ${venueName}`,
+    text: [
+      `Собственикът на ${venueName} иска платен план с плащане по фактура.`,
+      [
+        `План: ${q.interval === 'year' ? '1 година' : '1 месец'}, ${(q.amountCents / 100).toFixed(2).replace('.', ',')} €`,
+        `Фирма: ${q.companyName}`,
+        `ЕИК: ${q.eik}`,
+        ...(q.vatNumber ? [`ДДС номер: ${q.vatNumber}`] : []),
+        `Адрес: ${q.address}`,
+        `Имейл за фактурата: ${q.email}`,
+      ].join('\n'),
+      'Изпратете фактурата, а след като бъде платена, включете плана от приложението: Профил → Администрация → Платени планове.',
+    ].join('\n\n'),
+  };
+}
+
+export function invoiceDismissedNotice(r: Recipient, venue: VenueNames, note: string, cfg: Config): Notice {
+  const name = venueNameFor(r.locale, venue.name, venue.name_latin);
+  return r.locale === 'en'
+    ? {
+        subject: `Your invoice request for ${name}`,
+        text: [
+          greeting(r),
+          `We have closed your request for an invoice for the paid plan of ${name}.`,
+          `Reason: ${note}`,
+          `You can send a new request at any time. Questions? Reply to this email or write to ${cfg.CONTACT_EMAIL}.`,
+          'Mestni',
+        ].join('\n\n'),
+      }
+    : {
+        subject: `Заявката ви за фактура за ${name}`,
+        text: [
+          greeting(r),
+          `Затворихме заявката ви за фактура за платения план на ${name}.`,
+          `Причина: ${note}`,
+          `Можете да изпратите нова заявка по всяко време. Имате въпроси? Отговорете на този имейл или пишете на ${cfg.CONTACT_EMAIL}.`,
+          'Местни',
+        ].join('\n\n'),
       };
 }
