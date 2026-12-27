@@ -1,7 +1,7 @@
 import type { Strings } from '@/i18n/strings';
 import { ApiError } from './errors';
 import { daysBetween, sofiaISODate } from './format';
-import type { LocationProblem } from './location';
+import type { LocationProblem } from './locationProblem';
 import type { Review } from './types';
 
 /**

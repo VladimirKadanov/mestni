@@ -1,0 +1,309 @@
+import type { Metadata } from 'next';
+import { headers } from 'next/headers';
+import type { ReactNode } from 'react';
+import { fill, plural } from '@/i18n/translate';
+import {
+  cityName,
+  cuisineName,
+  phoneHref,
+  priceLabel,
+  reviewCountLabel,
+  venueAltName,
+  venueName,
+  websiteHref,
+  websiteLabel,
+} from '@/lib/format';
+import { canClaim } from '@/lib/owner';
+import type { VenueDetail } from '@/lib/types';
+import { canConfirmVisit } from '@/lib/visit';
+import { deleteReply, saveReply } from '~/actions/venue';
+import { ActionForm } from '~/components/ActionForm';
+import { ConfirmVisit } from '~/components/ConfirmVisit';
+import { Link } from '~/components/Link';
+import { Review } from '~/components/Review';
+import { SaveMenu } from '~/components/SaveMenu';
+import { Score } from '~/components/Score';
+import { getMe, publicCall, signInHref } from '~/lib/api';
+import { findCity, getVenue } from '~/lib/data';
+import { siteUrl } from '~/lib/env';
+import { hoursLines } from '~/lib/hours';
+import { getI18n, type I18n } from '~/lib/i18n';
+import { venueJsonLd } from '~/lib/jsonld';
+import { locateProblems } from '~/lib/locate';
+import { pageMeta } from '~/lib/meta';
+import { photoSrc } from '~/lib/photos';
+import { one, withQuery } from '~/lib/routes';
+
+type Props = PageProps<'/[locale]/venue/[id]'>;
+
+const STRIP = 8;
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const i18n = await getI18n(params);
+  const v = await getVenue((await params).id);
+  const city = await findCity(v.citySlug);
+  const names = { name: venueName(v, i18n.locale), city: city ? cityName(city, i18n.locale) : '' };
+  return pageMeta(
+    i18n,
+    `/venue/${v.id}`,
+    `${names.name}, ${names.city}`,
+    fill(i18n.w.meta.venueDescription, names),
+    v.coverPhoto ? photoSrc(v.coverPhoto.urls.large) : undefined,
+  );
+}
+
+export default async function VenuePage({ params, searchParams }: Props) {
+  const i18n = await getI18n(params);
+  const { t, w, to, locale } = i18n;
+  const v = await getVenue((await params).id);
+  const path = `/venue/${v.id}`;
+  const cursor = one((await searchParams).cursor);
+  const [me, city, reviews, photos, nonce] = await Promise.all([
+    getMe(),
+    findCity(v.citySlug),
+    publicCall((api) =>
+      api.GET('/v1/venues/{venueId}/reviews', { params: { path: { venueId: v.id }, query: { limit: 20, ...(cursor ? { cursor } : {}) } } }),
+    ),
+    v.photoCount
+      ? publicCall((api) => api.GET('/v1/venues/{venueId}/photos', { params: { path: { venueId: v.id }, query: { limit: STRIP } } }))
+      : null,
+    headers().then((h) => h.get('x-nonce') ?? undefined),
+  ]);
+  const name = venueName(v, locale);
+  const alt = venueAltName(v, locale);
+  const canReview = v.status === 'active' && !v.viewer.isOwner;
+  const site = siteUrl();
+
+  return (
+    <div className="wrap stack-lg">
+      <script
+        type="application/ld+json"
+        nonce={nonce}
+        dangerouslySetInnerHTML={{ __html: venueJsonLd(v, site + to(path), site, city ? cityName(city, locale) : '') }}
+      />
+      <header className="stack">
+        {city ? (
+          <nav className="crumbs" aria-label={w.venue.breadcrumb}>
+            <Link href={to(`/${city.slug}`)}>{cityName(city, locale)}</Link>
+            {v.cuisines[0] ? (
+              <>
+                {' / '}
+                <Link href={to(`/${city.slug}/rankings/${v.cuisines[0].slug}`)}>{cuisineName(v.cuisines[0], locale)}</Link>
+              </>
+            ) : null}
+          </nav>
+        ) : null}
+        <div className="venue-head">
+          <div className="stack-sm">
+            <h1>{name}</h1>
+            {alt ? <p className="quiet">{alt}</p> : null}
+            <p>
+              {[
+                v.score.reviewCount ? reviewCountLabel(v.score.reviewCount, t, locale) : null,
+                ...v.cuisines.map((c) => cuisineName(c, locale)),
+                priceLabel(v.priceLevel),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+            {v.status === 'closed' || v.isClaimed ? (
+              <p className="row">
+                {v.status === 'closed' ? <span className="badge warm">{t.venue.closed}</span> : null}
+                {v.isClaimed ? <span className="badge">{t.venue.claimed}</span> : null}
+              </p>
+            ) : null}
+          </div>
+          <Score score={v.score} i18n={i18n} large />
+        </div>
+        {v.score.value == null ? <p className="quiet reading">{t.venue.noScoreExplain}</p> : null}
+        {photos?.items.length ? (
+          <div className="stack-sm">
+            <div className="photos">
+              {photos.items.map((p) => (
+                <a key={p.id} href={photoSrc(p.urls.large)}>
+                  <img
+                    src={photoSrc(p.urls.thumb)}
+                    alt={fill(w.venue.photoAlt, { venue: name, name: p.author.displayName ?? t.review.anonymous })}
+                  />
+                </a>
+              ))}
+            </div>
+            {v.photoCount > photos.items.length ? (
+              <p>
+                <Link href={to(`${path}/photos`)}>{plural(w.venue.allPhotos, v.photoCount, locale)}</Link>
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </header>
+
+      <div className="two">
+        <section className="stack" aria-labelledby="reviews">
+          <h2 id="reviews">{t.venue.reviewsTitle}</h2>
+          {v.myReview && canConfirmVisit(v.myReview) ? (
+            <ConfirmVisit
+              locale={locale}
+              reviewId={v.myReview.id}
+              words={{
+                explain: t.visit.explain,
+                confirm: t.visit.confirm,
+                busy: t.visit.locating,
+                problems: { ...locateProblems(t), timeout: t.visit.timeout },
+              }}
+            />
+          ) : null}
+          {reviews.items.length ? (
+            <ul className="reviews">
+              {reviews.items.map((r) => (
+                <li key={r.id}>
+                  <Review review={r} i18n={i18n} venueName={name}>
+                    {v.viewer.isOwner ? <ReplyControls venue={v} review={r} i18n={i18n} /> : null}
+                    {me?.id === r.author.id ? null : (
+                      <p className="small">
+                        <Link className="quiet" href={to(`/report/${r.id}`)} rel="nofollow">
+                          {t.review.report}
+                        </Link>
+                      </p>
+                    )}
+                  </Review>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>{t.venue.noReviews}</p>
+          )}
+          {reviews.nextCursor ? (
+            <p>
+              <Link className="btn second" href={to(withQuery(path, { cursor: reviews.nextCursor }))}>
+                {t.venue.loadMore}
+              </Link>
+            </p>
+          ) : null}
+        </section>
+
+        <aside className="stack">
+          <div className="stack-sm save-actions">
+            {canReview ? (
+              <Link className="btn" href={to(`${path}/review`)}>
+                {v.myReview ? t.venue.editReview : t.venue.writeReview}
+              </Link>
+            ) : null}
+            {me ? (
+              <SaveMenu venue={v} i18n={i18n} />
+            ) : (
+              <Link className="btn second" href={signInHref(locale, path)}>
+                {w.venue.signInToSave}
+              </Link>
+            )}
+          </div>
+          {v.viewer.isOwner ? (
+            <div className="card stack-sm">
+              <p>{t.owner.youOwn}</p>
+              <Link href={to(`${path}/edit`)}>{t.owner.editDetails}</Link>
+            </div>
+          ) : null}
+          <Facts venue={v} i18n={i18n} />
+          {canClaim(v) ? (
+            <p className="small">
+              <Link href={to(`${path}/claim`)}>{t.claim.link}</Link>
+            </p>
+          ) : null}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function Facts({ venue: v, i18n }: { venue: VenueDetail; i18n: I18n }) {
+  const { t, w, to, locale } = i18n;
+  const at = `${v.location.lat},${v.location.lng}`;
+  const rows: [string, ReactNode][] = [];
+  if (v.address) rows.push([t.venue.address, v.address]);
+  rows.push([
+    t.venue.location,
+    <span className="row" key="map">
+      <Link href={to(withQuery('/map', { lat: v.location.lat, lng: v.location.lng, zoom: 17, city: v.citySlug }))}>{w.venue.onMap}</Link>
+      <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(at)}`} rel="noopener noreferrer">
+        {t.venue.directions}
+      </a>
+    </span>,
+  ]);
+  if (v.openingHours) {
+    rows.push([
+      t.venue.hours,
+      hoursLines(v.openingHours, locale).map((line, i) => (
+        <span key={i} style={{ display: 'block' }}>
+          {line}
+        </span>
+      )),
+    ]);
+  }
+  if (v.phone) rows.push([t.venue.phone, <a key="phone" href={phoneHref(v.phone)}>{v.phone}</a>]);
+  if (v.website) {
+    rows.push([
+      t.venue.website,
+      <a key="site" href={websiteHref(v.website)} rel="noopener noreferrer nofollow">
+        {websiteLabel(v.website)}
+      </a>,
+    ]);
+  }
+  if (v.menuUrl) {
+    rows.push([
+      t.venueExtras.menu,
+      <a key="menu" href={v.menuUrl} rel="noopener noreferrer nofollow">
+        {t.venueExtras.menuValue}
+      </a>,
+    ]);
+  }
+  return (
+    <section className="card stack" aria-labelledby="about">
+      <h2 id="about">{w.venue.details}</h2>
+      <dl className="facts">
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+/** For the venue's owner, under each review. */
+function ReplyControls({ venue, review, i18n }: { venue: VenueDetail; review: VenueReview; i18n: I18n }) {
+  const { t, locale } = i18n;
+  const id = `reply-${review.id}`;
+  return (
+    <details>
+      <summary>{review.ownerReply ? t.ownerReply.edit : t.ownerReply.reply}</summary>
+      <div className="stack" style={{ paddingTop: 12 }}>
+        <ActionForm action={saveReply.bind(null, locale, venue.id, review.id)} submit={t.ownerReply.send}>
+          <div className="field">
+            <label htmlFor={id}>{t.ownerReply.bodyLabel}</label>
+            <textarea
+              className="input"
+              id={id}
+              name="body"
+              maxLength={2000}
+              required
+              defaultValue={review.ownerReply?.body}
+              placeholder={t.ownerReply.placeholder}
+            />
+            <p className="small quiet">{t.ownerReply.publicNote}</p>
+          </div>
+        </ActionForm>
+        {review.ownerReply ? (
+          <ActionForm
+            action={deleteReply.bind(null, locale, venue.id, review.id)}
+            submit={t.ownerReply.delete}
+            tone="link"
+            confirm={`${t.ownerReply.deleteConfirmTitle}\n\n${t.ownerReply.deleteConfirmBody}`}
+          />
+        ) : null}
+      </div>
+    </details>
+  );
+}
+
+type VenueReview = Parameters<typeof Review>[0]['review'];

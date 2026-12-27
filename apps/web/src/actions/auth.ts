@@ -1,0 +1,91 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import type { Locale } from '@/i18n/strings';
+import { ApiError, errorMessage } from '@/lib/errors';
+import { looksLikeEmail } from '@/lib/format';
+import { authedCall, publicCall } from '~/lib/api';
+import { text, type FormState } from '~/lib/form';
+import { href, safeNext, withQuery } from '~/lib/routes';
+import { clearSession, getPendingSignIn, setPendingSignIn, setSession } from '~/lib/session';
+import { actionI18n, signInIfNeeded } from './shared';
+
+export async function sendCode(locale: Locale, next: string, _: FormState, form: FormData): Promise<FormState> {
+  const { t, to, locale: lang } = actionI18n(locale);
+  const email = text(form, 'email');
+  if (!looksLikeEmail(email)) return { error: t.auth.emailInvalid, fields: ['email'] };
+  try {
+    await publicCall((api) => api.POST('/v1/auth/email/start', { body: { email, locale: lang } }));
+  } catch (err) {
+    if (err instanceof ApiError && err.code === 'validation_error') return { error: t.auth.emailInvalid, fields: ['email'] };
+    return { error: errorMessage(err, t) };
+  }
+  await setPendingSignIn({ email, next: safeNext(next) });
+  redirect(to('/sign-in/code'));
+}
+
+export async function resendCode(locale: Locale): Promise<FormState> {
+  const { t, w, to, locale: lang } = actionI18n(locale);
+  const pending = await getPendingSignIn();
+  if (!pending) redirect(to('/sign-in'));
+  try {
+    await publicCall((api) => api.POST('/v1/auth/email/start', { body: { email: pending.email, locale: lang } }));
+  } catch (err) {
+    return { error: errorMessage(err, t) };
+  }
+  await setPendingSignIn(pending);
+  return { ok: w.auth.codeSentAgain };
+}
+
+export async function verifyCode(locale: Locale, _: FormState, form: FormData): Promise<FormState> {
+  const { t, to, locale: lang } = actionI18n(locale);
+  const pending = await getPendingSignIn();
+  if (!pending) redirect(to('/sign-in'));
+  const code = text(form, 'code').replace(/\s/g, '');
+  if (!/^\d{6}$/.test(code)) return { error: t.auth.invalidCode, fields: ['code'] };
+  let session;
+  try {
+    session = await publicCall((api) => api.POST('/v1/auth/email/verify', { body: { email: pending.email, code } }));
+  } catch (err) {
+    return { error: errorMessage(err, t), fields: ['code'] };
+  }
+  await setSession(session.token, session.expiresAt);
+  // New accounts start in Bulgarian: remember the language they signed up in, for later emails.
+  if (session.isNewUser && lang !== session.user.locale) {
+    await authedCall((api) => api.PATCH('/v1/me', { body: { locale: lang } })).catch(() => {});
+  }
+  const next = safeNext(pending.next);
+  redirect(session.user.displayName ? next : withQuery(to('/welcome'), { next }));
+}
+
+export async function saveName(locale: Locale, next: string, _: FormState, form: FormData): Promise<FormState> {
+  const i18n = actionI18n(locale);
+  const displayName = text(form, 'displayName');
+  if (!displayName) return { error: i18n.t.displayName.required, fields: ['displayName'] };
+  try {
+    await authedCall((api) => api.PATCH('/v1/me', { body: { displayName } }));
+  } catch (err) {
+    signInIfNeeded(err, i18n, '/profile');
+    return { error: errorMessage(err, i18n.t), fields: ['displayName'] };
+  }
+  redirect(safeNext(next));
+}
+
+export async function signOut(locale: Locale): Promise<FormState> {
+  // Signed out here even if the API can't be reached.
+  await authedCall((api) => api.POST('/v1/auth/logout')).catch(() => {});
+  await clearSession();
+  redirect(href(actionI18n(locale).locale, '/'));
+}
+
+export async function deleteAccount(locale: Locale): Promise<FormState> {
+  const i18n = actionI18n(locale);
+  try {
+    await authedCall((api) => api.DELETE('/v1/me'));
+  } catch (err) {
+    signInIfNeeded(err, i18n, '/profile');
+    return { error: errorMessage(err, i18n.t) };
+  }
+  await clearSession();
+  redirect(i18n.to('/'));
+}
