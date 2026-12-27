@@ -9,6 +9,7 @@ import { Screen } from '@/components/Screen';
 import { ErrorState, Loading } from '@/components/StateView';
 import { useI18n } from '@/i18n/I18nProvider';
 import { confirmDestructive } from '@/lib/confirm';
+import { photoErrorMessage } from '@/lib/photos';
 import { uploadOwnerPhoto } from '@/lib/photoUpload';
 import { useVenue } from '@/lib/queries';
 import { MAX_OWNER_PHOTOS } from '@/lib/revenue';
@@ -25,6 +26,7 @@ export default function OwnerPhotosScreen() {
   if (venue.isPending) return <Loading />;
   if (venue.isError) return <ErrorState error={venue.error} onRetry={() => void venue.refetch()} />;
   const photos = venue.data.ownerPhotos;
+  const limit = fill(t.managePhotos.limit, { max: MAX_OWNER_PHOTOS });
   const waiting = queue.photos.filter((p) => p.status !== 'done').length;
 
   const upload = async () => {
@@ -66,7 +68,7 @@ export default function OwnerPhotosScreen() {
       <FormError error={remove.error} />
 
       {photos.length >= MAX_OWNER_PHOTOS ? (
-        <Text variant="body">{fill(t.managePhotos.limit, { max: MAX_OWNER_PHOTOS })}</Text>
+        <Text variant="body">{limit}</Text>
       ) : (
         <>
           <Text variant="label" tone="secondary">
@@ -78,6 +80,9 @@ export default function OwnerPhotosScreen() {
             onAdd={queue.add}
             onRemove={queue.remove}
             disabled={queue.uploading}
+            errorText={(code, strings) =>
+              code === 'photo_limit_reached' ? limit : photoErrorMessage(code, strings)
+            }
           />
         </>
       )}

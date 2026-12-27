@@ -560,9 +560,9 @@ const bg = {
 
   ads: {
     label: 'Реклама',
-    highlightedBy: 'Платено от заведението',
+    highlightedBy: 'Заведение с платен план',
     why: 'Защо виждам това?',
-    explanation: 'Това място плаща за платения план на Местни и затова се показва тук. От платилите места в града се избира едно на случаен принцип, а не според теб. Плащането не променя оценките, търсенето и класациите.',
+    explanation: 'Това място е с платен план на Местни и затова се показва тук. От местата с платен план в града се избира едно на случаен принцип, а не според теб. Плащането не променя оценките, търсенето и класациите.',
   },
   offers: {
     title: 'Оферти',
@@ -642,7 +642,7 @@ const bg = {
     planUntil: 'До {date} включително.',
     planHighlight: 'Включва и рекламно показване в „Открий“ и „Търсене“.',
     planNone: 'Няма активен платен план',
-    planNoneBody: 'С платен план мястото публикува оферти, приема резервации и се показва като реклама. Статистиката и снимките са безплатни. За въпроси: {email}',
+    planNoneBody: 'Офертите и резервациите са част от платения план. Статистиката и снимките са безплатни. За въпроси: {email}',
     planNeeded: 'Нужен е платен план. За въпроси: {email}',
     offers: 'Оферти',
     offersEntry: 'Публикувай и редактирай',
@@ -678,6 +678,7 @@ const bg = {
     save: 'Публикувай',
     saveEdit: 'Запази',
     limit: 'Мястото вече има най-големия брой активни и предстоящи оферти. Изтрий някоя, за да добавиш нова.',
+    gone: 'Тази оферта вече я няма.',
     hiddenError: 'Офертата е скрита от екипа и не може да се променя.',
     ended: 'Няма активен платен план.',
     hide: 'Скрий офертата',
@@ -746,6 +747,7 @@ const bg = {
   },
   adminPlans: {
     title: 'Платени планове',
+    requestClosed: 'Заявката за фактура вече е затворена. Отвори плановете на мястото отново, за да добавиш план без нея.',
     entry: 'Активни планове и заявки за фактура',
     requests: 'Заявки за фактура',
     plans: 'Планове',
@@ -1335,9 +1337,9 @@ const en: Strings = {
   },
   ads: {
     label: 'Advertisement',
-    highlightedBy: 'Paid for by the venue',
+    highlightedBy: 'Venue on the paid plan',
     why: 'Why am I seeing this?',
-    explanation: 'This venue pays for the Mestni paid plan, which is why it is shown here. One of the city’s paying venues is picked at random, not based on you. Paying never changes scores, search or rankings.',
+    explanation: 'This venue is on the Mestni paid plan, which is why it is shown here. One of the city’s venues on the plan is picked at random, not based on you. Paying never changes scores, search or rankings.',
   },
   offers: {
     title: 'Offers',
@@ -1417,7 +1419,7 @@ const en: Strings = {
     planUntil: 'Through {date}.',
     planHighlight: 'Includes being shown as an advertisement in Discover and Search.',
     planNone: 'No active paid plan',
-    planNoneBody: 'With a paid plan the venue publishes offers, takes reservations and is shown as an advertisement. Statistics and photos are free. Questions: {email}',
+    planNoneBody: 'Offers and reservations are part of the paid plan. Statistics and photos are free. Questions: {email}',
     planNeeded: 'This needs a paid plan. Questions: {email}',
     offers: 'Offers',
     offersEntry: 'Publish and edit',
@@ -1453,6 +1455,7 @@ const en: Strings = {
     save: 'Publish',
     saveEdit: 'Save',
     limit: 'The venue already has the most running and upcoming offers it can. Delete one to add another.',
+    gone: 'This offer is no longer here.',
     hiddenError: 'The team has hidden this offer and it can’t be changed.',
     ended: 'There is no active paid plan.',
     hide: 'Hide the offer',
@@ -1521,6 +1524,7 @@ const en: Strings = {
   },
   adminPlans: {
     title: 'Paid plans',
+    requestClosed: 'The invoice request is already closed. Open the venue’s plans again to add one without it.',
     entry: 'Active plans and invoice requests',
     requests: 'Invoice requests',
     plans: 'Plans',

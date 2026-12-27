@@ -183,7 +183,7 @@ function Settings({
     const more = step(scale, draft[key], 1);
     const set = (n: number) => {
       setDraft((d) => ({ ...d, [key]: n }));
-      save.reset();
+      if (!save.isPending) save.reset();
     };
     return (
       <Stepper

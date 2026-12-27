@@ -21,11 +21,11 @@ const bg = strings.bg;
 const winter = (hhmm: string) => new Date(`2027-01-15T${hhmm}:00+02:00`);
 
 describe('reservation times', () => {
-  it('offer half hours from 08:00 to 23:30 on a later day', () => {
+  it('offer half hours from 07:00 to 23:30 on a later day', () => {
     const slots = timeSlots('2027-01-16', { minNoticeHours: 2 }, winter('12:00'));
-    expect(slots[0]).toBe('08:00');
+    expect(slots[0]).toBe('07:00');
     expect(slots.at(-1)).toBe('23:30');
-    expect(slots).toHaveLength(32);
+    expect(slots).toHaveLength(34);
   });
 
   it('respect the notice by the clock in Sofia, in winter and summer', () => {

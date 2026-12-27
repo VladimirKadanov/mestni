@@ -5,7 +5,7 @@ import { Button, Text, TextField, colors, space } from '@mestni/ui';
 import { FormError } from '@/components/revenue/FormError';
 import { DateStepper } from '@/components/revenue/Stepper';
 import { Screen } from '@/components/Screen';
-import { ErrorState, Loading } from '@/components/StateView';
+import { EmptyState, ErrorState, Loading } from '@/components/StateView';
 import { useI18n } from '@/i18n/I18nProvider';
 import { errorCode } from '@/lib/errors';
 import { shiftISODate, sofiaISODate } from '@/lib/format';
@@ -25,10 +25,15 @@ import type { ManagedOffer } from '@/lib/types';
 /** Add an offer, or edit one (`offerId`) (modal). */
 export default function OfferScreen() {
   const { id, offerId } = useLocalSearchParams<{ id: string; offerId?: string }>();
+  const { t } = useI18n();
+  const router = useRouter();
   const manage = useVenueManagement(id);
   if (manage.isPending) return <Loading />;
   if (manage.isError) return <ErrorState error={manage.error} onRetry={() => void manage.refetch()} />;
   const offer = offerId ? manage.data.offers.find((o) => o.id === offerId) : undefined;
+  if (offerId && !offer) {
+    return <EmptyState message={t.manageOffers.gone} actions={[{ label: t.common.back, onPress: () => router.back() }]} />;
+  }
   return <OfferForm venueId={id} offer={offer ?? null} />;
 }
 

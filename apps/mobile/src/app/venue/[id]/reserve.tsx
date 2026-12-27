@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { Button, Chip, Text, TextField, colors, space } from '@mestni/ui';
 import { ChipRow } from '@/components/ChipRow';
@@ -35,7 +35,8 @@ export default function ReserveScreen() {
   const venue = useVenue(id);
   // Kept from the first load: a refetch that says "no longer" must not wipe the form and its error.
   const [rules, setRules] = useState<ReservationRules | null>(null);
-  if (venue.data?.reservations && !rules) setRules(venue.data.reservations);
+  const latest = venue.data?.reservations;
+  if (latest && latest !== rules) setRules(latest);
   if (venue.isPending) return <Loading />;
   if (venue.isError) return <ErrorState error={venue.error} onRetry={() => void venue.refetch()} />;
   if (!rules) {
@@ -50,8 +51,8 @@ function ReserveForm({ venue, rules }: { venue: VenueDetail; rules: ReservationR
   const { t, locale, fill, plural } = useI18n();
   const router = useRouter();
   const { me } = useAuth();
-  const days = useMemo(() => bookableDays(rules), [rules]);
-  const [draft, setDraft] = useState<ReservationDraft>({
+  const days = bookableDays(rules);
+  const [entered, setDraft] = useState<ReservationDraft>({
     date: days[0] ?? '',
     time: null,
     partySize: Math.min(2, rules.maxPartySize),
@@ -61,12 +62,26 @@ function ReserveForm({ venue, rules }: { venue: VenueDetail; rules: ReservationR
   });
   const [bad, setBad] = useState<ReservationField[]>([]);
   const create = useCreateReservation(venue.id);
-  const slots = draft.date ? timeSlots(draft.date, rules) : [];
+  const date = days.includes(entered.date) ? entered.date : (days[0] ?? '');
+  const slots = date ? timeSlots(date, rules) : [];
+  // What was entered, within the rules and the times that still stand.
+  const draft: ReservationDraft = {
+    ...entered,
+    date,
+    time: entered.time && date === entered.date && slots.includes(entered.time) ? entered.time : null,
+    partySize: Math.min(entered.partySize, rules.maxPartySize),
+  };
 
   const set = <K extends keyof ReservationDraft>(key: K, value: ReservationDraft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }));
     setBad((b) => b.filter((f) => f !== key));
-    create.reset();
+    // Resetting a request on its way would lose its answer.
+    if (!create.isPending) create.reset();
+  };
+
+  const setDay = (day: string) => {
+    set('time', draft.time && timeSlots(day, rules).includes(draft.time) ? draft.time : null);
+    set('date', day);
   };
 
   const submit = () => {
@@ -142,9 +157,7 @@ function ReserveForm({ venue, rules }: { venue: VenueDetail; rules: ReservationR
             options={days.map((d) => ({ value: d, label: shortDay(d, t) }))}
             selected={draft.date}
             onSelect={(d) => {
-              if (!d) return;
-              set('date', d);
-              if (draft.time && !timeSlots(d, rules).includes(draft.time)) set('time', null);
+              if (d) setDay(d);
             }}
           />
         </View>

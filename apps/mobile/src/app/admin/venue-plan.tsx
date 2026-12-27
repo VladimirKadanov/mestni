@@ -12,6 +12,7 @@ import { DateStepper } from '@/components/revenue/Stepper';
 import { Screen } from '@/components/Screen';
 import { ErrorState, Loading } from '@/components/StateView';
 import { useI18n } from '@/i18n/I18nProvider';
+import { errorCode } from '@/lib/errors';
 import { shiftISODate, sofiaISODate, venueName } from '@/lib/format';
 import { useVenue } from '@/lib/queries';
 import { planEnd } from '@/lib/revenue';
@@ -33,6 +34,8 @@ function VenuePlan() {
   const venue = useVenue(venueId);
   const plans = useAdminPlans(venueId);
   const [result, setResult] = useState<ModerationResult | null>(null);
+  // The first plan settles the invoice request; later ones have none.
+  const [settled, setSettled] = useState(false);
   const forbidden = useLeaveOnForbidden(plans.error);
   if (forbidden || venue.isPending || plans.isPending) return <Loading />;
   if (venue.isError) return <ErrorState error={venue.error} onRetry={() => void venue.refetch()} />;
@@ -51,9 +54,12 @@ function VenuePlan() {
         key={plans.data.map((p) => p.id + p.status).join()}
         venueId={venueId}
         plans={plans.data}
-        requestId={result ? undefined : requestId}
+        requestId={settled ? undefined : requestId}
         months={interval === 'month' ? 1 : 12}
-        onDone={setResult}
+        onDone={(r) => {
+          setSettled(true);
+          setResult(r);
+        }}
       />
     </Screen>
   );
@@ -137,7 +143,13 @@ function NewPlan({
         </View>
       </View>
       <TextField label={t.adminPlans.note} value={note} onChangeText={setNote} maxLength={500} />
-      <FormError error={create.error} />
+      {requestId && errorCode(create.error) === 'not_found' ? (
+        <Text variant="body" tone="primary" accessibilityLiveRegion="polite">
+          {t.adminPlans.requestClosed}
+        </Text>
+      ) : (
+        <FormError error={create.error} />
+      )}
       <Button label={t.adminPlans.create} loading={create.isPending} onPress={submit} />
     </Card>
   );

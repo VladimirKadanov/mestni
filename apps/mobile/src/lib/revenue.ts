@@ -29,7 +29,7 @@ export const MAX_GUEST_NAME = 80;
 
 // ------------------------------------------------------------------ reservations: guest
 
-const FIRST_SLOT = 8 * 60;
+const FIRST_SLOT = 7 * 60;
 const LAST_SLOT = 23 * 60 + 30;
 
 /**

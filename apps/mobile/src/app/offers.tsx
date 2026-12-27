@@ -28,7 +28,6 @@ export default function OffersScreen() {
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Badge label={t.ads.label} tone="primary" />
             <Text variant="caption" tone="secondary">
               {t.offers.intro}
             </Text>
@@ -47,11 +46,12 @@ export default function OffersScreen() {
         renderItem={({ item }) => (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${item.title}, ${venueName(item.venue, locale)}`}
+            accessibilityLabel={`${t.ads.label}: ${item.title}, ${venueName(item.venue, locale)}`}
             onPress={() => router.push({ pathname: '/venue/[id]', params: { id: item.venue.id } })}
             style={({ pressed }) => pressed && { opacity: 0.8 }}
           >
             <Card style={styles.card}>
+              <Badge label={t.ads.label} tone="primary" />
               <OfferText offer={item} />
               <View>
                 <Text variant="bodyStrong" tone="primary">
