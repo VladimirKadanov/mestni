@@ -1,0 +1,53 @@
+import 'server-only';
+import { notFound } from 'next/navigation';
+import { cache } from 'react';
+import { ApiError } from '@/lib/errors';
+import type { City, CuisineWithCount, VenueDetail } from '@/lib/types';
+import { publicCall, viewerCall } from './api';
+import { isUuid } from './routes';
+
+/** Small answers that rarely change, kept in memory so every page doesn't ask again. */
+function remember<T>(ttlMs: number, load: (key: string) => Promise<T>): (key: string) => Promise<T> {
+  const kept = new Map<string, { until: number; value: Promise<T> }>();
+  return (key) => {
+    const hit = kept.get(key);
+    if (hit && hit.until > Date.now()) return hit.value;
+    const value = load(key);
+    kept.set(key, { until: Date.now() + ttlMs, value });
+    value.catch(() => kept.delete(key));
+    return value;
+  };
+}
+
+const TEN_MINUTES = 10 * 60_000;
+
+const cities = remember(TEN_MINUTES, () => publicCall((api) => api.GET('/v1/cities')).then((r) => r.items));
+export const getCities = (): Promise<City[]> => cities('');
+
+const cuisines = remember(TEN_MINUTES, (city) =>
+  publicCall((api) => api.GET('/v1/cuisines', { params: { query: { city } } })).then((r) => r.items),
+);
+/** Cuisines with how many venues each has in the city. The city must come from `getCities`. */
+export const getCuisines = (city: City): Promise<CuisineWithCount[]> => cuisines(city.slug);
+
+export async function findCity(slug: string | undefined): Promise<City | null> {
+  return (await getCities()).find((c) => c.slug === slug) ?? null;
+}
+
+/** The city for pages without one in the address: the first the API lists as Sofia, else the first. */
+export async function defaultCity(): Promise<City> {
+  const all = await getCities();
+  const city = all.find((c) => c.slug === 'sofia') ?? all[0];
+  if (!city) notFound();
+  return city;
+}
+
+export const getVenue = cache(async (id: string): Promise<VenueDetail> => {
+  if (!isUuid(id)) notFound();
+  try {
+    return await viewerCall((api) => api.GET('/v1/venues/{venueId}', { params: { path: { venueId: id } } }));
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) notFound();
+    throw err;
+  }
+});

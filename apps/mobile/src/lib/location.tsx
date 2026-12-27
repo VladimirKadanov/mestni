@@ -1,3 +1,4 @@
+import type { LocationProblem } from './locationProblem';
 import * as Location from 'expo-location';
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
@@ -170,7 +171,7 @@ export function useLocation(): LocationContextValue {
   return ctx;
 }
 
-export type LocationProblem = 'denied' | 'blocked' | 'servicesOff' | 'timeout' | 'unavailable';
+export type { LocationProblem };
 
 /** Statuses that need the explanation card. */
 export function isLocationProblem(status: LocationStatus): status is LocationProblem {

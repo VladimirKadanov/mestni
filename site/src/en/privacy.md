@@ -6,7 +6,7 @@ Effective \[DATE\].
 
 The controller of your personal data is \[OPERATOR\], UIC \[UIC\], registered at \[ADDRESS\] ("Mestni", "we"). For any question about your personal data, write to \[EMAIL\].
 
-This policy explains how we process personal data when you use the Mestni mobile app for iOS and Android and its related services.
+This policy explains how we process personal data when you use the Mestni mobile app for iOS and Android, the Mestni website and related services. "The app" below also means the website, unless we say otherwise.
 
 ## 2. What data we collect
 
@@ -29,6 +29,8 @@ This policy explains how we process personal data when you use the Mestni mobile
 
 **Signing in with Apple or Google.** If you choose to sign in with Apple or Google, that provider gives us your email address and an identifier of your account with them; Apple may also give us the name you choose to share. We use this data only to sign you in. The name only fills in your display name if you have not set one, and you can change it. Apple may give us a private relay address instead of your real email; we treat it like any other email address. We do not receive your Apple or Google password or your contacts. If the email address matches an existing Mestni account, the sign-in is linked to that account.
 
+**Cookies on the website.** The website uses only two cookies, both strictly necessary: one keeps you signed in (up to 180 days, or until you sign out), and one remembers the email address you are signing in with for up to 15 minutes. Neither is used to follow you, so we do not ask for consent to them.
+
 We do not use ads, advertising identifiers or analytics tools. We do not sell personal data.
 
 ## 3. Legal bases
@@ -50,7 +52,7 @@ A venue's overall score is calculated from user reviews. To limit the effect of 
 
 - **Hosting**: \[HOSTING\], where the database and photos are stored, in the European Union.
 - **Email delivery**: \[EMAIL PROVIDER\], for sign-in codes, moderation notices and decisions on venue claims.
-- **Maps**: on iPhone the map is shown by Apple Maps, on Android by Google Maps. When you open the map, your device loads map tiles directly from Apple or Google, which receive your IP address and the area shown under their own privacy policies.
+- **Maps**: on iPhone the map is shown by Apple Maps, on Android by Google Maps and on the website by OpenFreeMap. When you open the map, your device loads map tiles directly from Apple, Google or OpenFreeMap, which receive your IP address and the area shown under their own privacy policies.
 - **App stores**: Apple App Store and Google Play process data when you download the app, under their own terms.
 - **Authorities**: when the law requires it.
 

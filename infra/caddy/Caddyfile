@@ -1,0 +1,19 @@
+# HTTPS for the website and the API. Caddy gets and renews the certificates by
+# itself once both domains point at this server. It replaces any
+# X-Forwarded-For a visitor sends with their real address, which is what lets
+# the API use TRUST_PROXY=true.
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy web:3001
+}
+
+www.{$SITE_DOMAIN} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy api:3000
+}

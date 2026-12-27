@@ -73,6 +73,28 @@ jobs:
           "import('sharp').then(m => m.default({create:{width:8,height:8,channels:3,background:'#fff'}}).jpeg().toBuffer()).then(b => console.log('sharp ok', b.length))"
       - run: docker build -t mestni-backup infra/backup
 
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @mestni/web...
+      - run: pnpm --filter @mestni/web typecheck
+      - run: pnpm --filter @mestni/web test
+      # Builds the site too; then the container has to start and serve a page
+      # that needs no API.
+      - run: docker build -f apps/web/Dockerfile -t mestni-web .
+      - name: The image serves the site
+        run: |
+          docker run -d --name web -p 3001:3001 mestni-web
+          for i in $(seq 20); do curl -fs localhost:3001/health && break; sleep 1; done
+          curl -fsS localhost:3001/en/privacy | grep -q 'privacy policy'
+          docker logs web
+
   mobile:
     runs-on: ubuntu-latest
     steps:

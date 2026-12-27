@@ -77,6 +77,39 @@ services:
       # reachable API would let clients fake X-Forwarded-For.
       - "127.0.0.1:${API_PORT:-3000}:3000"
 
+  web:
+    # The website (docs/web.md). Talks to the API on the inside network.
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      API_URL: http://api:3000
+      SITE_URL: ${SITE_URL:-http://localhost:3001}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3001}:3001"
+
+  caddy:
+    # HTTPS with certificates from Let's Encrypt. Server only:
+    #   docker compose --profile edge up -d --build
+    image: caddy:2-alpine
+    profiles: [edge]
+    restart: unless-stopped
+    depends_on:
+      - web
+      - api
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-localhost}
+      API_DOMAIN: ${API_DOMAIN:-api.localhost}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    ports:
+      - "80:80"
+      - "443:443"
+
   backup:
     build: infra/backup
     restart: unless-stopped
@@ -109,5 +142,6 @@ services:
       - "127.0.0.1:8025:8025"
 
 volumes:
+  caddy-data:
   db-data:
   storage-data:

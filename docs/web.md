@@ -1,0 +1,60 @@
+# The website
+
+`apps/web` is the guide in the browser (Next.js, rendered on the server so
+search engines see every venue) and the pages where owners claim and manage
+their venue. Administration stays in the app.
+
+## Run it
+
+```sh
+pnpm install
+pnpm dev:api                          # the API on :3000 (docs/operations.md)
+pnpm --filter @mestni/web dev         # the site on http://localhost:3001
+```
+
+Settings (`apps/web/.env.example`), read when the server starts:
+
+| Name | What |
+| --- | --- |
+| `API_URL` | Where the web server reaches the API. In Docker Compose it is `http://api:3000` |
+| `SITE_URL` | The site's public address: canonical links, sitemap, share cards, and the only origin photo uploads are accepted from |
+
+## On the server
+
+1. Point the site's domain (also `www.`) and the API's domain at the server.
+2. In `.env`: `SITE_DOMAIN=mestni.example`, `API_DOMAIN=api.mestni.example`,
+   `SITE_URL=https://mestni.example`, `TRUST_PROXY=true`, and
+   `PUBLIC_BASE_URL=https://api.mestni.example` for the app's photo links.
+3. `docker compose --profile edge up -d --build`. Caddy gets the certificates.
+
+`TRUST_PROXY=true` matters: the web server calls the API for every visitor and
+passes their address on in `X-Forwarded-For`. Without it all visitors share
+one rate limit. If you use your own proxy instead of the `caddy` service, make
+it replace `X-Forwarded-For` rather than add to it (nginx:
+`proxy_set_header X-Forwarded-For $remote_addr;`), or visitors can fake their
+address and dodge the limits.
+
+## How it is put together
+
+- **Addresses**: Bulgarian at the root (`/sofia`), English under `/en`
+  (`/en/sofia`). `src/proxy.ts` maps them to `src/app/[locale]` and sets the
+  content security policy. A page is built with `getI18n(params)`; links go
+  through `to('/path')`.
+- **Words, formatting, form checks** come from the app
+  (`apps/mobile/src/i18n`, `apps/mobile/src/lib`, imported as `@/…`), so both
+  say the same thing. Only import modules there that don't use React Native.
+  Words only the site needs are in `src/lib/strings.ts`.
+- **The API** is called from the server only (`src/lib/api.ts`), so the browser
+  never sees the session token and the API needs no CORS. The token is in an
+  `httpOnly`, `SameSite=Lax` cookie. Forms are server actions (`src/actions`)
+  and work without JavaScript, except for photos, reviews and the map. (Next
+  draws the "no such page" and error pages in the browser, so those need it.)
+- **Photos** are served at `/photos/{id}/{size}` and uploaded through
+  `/api/uploads`, both passed on to the API.
+- **Look**: colors and sizes in `globals.css` are those of `packages/ui`; a
+  test compares them.
+- **Map**: MapLibre with tiles from [OpenFreeMap](https://openfreemap.org)
+  (free, no key, no cookies). The tile address is `STYLE` in
+  `src/components/MapView.tsx` and `TILES` in `src/proxy.ts`.
+- **Privacy policy and terms** are the files in `site/src`, also published to
+  GitHub Pages.

@@ -2,11 +2,13 @@
 
 Everything runs from `docker-compose.yml`, locally and on the server.
 
-| Service | What it is | Port (all bound to localhost) |
+| Service | What it is | Port (bound to localhost unless noted) |
 | --- | --- | --- |
 | `db` | Postgres 17 + PostGIS 3.5 | 5432 |
 | `storage` | SeaweedFS with an S3 API, for review photos | 8333 |
 | `api` | The TypeScript API; runs migrations on start | 3000 (localhost; put a reverse proxy in front) |
+| `web` | The website, calls `api` on the inside network (see [web.md](web.md)) | 3001 |
+| `caddy` | HTTPS for the site and the API (`--profile edge`, server only) | 80, 443 (public) |
 | `backup` | Nightly `pg_dump`, optional off-site copy | — |
 | `mailpit` | Local inbox for sign-in emails (`--profile mail`) | 8025 |
 
@@ -281,7 +283,8 @@ delete the key by hand.
 
 ## Production checklist
 
-- Put Caddy or nginx in front of `api` for HTTPS and set `TRUST_PROXY=true`.
+- HTTPS: set `SITE_DOMAIN`, `API_DOMAIN`, `SITE_URL` and `TRUST_PROXY=true`, then start with
+  `docker compose --profile edge up -d --build` ([web.md](web.md)); or put your own proxy in front of `web` and `api`.
 - `EMAIL_TRANSPORT=smtp` with an EU mail provider; set SPF/DKIM for the sender domain.
 - Fill in `BACKUP_S3_*` for off-site copies, and copy the photo bucket off-site.
 - Set `PUBLIC_BASE_URL` to the API's public https origin.
