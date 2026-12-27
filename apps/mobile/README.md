@@ -47,6 +47,10 @@ npx eas-cli@latest build --platform android --profile development
 ```
 
 The first Android build offers to generate the signing keystore; EAS keeps it.
+`expo.autolinking.android.buildFromSource` in `package.json` compiles the
+Expo modules instead of using their prebuilt files: Gradle asked Maven Central
+for those, and its rate limit (429) failed a build on EAS.
+
 `development` is the build for `expo start` (expo-dev-client). `preview` and
 `production` are release builds and need `EXPO_PUBLIC_API_URL` set in the EAS
 environment of the same name.
@@ -231,15 +235,17 @@ Manager, which this package offers only in its paid edition; the Expo docs
 also name `react-native-nitro-google-signin` as a Credential Manager
 alternative if this ever stops working).
 
-Google Cloud project: `mestni`, owned by the company account. Web and iOS
-clients exist; their ids are the defaults in `app.config.ts` and
-`.env.example` (public values, not secrets).
+Google Cloud project: `mestni`, owned by the company account. Web, iOS and
+Android clients exist. The web and iOS ids are the defaults in
+`app.config.ts`, and all three are in the root `.env.example` (public values,
+not secrets).
 
-1. **Android client** (still to create): package `bg.mestni.app` and the
-   **SHA-1** of each signing certificate (EAS: `eas credentials` → Android →
-   Keystore; Play: Play Console → Test and release → App integrity → App
-   signing key certificate). One Android client per SHA-1. The app does not
-   need its id, but Google refuses sign-in from an unregistered SHA-1.
+1. **Android**: the client is tied to package `bg.mestni.app` and the SHA-1 of
+   the EAS keystore. Google Play signs the store version with its own key, so
+   add one more Android client with that SHA-1 before the Play release (Play
+   Console → Test and release → App integrity → App signing key certificate).
+   The app does not need these ids, but Google refuses sign-in from an
+   unregistered SHA-1.
 2. **Before release**: Google Auth Platform → Audience → publish the app
    (until then only listed test users can be let in), and Branding → privacy
    policy link once the site has its domain.
@@ -247,8 +253,8 @@ clients exist; their ids are the defaults in `app.config.ts` and
    override the ids. `app.config.ts` derives the iOS URL scheme
    (`com.googleusercontent.apps.<id>`) and adds the config plugin only when
    the iOS id is set. Make a new build after changing them.
-4. API: `GOOGLE_CLIENT_IDS=<web id>,<iOS id>` (already in the root
-   `.env.example`), plus the Android id(s) once they exist.
+4. API: `GOOGLE_CLIENT_IDS=<web id>,<iOS id>,<Android id(s)>` (filled in in
+   the root `.env.example`).
 
 See `docs/operations.md` ("Sign in with Apple and Google") for the API side.
 Deleting an account works as before (the API also revokes Apple access).
