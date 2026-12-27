@@ -139,14 +139,18 @@ export function planRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Mai
     let id: string;
     try {
       id = await withTransaction(db, async (tx) => {
-        // A card subscription renews by itself, so any later period would be paid twice.
+        // A card subscription renews by itself, so any later period would be
+        // paid twice; once cancelled, a plan may follow its last day.
         const card = await tx.query(
-          `select 1 from venue_subscriptions where restaurant_id = $1 and not cancel_at_period_end
-              and status in ('active', 'trialing', 'past_due')`,
-          [venueId],
+          `select 1 from venue_subscriptions where restaurant_id = $1
+              and status in ('active', 'trialing', 'past_due', 'unpaid')
+              and not (cancel_at_period_end and status in ('active', 'trialing')
+                       and coalesce($2::date, today_sofia()) >= (current_period_end at time zone 'Europe/Sofia')::date)`,
+          [venueId, body.startsOn ?? null],
         );
         if (card.rowCount) throw planOverlap();
-        // An owner could still pay on a checkout page opened earlier.
+        // An owner could still pay on a checkout page opened earlier (if this
+        // fails, a payment there is refunded when its webhook arrives).
         if (stripe) {
           const paid = await closeOpenCheckout(tx, stripe, venueId).catch((err: unknown) => {
             req.log.error({ err, venueId }, 'could not close an open Stripe checkout');

@@ -107,7 +107,7 @@ export function meRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Maile
     // Venues must not keep a table for someone who is gone.
     for (const r of openReservations) await notifyVenue(db, mailer, req.log, 'cancelled', r);
     await declineUnanswerable(db, mailer, req.log, ownedVenueIds);
-    await cancelAbandonedSubscriptions(db, stripe, req.log, ownedVenueIds, auth.profileId);
+    await cancelAbandonedSubscriptions(db, stripe, req.log);
     // Apple requires revoking the app's access; best effort, the account is gone either way.
     await revokeAppleTokens(cfg, identity, appleTokens, req.log);
     return reply.code(204).send();

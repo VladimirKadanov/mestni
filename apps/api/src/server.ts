@@ -2,17 +2,19 @@ import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
 import { createPool } from './db.js';
 import { runMigrations } from './migrate.js';
+import { cancelAbandonedSubscriptions, purgeInvoiceRequests } from './lib/billing.js';
 import { purgeOldClaimProofs } from './lib/claims.js';
 import { startJob } from './lib/jobs.js';
-import { purgeInvoiceRequests } from './lib/billing.js';
 import { purgeOldReservations } from './lib/reservations.js';
 import { createStorage, ensureBucket } from './lib/storage.js';
+import { createStripeGateway } from './lib/stripe.js';
 import { recalculateTrustWeights } from './lib/trust.js';
 import { pruneAuthData } from './routes/auth.js';
 
 const cfg = loadConfig();
 const db = createPool(cfg.DATABASE_URL);
-const app = await buildApp({ cfg, db });
+const stripe = cfg.stripe ? createStripeGateway(cfg.stripe) : null;
+const app = await buildApp({ cfg, db, stripe });
 
 if (cfg.NODE_ENV === 'production' && !cfg.TRUST_PROXY) {
   app.log.warn(
@@ -64,6 +66,17 @@ const stopClaimPurgeJob = claimStorage
     })
   : () => {};
 
+// Owners who left but whose card subscription could not be cancelled then: daily.
+const stopBillingJob = stripe
+  ? startJob({
+      name: 'billing',
+      everyMs: 24 * 60 * 60 * 1000,
+      firstRunAfterMs: 7 * 60 * 1000,
+      log: app.log,
+      run: () => cancelAbandonedSubscriptions(db, stripe, app.log),
+    })
+  : () => {};
+
 // Retention of reservations (guest names and phones) and closed invoice requests: daily.
 const stopRetentionJob = startJob({
   name: 'retention',
@@ -82,6 +95,7 @@ const shutdown = async (signal: string) => {
   stopTrustJob();
   stopClaimPurgeJob();
   stopRetentionJob();
+  stopBillingJob();
   await app.close();
   await db.end();
   process.exit(0);

@@ -32,6 +32,8 @@ create table venue_subscriptions (
   current_period_start   timestamptz not null,
   current_period_end     timestamptz not null,
   cancel_at_period_end   boolean not null default false,
+  -- When it first gave the plan; null while the first payment is pending.
+  activated_at           timestamptz,
   created_at             timestamptz not null default now(),
   updated_at             timestamptz not null default now()
 );

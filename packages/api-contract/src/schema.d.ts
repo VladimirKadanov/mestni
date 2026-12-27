@@ -4453,7 +4453,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            /** @description `plan_active`: the venue already has a plan, or a subscription with an unpaid renewal */
+            /** @description `plan_active`: the venue already has a plan, or a subscription with an unpaid renewal. `invoice_request_pending`: withdraw the invoice request first */
             409: {
                 headers: {
                     [name: string]: unknown;

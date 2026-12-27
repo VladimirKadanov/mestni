@@ -68,7 +68,7 @@ beforeAll(async () => {
 afterAll(() => teardown(ctx));
 beforeEach(async () => {
   ctx.sentNotices.length = 0;
-  await ctx.db.query(`truncate venue_plans, venue_offers, reservations, venue_reservation_settings, venue_stats_daily`);
+  await ctx.db.query(`truncate invoice_requests, venue_plans, venue_offers, reservations, venue_reservation_settings, venue_stats_daily`);
 });
 
 describe('dates', () => {

@@ -9,6 +9,7 @@ import { ApiError, forbidden, notFound, parse } from '../lib/errors.js';
 import {
   invoiceDismissedNotice,
   invoiceRequestedNotice,
+  invoiceWithdrawnNotice,
   loadActivePlan,
   requireVenueManager,
   sendNotices,
@@ -75,6 +76,7 @@ const serializeRequest = (r: InvoiceRequestRow) => ({
 
 const PG_UNIQUE_VIOLATION = '23505';
 const planActive = () => new ApiError(409, 'plan_active', 'The venue already has a plan');
+const invoicePending = () => new ApiError(409, 'invoice_request_pending', 'The venue already has an open invoice request');
 const cardsUnavailable = () => new ApiError(503, 'card_payments_unavailable', 'Card payments are not available right now');
 
 /** A plan now, or one already agreed for later. */
@@ -90,6 +92,7 @@ async function hasOrWillHavePlan(db: Queryable, venueId: string): Promise<boolea
 export function billingRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Mailer }) {
   const { db, cfg, mailer, stripe } = deps;
 
+  const team: Recipient = { email: cfg.CONTACT_EMAIL, display_name: null, locale: 'bg' };
   const planUrl = (venueId: string, lang: 'bg' | 'en', query = '') =>
     `${cfg.WEB_BASE_URL}${lang === 'en' ? '/en' : ''}/business/venues/${venueId}/plan${query}`;
 
@@ -167,6 +170,9 @@ export function billingRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: 
           const paid = await closeOpenCheckout(tx, stripe, venueId);
           if (paid) return { paid };
           if (await hasOrWillHavePlan(tx, venueId)) throw planActive();
+          const invoiced = await tx.query(`select 1 from invoice_requests where restaurant_id = $1 and status = 'open'`, [venueId]);
+          // Or the venue would be sent an invoice for what it paid by card.
+          if (invoiced.rowCount) throw invoicePending();
           const unsettled = await tx.query(
             `select 1 from venue_subscriptions
               where restaurant_id = $1 and status in ('active', 'trialing', 'past_due', 'unpaid')`,
@@ -266,6 +272,13 @@ export function billingRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: 
       const b = parse(invoiceBody, req.body);
       await requireOwner(venueId, auth.profileId);
       if (await hasOrWillHavePlan(db, venueId)) throw planActive();
+      if (stripe) {
+        const paid = await withTransaction(db, (tx) => closeOpenCheckout(tx, stripe, venueId)).catch((err: unknown) => {
+          req.log.error({ err, venueId }, 'could not close an open Stripe checkout');
+          return null;
+        });
+        if (paid) throw planActive();
+      }
       let row: InvoiceRequestRow & { venue_name: string };
       try {
         const { rows } = await db.query<InvoiceRequestRow & { venue_name: string }>(
@@ -278,12 +291,11 @@ export function billingRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: 
         row = rows[0]!;
       } catch (err) {
         if ((err as { code?: string }).code === PG_UNIQUE_VIOLATION) {
-          throw new ApiError(409, 'invoice_request_pending', 'The venue already has an open invoice request');
+          throw invoicePending();
         }
         throw err;
       }
       const request = serializeRequest(row);
-      const team: Recipient = { email: cfg.CONTACT_EMAIL, display_name: null, locale: 'bg' };
       await sendNotices(mailer, req.log, 'invoice requested', [team], () => invoiceRequestedNotice(row.venue_name, request));
       return reply.code(201).send(request);
     },
@@ -293,8 +305,14 @@ export function billingRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: 
     const auth = requireAuth(req);
     const { venueId } = parse(venueParams, req.params);
     await requireOwner(venueId, auth.profileId);
-    const { rowCount } = await db.query(`delete from invoice_requests where restaurant_id = $1 and status = 'open'`, [venueId]);
-    if (!rowCount) throw notFound('Invoice request');
+    const { rows } = await db.query<{ company_name: string; venue_name: string }>(
+      `delete from invoice_requests ir where restaurant_id = $1 and status = 'open'
+       returning company_name, (select name from restaurants where id = ir.restaurant_id) as venue_name`,
+      [venueId],
+    );
+    const r = rows[0];
+    if (!r) throw notFound('Invoice request');
+    await sendNotices(mailer, req.log, 'invoice request withdrawn', [team], () => invoiceWithdrawnNotice(r.venue_name, r.company_name));
     return reply.code(204).send();
   });
 

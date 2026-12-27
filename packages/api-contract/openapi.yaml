@@ -1849,7 +1849,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
-          description: '`plan_active`: the venue already has a plan, or a subscription with an unpaid renewal'
+          description: '`plan_active`: the venue already has a plan, or a subscription with an unpaid renewal. `invoice_request_pending`: withdraw the invoice request first'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }

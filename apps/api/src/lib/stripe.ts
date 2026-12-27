@@ -39,6 +39,8 @@ export interface StripeGateway {
   createPortal(customerId: string, locale: 'bg' | 'en', returnUrl: string): Promise<string>;
   getSubscription(id: string): Promise<SubscriptionState>;
   cancelSubscription(id: string, when: 'now' | 'period_end'): Promise<void>;
+  /** Pays back everything paid for a new subscription. Safe to repeat. */
+  refundSubscription(id: string): Promise<void>;
   /** The subscription a webhook is about (null: not relevant). Throws when the signature is wrong. */
   readWebhook(payload: Buffer, signature: string): Promise<string | null>;
 }
@@ -47,7 +49,7 @@ const idOf = (v: string | { id: string } | null | undefined): string | null =>
   typeof v === 'string' ? v : (v?.id ?? null);
 
 export function createStripeGateway(cfg: StripeConfig): StripeGateway {
-  const stripe = new Stripe(cfg.secretKey, { maxNetworkRetries: 2, timeout: 15_000 });
+  const stripe = new Stripe(cfg.secretKey, { maxNetworkRetries: 2, timeout: 10_000 });
   return {
     async createCheckout(i) {
       const metadata = { venue_id: i.venueId, profile_id: i.profileId };
@@ -76,6 +78,7 @@ export function createStripeGateway(cfg: StripeConfig): StripeGateway {
         subscription_data: { metadata },
         success_url: i.successUrl,
         cancel_url: i.cancelUrl,
+        expires_at: Math.floor(Date.now() / 1000) + 60 * 60,
       });
       if (!session.url) throw new Error('Stripe returned a checkout session without a URL');
       return { id: session.id, url: session.url };
@@ -121,6 +124,23 @@ export function createStripeGateway(cfg: StripeConfig): StripeGateway {
     async cancelSubscription(id, when) {
       if (when === 'now') await stripe.subscriptions.cancel(id);
       else await stripe.subscriptions.update(id, { cancel_at_period_end: true });
+    },
+
+    async refundSubscription(id) {
+      for await (const invoice of stripe.invoices.list({ subscription: id, status: 'paid' })) {
+        for await (const p of stripe.invoicePayments.list({ invoice: invoice.id!, status: 'paid' })) {
+          const paymentIntent = idOf(p.payment.payment_intent);
+          if (!paymentIntent) continue;
+          try {
+            await stripe.refunds.create(
+              { payment_intent: paymentIntent, reason: 'duplicate' },
+              { idempotencyKey: `refund-${paymentIntent}` },
+            );
+          } catch (err) {
+            if (!(err instanceof Stripe.errors.StripeError && err.code === 'charge_already_refunded')) throw err;
+          }
+        }
+      }
     },
 
     async readWebhook(payload, signature) {

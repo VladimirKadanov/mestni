@@ -59,10 +59,12 @@ current state from Stripe, so late or repeated events do no harm.
 - A renewal fails: the plan stays on for 14 days while Stripe retries.
 - The owner cancels in Stripe's portal: the plan runs to the end of the paid period.
 - The paying owner leaves the venue or deletes their account: the subscription
-  is cancelled, at once if the venue has no other owner, otherwise at the end of
-  the paid period. If Stripe can't be reached, the log says
-  `could not cancel a Stripe subscription`; cancel it in the Stripe dashboard.
-- Only one checkout page per venue works at a time, so a venue can't pay twice.
+  is cancelled at the end of the paid period (an unpaid renewal at once). If
+  Stripe can't be reached, the API tries again daily.
+- Only one checkout page per venue works at a time, for an hour. If a payment
+  still comes in for a venue that has a plan by then, or from someone who no
+  longer owns it, it is refunded in full and cancelled automatically.
+- An open invoice request must be withdrawn before paying by card.
 
 ### Setting up Stripe
 
@@ -70,9 +72,9 @@ current state from Stripe, so late or repeated events do no harm.
    Its `prod_...` id is `STRIPE_PRODUCT_ID`. Prices in Stripe are not used.
 2. Developers → API keys: the secret key is `STRIPE_SECRET_KEY`. A restricted
    key works too, with write access to Checkout Sessions, Customer portal,
-   Subscriptions and Customers.
+   Subscriptions, Customers and Refunds, and read access to Invoices.
 3. Developers → Webhooks: add `https://<api host>/v1/webhooks/stripe` with the
-   events `checkout.session.completed`, `customer.subscription.created`,
+   API version `2026-12-16.endive` (or newer) and the events `checkout.session.completed`, `customer.subscription.created`,
    `customer.subscription.updated`, `customer.subscription.deleted`,
    `invoice.paid`, `invoice.payment_failed`. Its signing secret is
    `STRIPE_WEBHOOK_SECRET`.
@@ -83,8 +85,9 @@ current state from Stripe, so late or repeated events do no harm.
    most two weeks, then **cancel** the subscription (not "leave it unpaid").
    Let Stripe email receipts and failed payments.
 6. Set `SITE_URL` (docs/web.md); Docker Compose passes it to the API as
-   `WEB_BASE_URL`, where Stripe returns people. For VAT, ask an accountant first, then set up Stripe Tax
-   and `STRIPE_AUTOMATIC_TAX=true`; until then the price is charged as is.
+   `WEB_BASE_URL`, where Stripe returns people. For VAT, ask an accountant
+   first, then set up Stripe Tax and `STRIPE_AUTOMATIC_TAX=true`; until then
+   the price is charged as is.
 
 Try it with test keys first (card 4242 4242 4242 4242); `stripe listen
 --forward-to localhost:3000/v1/webhooks/stripe` brings webhooks to a laptop.

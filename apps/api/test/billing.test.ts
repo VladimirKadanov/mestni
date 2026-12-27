@@ -1,6 +1,6 @@
 import Stripe from 'stripe';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { purgeInvoiceRequests } from '../src/lib/billing.js';
+import { cancelAbandonedSubscriptions, purgeInvoiceRequests } from '../src/lib/billing.js';
 import { sofiaDateTime } from '../src/lib/dates.js';
 import { createStripeGateway, type CheckoutInput, type StripeGateway, type SubscriptionState } from '../src/lib/stripe.js';
 import { bearer, expectContract, insertVenue, setup, signIn, teardown, testConfig, type TestContext } from './helpers.js';
@@ -11,6 +11,7 @@ const DAY = 86_400_000;
 class FakeStripe implements StripeGateway {
   checkouts = new Map<string, CheckoutInput & { state: 'open' | 'expired' | 'complete'; subscriptionId: string | null }>();
   subscriptions = new Map<string, SubscriptionState>();
+  refunded: string[] = [];
   down = false;
   private n = 0;
 
@@ -42,6 +43,10 @@ class FakeStripe implements StripeGateway {
     const s = this.subscriptions.get(id)!;
     if (when === 'now') s.status = 'canceled';
     else s.cancelAtPeriodEnd = true;
+  }
+  async refundSubscription(id: string) {
+    this.check();
+    this.refunded.push(id);
   }
   async readWebhook(payload: Buffer, signature: string) {
     if (signature !== 'ok' || !Buffer.isBuffer(payload)) throw new Error('bad signature');
@@ -143,6 +148,7 @@ beforeEach(async () => {
   stripe.down = false;
   stripe.checkouts.clear();
   stripe.subscriptions.clear();
+  stripe.refunded = [];
   await ctx.db.query(`truncate venue_plans, venue_subscriptions, venue_billing, invoice_requests cascade`);
   await ctx.db.query(`delete from venue_owners`);
   await own('owner@mestni.test');
@@ -218,6 +224,36 @@ describe('paying by card', () => {
     expect(code(await call('POST', CHECKOUT, owner, 409, { body: { interval: 'month' } }))).toBe('plan_active');
   });
 
+  it('refunds a second payment for the same venue', async () => {
+    const first = await checkout();
+    const lost = await stripe.createCheckout({ ...stripe.checkouts.get(first)! }); // made at Stripe, never recorded here
+    await webhook(stripe.pay(first));
+    const extra = stripe.pay(lost.id);
+    stripe.subscriptions.get(extra)!.status = 'incomplete'; // the first event comes before the payment
+    await webhook(extra);
+    expect(stripe.refunded).toEqual([]);
+    stripe.subscriptions.get(extra)!.status = 'active';
+    await Promise.all([webhook(extra), webhook(extra)]);
+    expect(stripe.refunded).toEqual([extra]);
+    expect(stripe.subscriptions.get(extra)!.status).toBe('canceled');
+    expect((await state()).status).toBe('active');
+  });
+
+  it('keeps invoice and card apart', async () => {
+    const page = await checkout();
+    await call('POST', INVOICE, owner, 201, { body: invoice });
+    expect(() => stripe.pay(page)).toThrow('closed');
+    expect(code(await call('POST', CHECKOUT, owner, 409, { body: { interval: 'month' } }))).toBe('invoice_request_pending');
+    await call('DELETE', INVOICE, owner, 204);
+    const id = await subscribe();
+    // A cancelled subscription can be followed by an invoiced plan, not overlapped.
+    stripe.subscriptions.get(id)!.cancelAtPeriodEnd = true;
+    await webhook(id);
+    const body = { endsOn: inDays(90), source: 'invoice' };
+    await call('POST', '/v1/admin/venues/{venueId}/plans', admin, 409, { body });
+    await call('POST', '/v1/admin/venues/{venueId}/plans', admin, 201, { body: { ...body, startsOn: inDays(31) } });
+  });
+
   it('follows failed renewals, cancellation and a new start', async () => {
     const id = await subscribe();
     const sub = stripe.subscriptions.get(id)!;
@@ -287,14 +323,27 @@ describe('when the paying owner leaves', () => {
   const removeOwner = async (email: string) =>
     call('DELETE', '/v1/admin/venues/{venueId}/owners/{profileId}', admin, 204, { params: { venueId, profileId: await profileId(email) } });
 
-  it('ends the subscription at once if nobody is left', async () => {
+  it('drops an unpaid renewal at once', async () => {
     const id = await subscribe();
+    stripe.subscriptions.get(id)!.status = 'past_due';
+    await webhook(id);
     await removeOwner('owner@mestni.test');
     expect(stripe.subscriptions.get(id)!.status).toBe('canceled');
     expect((await state(admin)).plan).toBeNull();
+    expect(stripe.refunded).toEqual([]);
   });
 
-  it('ends it with the paid period if there are other owners', async () => {
+  it('tries again later when Stripe could not be reached', async () => {
+    const id = await subscribe();
+    stripe.down = true;
+    await removeOwner('owner@mestni.test');
+    expect(stripe.subscriptions.get(id)!.cancelAtPeriodEnd).toBe(false);
+    stripe.down = false;
+    await cancelAbandonedSubscriptions(ctx.db, stripe, ctx.app.log);
+    expect(stripe.subscriptions.get(id)!.cancelAtPeriodEnd).toBe(true);
+  });
+
+  it('ends the subscription with the paid period', async () => {
     await own('second@mestni.test');
     const id = await subscribe();
     await removeOwner('owner@mestni.test');
@@ -315,14 +364,19 @@ describe('when the paying owner leaves', () => {
     await own('leaver@mestni.test');
     const id = await subscribe(leaver);
     expect((await ctx.app.inject({ method: 'DELETE', url: '/v1/me', headers: bearer(leaver) })).statusCode).toBe(204);
-    expect(stripe.subscriptions.get(id)!.status).toBe('canceled');
+    expect(stripe.subscriptions.get(id)).toMatchObject({ status: 'active', cancelAtPeriodEnd: true });
+    await ctx.db.query(`truncate venue_subscriptions, venue_billing`);
 
+    // Still owned by someone else, who never asked for this payment.
     await own('owner@mestni.test');
+    await own('second@mestni.test');
     const page = await checkout();
     await removeOwner('owner@mestni.test');
     const late = stripe.pay(page);
     await webhook(late);
     expect(stripe.subscriptions.get(late)!.status).toBe('canceled');
+    expect(stripe.refunded).toEqual([late]);
+    expect((await state(second)).plan).toBeNull();
   });
 });
 

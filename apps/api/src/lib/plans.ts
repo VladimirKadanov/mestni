@@ -203,6 +203,13 @@ export function invoiceRequestedNotice(
   };
 }
 
+export function invoiceWithdrawnNotice(venueName: string, companyName: string): Notice {
+  return {
+    subject: `Оттеглена заявка за фактура: ${venueName}`,
+    text: `Собственикът на ${venueName} оттегли заявката си за фактура (${companyName}). Ако вече сте я издали, анулирайте я.`,
+  };
+}
+
 export function invoiceDismissedNotice(r: Recipient, venue: VenueNames, note: string, cfg: Config): Notice {
   const name = venueNameFor(r.locale, venue.name, venue.name_latin);
   return r.locale === 'en'

@@ -449,7 +449,7 @@ export function claimRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Ma
     ]);
     if (!rowCount) throw notFound('Owner');
     await declineUnanswerable(db, mailer, req.log, [venueId]);
-    await cancelAbandonedSubscriptions(db, stripe, req.log, [venueId], profileId);
+    await cancelAbandonedSubscriptions(db, stripe, req.log);
     return reply.code(204).send();
   });
 }

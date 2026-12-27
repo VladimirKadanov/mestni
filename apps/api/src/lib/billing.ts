@@ -30,90 +30,92 @@ export async function closeOpenCheckout(tx: Queryable, stripe: StripeGateway, ve
 
 const uuidOrNull = (v: string | null) => (z.uuid().safeParse(v).success ? v : null);
 
+// Syncs run one after another: each holds a database connection while Stripe
+// answers, and Stripe sends several events for one payment at once.
+let syncQueue: Promise<unknown> = Promise.resolve();
+
 /**
  * Copies a subscription's current state from Stripe. Webhooks arrive late,
- * twice or out of order, so they only say which subscription to look at. The
- * lock keeps an older answer from overwriting a newer one.
+ * twice or out of order, so they only say which subscription to look at.
  */
-export async function syncSubscription(db: Db, stripe: StripeGateway, log: FastifyBaseLogger, subscriptionId: string) {
-  const abandoned = await withTransaction(db, async (tx) => {
+export function syncSubscription(db: Db, stripe: StripeGateway, log: FastifyBaseLogger, subscriptionId: string): Promise<void> {
+  const run = syncQueue.then(() => syncNow(db, stripe, log, subscriptionId));
+  syncQueue = run.catch(() => undefined);
+  return run;
+}
+
+async function syncNow(db: Db, stripe: StripeGateway, log: FastifyBaseLogger, subscriptionId: string): Promise<void> {
+  await withTransaction(db, async (tx) => {
+    // With several API processes: an older answer must not overwrite a newer one.
     await tx.query(`select pg_advisory_xact_lock(hashtextextended($1, 0))`, [subscriptionId]);
-    const s = await stripe.getSubscription(subscriptionId);
+    let s = await stripe.getSubscription(subscriptionId);
     const venueId = uuidOrNull(s.venueId);
-    const venue = await tx.query<{ is_claimed: boolean }>(`select is_claimed from restaurants where id = $1`, [venueId]);
-    if (!venue.rows[0]) {
+    const profileId = uuidOrNull(s.profileId);
+    const venue = await tx.query(`select 1 from restaurants where id = $1 for no key update`, [venueId]);
+    if (!venue.rowCount) {
       log.warn({ subscriptionId }, 'Stripe subscription without a known venue ignored');
-      return false;
+      return;
     }
-    const { rows } = await tx.query<{ live: boolean; others: number }>(
+    const { rows } = await tx.query<{ is_new: boolean; payer_left: boolean; has_plan: boolean }>(
+      `select subscription_is_live($3, $4, $5)
+                and not exists (select 1 from venue_subscriptions where stripe_subscription_id = $6 and activated_at is not null) as is_new,
+              not exists (select 1 from venue_owners where restaurant_id = $1 and profile_id = $2) as payer_left,
+              exists (select 1 from venue_plans where restaurant_id = $1 and ended_at is null and ends_on >= today_sofia())
+                or exists (select 1 from venue_subscriptions where restaurant_id = $1 and stripe_subscription_id <> $6
+                             and subscription_is_live(status, current_period_start, current_period_end)) as has_plan`,
+      [venueId, profileId, s.status, s.periodStart, s.periodEnd, subscriptionId],
+    );
+    const { is_new, payer_left, has_plan } = rows[0]!;
+    if (is_new && (payer_left || has_plan)) {
+      // Paid on a page opened before the payer left, or before the venue got
+      // its plan another way. Refund first: if a step fails, the webhook is
+      // repeated and starts over here.
+      await stripe.refundSubscription(subscriptionId);
+      await stripe.cancelSubscription(subscriptionId, 'now');
+      log.warn({ subscriptionId, venueId, payer_left, has_plan }, 'Stripe subscription refunded and cancelled');
+      s = await stripe.getSubscription(subscriptionId);
+    }
+    await tx.query(
       `insert into venue_subscriptions as vs (restaurant_id, profile_id, stripe_subscription_id, stripe_customer_id,
-              status, billing_interval, current_period_start, current_period_end, cancel_at_period_end)
-       values ($1, (select id from profiles where id = $2), $3, $4, $5, $6, $7, $8, $9)
+              status, billing_interval, current_period_start, current_period_end, cancel_at_period_end, activated_at)
+       values ($1, (select id from profiles where id = $2), $3, $4, $5, $6, $7, $8, $9,
+               case when subscription_is_live($5, $7, $8) then now() end)
        on conflict (stripe_subscription_id) do update set
          stripe_customer_id = excluded.stripe_customer_id, status = excluded.status,
          billing_interval = excluded.billing_interval, current_period_start = excluded.current_period_start,
-         current_period_end = excluded.current_period_end, cancel_at_period_end = excluded.cancel_at_period_end
-       returning subscription_is_live(status, current_period_start, current_period_end) as live,
-         (select count(*)::int from venue_subscriptions o
-           where o.restaurant_id = vs.restaurant_id and o.id <> vs.id
-             and subscription_is_live(o.status, o.current_period_start, o.current_period_end)) as others`,
-      [venueId, uuidOrNull(s.profileId), s.id, s.customerId, s.status, s.interval, s.periodStart, s.periodEnd, s.cancelAtPeriodEnd],
+         current_period_end = excluded.current_period_end, cancel_at_period_end = excluded.cancel_at_period_end,
+         activated_at = coalesce(vs.activated_at, excluded.activated_at)`,
+      [venueId, profileId, s.id, s.customerId, s.status, s.interval, s.periodStart, s.periodEnd, s.cancelAtPeriodEnd],
     );
-    if (rows[0]!.live && rows[0]!.others > 0) {
-      log.error({ subscriptionId, venueId }, 'venue has two live Stripe subscriptions; refund and cancel one by hand');
-    }
-    return rows[0]!.live && !venue.rows[0].is_claimed;
   });
-  // Paid after the last owner left: nobody could use the plan or cancel it.
-  if (abandoned) await cancelSubscription(db, stripe, log, subscriptionId, 'now');
-}
-
-async function cancelSubscription(
-  db: Db,
-  stripe: StripeGateway,
-  log: FastifyBaseLogger,
-  subscriptionId: string,
-  when: 'now' | 'period_end',
-) {
-  try {
-    await stripe.cancelSubscription(subscriptionId, when);
-    log.info({ subscriptionId, when }, 'Stripe subscription cancelled, its owner left the venue');
-  } catch (err) {
-    log.error({ err, subscriptionId }, 'could not cancel a Stripe subscription; cancel it by hand');
-    return;
-  }
-  // The webhook follows anyway; this only makes it immediate.
-  await syncSubscription(db, stripe, log, subscriptionId).catch((err: unknown) =>
-    log.error({ err, subscriptionId }, 'subscription sync after cancelling failed'),
-  );
 }
 
 /**
- * After an owner is gone (removed, or deleted their account), so their card
- * isn't charged again: subscriptions of venues without an owner end now, the
- * leaver's own ones at venues with other owners at the end of the paid period.
+ * Stops charging people who no longer own the venue (removed, or deleted their
+ * account). What they paid for runs to its end; an unpaid renewal is dropped.
+ * Runs when an owner leaves, and daily in case Stripe could not be reached.
  */
-export async function cancelAbandonedSubscriptions(
-  db: Db,
-  stripe: StripeGateway | null,
-  log: FastifyBaseLogger,
-  venueIds: string[],
-  leaverId: string,
-) {
-  if (venueIds.length === 0) return;
-  const { rows } = await db.query<{ id: string; owned: boolean; ending: boolean }>(
-    `select vs.stripe_subscription_id as id, vs.cancel_at_period_end as ending,
-            exists (select 1 from venue_owners vo where vo.restaurant_id = vs.restaurant_id) as owned
+export async function cancelAbandonedSubscriptions(db: Db, stripe: StripeGateway | null, log: FastifyBaseLogger): Promise<void> {
+  const { rows } = await db.query<{ id: string; paid: boolean }>(
+    `select vs.stripe_subscription_id as id, vs.status in ('active', 'trialing') as paid
        from venue_subscriptions vs
-      where vs.restaurant_id = any($1::uuid[]) and vs.status not in ('canceled', 'incomplete_expired')
-        and (vs.profile_id is null or vs.profile_id = $2
-             or not exists (select 1 from venue_owners vo where vo.restaurant_id = vs.restaurant_id))`,
-    [venueIds, leaverId],
+      where vs.status not in ('canceled', 'incomplete_expired')
+        and not (vs.cancel_at_period_end and vs.status in ('active', 'trialing'))
+        and not exists (select 1 from venue_owners vo
+                         where vo.restaurant_id = vs.restaurant_id and vo.profile_id = vs.profile_id)`,
   );
   for (const s of rows) {
-    if (s.owned && s.ending) continue;
-    if (!stripe) log.error({ subscriptionId: s.id }, 'Stripe is not configured; cancel this subscription by hand');
-    else await cancelSubscription(db, stripe, log, s.id, s.owned ? 'period_end' : 'now');
+    if (!stripe) {
+      log.error({ subscriptionId: s.id }, 'Stripe is not configured; cancel this subscription by hand');
+      continue;
+    }
+    try {
+      await stripe.cancelSubscription(s.id, s.paid ? 'period_end' : 'now');
+      log.info({ subscriptionId: s.id }, 'Stripe subscription cancelled, its owner left the venue');
+      await syncSubscription(db, stripe, log, s.id);
+    } catch (err) {
+      log.error({ err, subscriptionId: s.id }, 'could not cancel a Stripe subscription; trying again within a day');
+    }
   }
 }
 
