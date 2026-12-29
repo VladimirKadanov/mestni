@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, Loading } from '@/components/StateView';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useAuth } from '@/lib/auth';
 import { useMyClaims } from '@/lib/ownerQueries';
+import { usePullToRefresh } from '@/lib/usePullToRefresh';
 
 /** "My claims" (from Profile): every ownership claim the person sent, newest first. */
 export default function MyClaimsScreen() {
@@ -14,6 +15,7 @@ export default function MyClaimsScreen() {
   const router = useRouter();
   const { isSignedIn } = useAuth();
   const claims = useMyClaims(isSignedIn);
+  const pull = usePullToRefresh(claims.refetch);
 
   if (!isSignedIn) {
     return (
@@ -35,8 +37,8 @@ export default function MyClaimsScreen() {
         renderItem={({ item }) => <ClaimCard claim={item} />}
         ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
         ListEmptyComponent={<EmptyState message={t.myClaims.empty} />}
-        refreshing={claims.isRefetching}
-        onRefresh={() => void claims.refetch()}
+        refreshing={pull.refreshing}
+        onRefresh={pull.onRefresh}
       />
     </SafeAreaView>
   );

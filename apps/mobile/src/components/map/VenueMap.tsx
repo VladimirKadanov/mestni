@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useIsFocused } from 'expo-router/react-navigation';
 import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import MapView, { Marker, PROVIDER_DEFAULT, PROVIDER_GOOGLE, type Details, type Region } from 'react-native-maps';
@@ -7,7 +8,7 @@ import { LocationNotice } from '@/components/LocationNotice';
 import { OsmAttribution } from '@/components/OsmAttribution';
 import { useI18n } from '@/i18n/I18nProvider';
 import { scoreLabel, venueName } from '@/lib/format';
-import { areaChanged, regionForRadius, regionToArea, type LatLng, type MapArea } from '@/lib/geo';
+import { areaChanged, isAroundCity, regionForRadius, regionToArea, type LatLng, type MapArea } from '@/lib/geo';
 import { isLocationProblem, useLocation } from '@/lib/location';
 import { mapAvailable, mapProvider } from '@/lib/mapConfig';
 import type { VenueSummary } from '@/lib/types';
@@ -34,12 +35,19 @@ export function VenueMap(props: VenueMapProps) {
 function NativeVenueMap({ cuisine, onClearCuisine }: VenueMapProps) {
   const { t, locale, fill } = useI18n();
   const location = useLocation();
-  const { center: cityCenter } = useCityCenter();
+  const { center: cityCenter, slug: city } = useCityCenter();
   const mapRef = useRef<MapView>(null);
   const userMoved = useRef(false);
+  const focused = useIsFocused();
+  const shownCity = useRef(city);
+  const center = useRef(cityCenter);
+  center.current = cityCenter;
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [initialRegion] = useState(() => regionForRadius(location.coords ?? cityCenter, START_RADIUS_M));
+  const [initialRegion] = useState(() => {
+    const me = location.coords;
+    return regionForRadius(me && isAroundCity(me, cityCenter) ? me : cityCenter, START_RADIUS_M);
+  });
   const [area, setArea] = useState<MapArea>(() => regionToArea(initialRegion));
   const [selected, setSelected] = useState<VenueSummary | null>(null);
   const [noticeOpen, setNoticeOpen] = useState(false);
@@ -51,16 +59,28 @@ function NativeVenueMap({ cuisine, onClearCuisine }: VenueMapProps) {
     mapRef.current?.animateToRegion(regionForRadius(at, radiusM), ms);
   }, []);
 
-  // The city list may arrive after the first render: go to the city centre
-  // once, unless the person has moved the map or we know where they are.
   useEffect(() => {
-    if (!userMoved.current && !location.coords) moveTo(cityCenter, START_RADIUS_M, 0);
-  }, [cityCenter.lat, cityCenter.lng]);
+    // Another city was chosen, here or on another tab: go there, wherever the map is now.
+    if (shownCity.current !== city) {
+      // A map that is off screen may ignore the move: do it when it is back.
+      if (!focused) return;
+      shownCity.current = city;
+      userMoved.current = true;
+      setSelected(null);
+      moveTo(cityCenter, START_RADIUS_M);
+      return;
+    }
+    // The city list may arrive after the first render: go to the city centre
+    // once, unless the person has moved the map or is in that city themselves.
+    const here = location.coords != null && isAroundCity(location.coords, cityCenter);
+    if (!userMoved.current && !here) moveTo(cityCenter, START_RADIUS_M, 0);
+  }, [city, focused, cityCenter.lat, cityCenter.lng]);
 
-  // Permission given earlier: start where the person is, without asking anything.
+  // Permission given earlier: start where the person is, without asking
+  // anything. Not when they chose a city they are not in.
   useEffect(() => {
     void location.locateIfAllowed().then((at) => {
-      if (at && !userMoved.current) moveTo(at, ME_RADIUS_M);
+      if (at && !userMoved.current && isAroundCity(at, center.current)) moveTo(at, ME_RADIUS_M);
     });
   }, []);
 

@@ -9,6 +9,7 @@ import { useLeaveOnForbidden } from '@/components/admin/useLeaveOnForbidden';
 import { EmptyState, ErrorState, Loading } from '@/components/StateView';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useAdminReports } from '@/lib/ownerQueries';
+import { usePullToRefresh } from '@/lib/usePullToRefresh';
 
 /** Open reports, oldest first: hide the review (with the statement of reasons) or reject the report. */
 export default function AdminReportsScreen() {
@@ -22,6 +23,7 @@ export default function AdminReportsScreen() {
 function Reports() {
   const { t } = useI18n();
   const reports = useAdminReports();
+  const pull = usePullToRefresh(reports.refetch);
   const [result, setResult] = useState<ModerationResult | null>(null);
   const forbidden = useLeaveOnForbidden(reports.error);
 
@@ -38,8 +40,8 @@ function Reports() {
         renderItem={({ item }) => <AdminReportCard report={item} onDone={setResult} />}
         ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
         ListEmptyComponent={<EmptyState message={t.admin.reportsEmpty} />}
-        refreshing={reports.isRefetching}
-        onRefresh={() => void reports.refetch()}
+        refreshing={pull.refreshing}
+        onRefresh={pull.onRefresh}
       />
     </SafeAreaView>
   );

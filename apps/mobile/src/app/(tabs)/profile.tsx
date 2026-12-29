@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -18,6 +19,7 @@ import { useAuth } from '@/lib/auth';
 import { confirmDestructive } from '@/lib/confirm';
 import { errorMessage } from '@/lib/errors';
 import { relativeDate, venueName } from '@/lib/format';
+import { myClaimsKey } from '@/lib/ownerQueries';
 import { useMyReviews } from '@/lib/queries';
 import { signInMethodsLabel } from '@/lib/socialAuth';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
@@ -25,9 +27,11 @@ import { usePullToRefresh } from '@/lib/usePullToRefresh';
 export default function ProfileScreen() {
   const { t, locale, setLocale, plural, fill } = useI18n();
   const router = useRouter();
-  const { isSignedIn, me, signOut, forgetSession } = useAuth();
+  const { isSignedIn, me, meError, refetchMe, signOut, forgetSession } = useAuth();
   const myReviews = useMyReviews(isSignedIn);
-  const pull = usePullToRefresh(myReviews.refetch);
+  const queryClient = useQueryClient();
+  const refreshClaims = () => queryClient.refetchQueries({ queryKey: myClaimsKey, type: 'active' });
+  const pull = usePullToRefresh(refetchMe, myReviews.refetch, refreshClaims);
   const toast = useToast();
   const [deleteError, setDeleteError] = useState<unknown>(null);
   const reviews = myReviews.data?.pages.flatMap((p) => p.items) ?? [];
@@ -65,30 +69,34 @@ export default function ProfileScreen() {
         </Card>
       ) : (
         <>
-          <View style={styles.identity}>
-            <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              {me ? (
-                <Text variant="title" tone="onPrimary">
-                  {(me.displayName ?? me.email).trim().charAt(0).toLocaleUpperCase(locale)}
-                </Text>
-              ) : null}
+          {meError ? (
+            <LoadError error={meError} onRetry={() => void refetchMe()} />
+          ) : (
+            <View style={styles.identity}>
+              <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                {me ? (
+                  <Text variant="title" tone="onPrimary">
+                    {(me.displayName ?? me.email).trim().charAt(0).toLocaleUpperCase(locale)}
+                  </Text>
+                ) : null}
+              </View>
+              <View style={styles.flex}>
+                <Text variant="heading">{me?.displayName ?? me?.email ?? ''}</Text>
+                {me ? (
+                  <Text variant="caption" tone="secondary">
+                    {[me.displayName ? me.email : null, plural(t.profile.reviewCount, me.reviewCount)]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Text>
+                ) : null}
+                {me?.signInMethods?.length ? (
+                  <Text variant="caption" tone="muted">
+                    {fill(t.socialAuth.methodsLine, { methods: signInMethodsLabel(me.signInMethods, t) })}
+                  </Text>
+                ) : null}
+              </View>
             </View>
-            <View style={styles.flex}>
-              <Text variant="heading">{me?.displayName ?? me?.email ?? ''}</Text>
-              {me ? (
-                <Text variant="caption" tone="secondary">
-                  {[me.displayName ? me.email : null, plural(t.profile.reviewCount, me.reviewCount)]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </Text>
-              ) : null}
-              {me?.signInMethods?.length ? (
-                <Text variant="caption" tone="muted">
-                  {fill(t.socialAuth.methodsLine, { methods: signInMethodsLabel(me.signInMethods, t) })}
-                </Text>
-              ) : null}
-            </View>
-          </View>
+          )}
 
           <MenuList>
             <MenuRow
@@ -109,6 +117,9 @@ export default function ProfileScreen() {
           <Text variant="overline" tone="secondary">
             {t.profile.myReviews}
           </Text>
+          {myReviews.isError && !meError ? (
+            <LoadError error={myReviews.error} onRetry={() => void myReviews.refetch()} />
+          ) : null}
           {myReviews.isSuccess && reviews.length === 0 ? (
             <Text variant="body" tone="secondary">
               {t.profile.noReviews}
@@ -170,7 +181,10 @@ export default function ProfileScreen() {
             icon="log-out-outline"
             title={t.profile.signOut}
             tone="quiet"
-            onPress={() => void signOut().then(() => toast(t.toast.signedOut))}
+            onPress={() => {
+              signOut();
+              toast(t.toast.signedOut);
+            }}
           />
           <MenuRow icon="trash-outline" title={t.profile.deleteAccount} tone="danger" onPress={confirmDelete} />
         </MenuList>
@@ -193,6 +207,19 @@ export default function ProfileScreen() {
         {fill(t.about.version, { version: Constants.expoConfig?.version ?? '' })}
       </Text>
     </Screen>
+  );
+}
+
+/** What could not be loaded, in place: the settings below it still work. */
+function LoadError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const { t } = useI18n();
+  return (
+    <Card style={styles.card}>
+      <Text variant="body" tone="secondary" accessibilityLiveRegion="polite">
+        {errorMessage(error, t)}
+      </Text>
+      <Button label={t.common.retry} variant="secondary" fullWidth={false} onPress={onRetry} />
+    </Card>
   );
 }
 

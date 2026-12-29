@@ -12,6 +12,7 @@ import { EmptyState, ErrorState, Loading } from '@/components/StateView';
 import { useI18n } from '@/i18n/I18nProvider';
 import { ADMIN_CLAIM_FILTERS, type AdminClaimFilter } from '@/lib/owner';
 import { useAdminClaims } from '@/lib/ownerQueries';
+import { usePullToRefresh } from '@/lib/usePullToRefresh';
 
 /** Ownership claims: pending ones (oldest first) to decide, approved and rejected ones as history. */
 export default function AdminClaimsScreen() {
@@ -26,6 +27,7 @@ function Claims() {
   const { t } = useI18n();
   const [status, setStatus] = useState<AdminClaimFilter>('pending');
   const claims = useAdminClaims(status);
+  const pull = usePullToRefresh(claims.refetch);
   const [result, setResult] = useState<ModerationResult | null>(null);
   const [viewer, setViewer] = useState<{ photos: ViewerPhoto[]; index: number } | null>(null);
   const forbidden = useLeaveOnForbidden(claims.error);
@@ -68,8 +70,8 @@ function Claims() {
           )}
           ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
           ListEmptyComponent={<EmptyState message={t.admin.claimsEmpty} />}
-          refreshing={claims.isRefetching}
-          onRefresh={() => void claims.refetch()}
+          refreshing={pull.refreshing}
+          onRefresh={pull.onRefresh}
         />
       )}
       <PhotoViewer photos={viewer?.photos ?? []} index={viewer?.index ?? null} onClose={() => setViewer(null)} />

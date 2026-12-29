@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button, Chip, Text, TextField, space } from '@mestni/ui';
 import { Screen } from '@/components/Screen';
 import { useI18n } from '@/i18n/I18nProvider';
-import { errorMessage } from '@/lib/errors';
+import { errorCode, errorMessage } from '@/lib/errors';
 import { useReportReview } from '@/lib/queries';
 import type { ReportReason } from '@/lib/types';
 
@@ -39,7 +39,7 @@ export default function ReportScreen() {
         ))}
       </View>
       <TextField label={t.report.noteLabel} value={note} onChangeText={setNote} multiline multilineHeight={110} maxLength={1000} />
-      {report.error ? (
+      {report.error && errorCode(report.error) !== 'unauthorized' ? (
         <Text variant="body" tone="primary" accessibilityLiveRegion="polite">
           {errorMessage(report.error, t)}
         </Text>
@@ -48,7 +48,18 @@ export default function ReportScreen() {
         label={t.report.send}
         disabled={!reason}
         loading={report.isPending}
-        onPress={() => reason && report.mutate({ reviewId, reason, note: note.trim() || undefined })}
+        onPress={() =>
+          reason &&
+          report.mutate(
+            { reviewId, reason, note: note.trim() || undefined },
+            {
+              // Signing in comes back to this form, still filled in.
+              onError: (err) => {
+                if (errorCode(err) === 'unauthorized') router.push('/sign-in');
+              },
+            },
+          )
+        }
       />
     </Screen>
   );

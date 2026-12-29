@@ -1,3 +1,4 @@
+import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
@@ -88,8 +89,8 @@ export async function preparePhoto(asset: Pick<ImagePicker.ImagePickerAsset, 'ur
  * Send one prepared JPEG to POST /v1/reviews/{id}/photos as the multipart
  * field `file`.
  *
- * - iPhone / Android: React Native's FormData takes `{ uri, name, type }`
- *   and streams the file from disk.
+ * - iPhone / Android: `fetch` is Expo's, which takes expo-file-system's `File`
+ *   and refuses React Native's `{ uri, name, type }`.
  * - Web: the prepared image is a blob: or data: URL; read it into a Blob and
  *   append it with a file name.
  */
@@ -113,7 +114,7 @@ async function uploadJpeg<T>(path: string, photo: PreparedPhoto): Promise<T> {
     const blob = await (await fetch(photo.uri)).blob();
     form.append('file', blob, 'photo.jpg');
   } else {
-    form.append('file', { uri: photo.uri, name: 'photo.jpg', type: 'image/jpeg' } as unknown as Blob);
+    form.append('file', new File(photo.uri));
   }
   return postForm<T>(path, form);
 }

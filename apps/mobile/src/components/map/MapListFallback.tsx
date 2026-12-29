@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { Button, Card, Text, colors, space } from '@mestni/ui';
 import { LocationNotice } from '@/components/LocationNotice';
@@ -21,8 +21,11 @@ import type { VenueMapProps } from './types';
 export function MapListFallback({ cuisine, onClearCuisine, note }: VenueMapProps & { note: string }) {
   const { t, locale, fill } = useI18n();
   const location = useLocation();
-  const { center: cityCenter, city } = useCityCenter();
-  const [aroundMe, setAroundMe] = useState(false);
+  const { center: cityCenter, city, slug } = useCityCenter();
+  // Ends with a change of city, like Near me.
+  const [aroundMeIn, setAroundMeIn] = useState<string | null>(null);
+  const aroundMe = aroundMeIn === slug;
+  useEffect(() => setAroundMeIn((prev) => (prev === slug ? prev : null)), [slug]);
 
   const mine = aroundMe && location.coords ? location.coords : null;
   const area = areaAround(mine ?? cityCenter, DEFAULT_NEAR_RADIUS_M);
@@ -49,13 +52,13 @@ export function MapListFallback({ cuisine, onClearCuisine, note }: VenueMapProps
           fullWidth={false}
           leading={<Ionicons name="locate" size={18} color={colors.text} />}
           onPress={() => {
-            setAroundMe(true);
+            setAroundMeIn(slug);
             void location.locate();
           }}
         />
         {isFetching ? <ActivityIndicator color={colors.primary} accessibilityLabel={t.map.loading} /> : null}
       </View>
-      {aroundMe ? <LocationNotice onDismiss={() => setAroundMe(false)} /> : null}
+      {aroundMe ? <LocationNotice onDismiss={() => setAroundMeIn(null)} /> : null}
       <Text variant="overline" tone="secondary">
         {mine ? t.map.aroundYou : city ? fill(t.map.aroundCity, { city: cityName(city, locale) }) : t.map.aroundYou}
       </Text>

@@ -1,7 +1,8 @@
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Button } from '@mestni/ui';
+import { RefreshControl } from 'react-native';
+import { Button, colors } from '@mestni/ui';
 import { FormError } from '@/components/revenue/FormError';
 import { ReservationCard } from '@/components/revenue/ReservationCard';
 import { ScopeChips } from '@/components/revenue/ScopeChips';
@@ -13,6 +14,7 @@ import { confirmDestructive } from '@/lib/confirm';
 import { phoneHref, venueName } from '@/lib/format';
 import { isOpenReservation } from '@/lib/revenue';
 import { useCancelReservation, useMyReservations, type ReservationScope } from '@/lib/revenueQueries';
+import { usePullToRefresh } from '@/lib/usePullToRefresh';
 
 /** The signed-in person's reservations, with cancelling the upcoming ones. */
 export default function MyReservationsScreen() {
@@ -22,7 +24,7 @@ export default function MyReservationsScreen() {
   if (!isSignedIn) {
     return (
       <EmptyState
-        message={t.reservations.mineEntry}
+        message={t.reservations.signedOut}
         actions={[
           { label: t.auth.signIn, onPress: () => router.push('/sign-in') },
         ]}
@@ -37,10 +39,15 @@ function MyReservations() {
   const router = useRouter();
   const [scope, setScope] = useState<ReservationScope>('upcoming');
   const list = useMyReservations(scope);
+  const pull = usePullToRefresh(list.refetch);
   const cancel = useCancelReservation();
 
   return (
-    <Screen scroll edges={['bottom']}>
+    <Screen
+      scroll
+      edges={['bottom']}
+      refreshControl={<RefreshControl {...pull} tintColor={colors.primary} colors={[colors.primary]} />}
+    >
       <ScopeChips scope={scope} onChange={setScope} />
       <FormError error={cancel.error} />
       {list.isPending ? (

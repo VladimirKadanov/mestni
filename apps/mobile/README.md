@@ -185,6 +185,11 @@ comments) are shown with the words translated and never guessed at.
   some fail the review stays saved and the form offers "Опитай пак" or
   "Продължи без тях". Photo URLs from the API may be path-absolute: they go
   through `resolvePhotoUrl` (`src/lib/photos.ts`).
+- **`fetch` on phones is Expo's, not React Native's** (since SDK 58). An
+  upload must be a `File` from expo-file-system: React Native's
+  `{ uri, name, type }` part throws. And its response is not an
+  `instanceof Response`, so an openapi-fetch middleware must not return it
+  (`src/lib/apiSession.ts`). The web preview hides both.
 - **Permission texts** for the camera and photos: Bulgarian in `app.json`
   (expo-image-picker plugin, microphone off), per language in `locales/*.json`.
 - **Rankings**: the "Класация" tile at the top of Discover. Only venues with

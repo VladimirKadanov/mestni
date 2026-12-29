@@ -1,4 +1,5 @@
 import type { Strings } from '@/i18n/strings';
+import { TimeoutError } from './timeout';
 
 /**
  * An API failure with the server's stable `code` (see openapi.yaml Error).
@@ -17,9 +18,10 @@ export class ApiError extends Error {
     this.name = 'ApiError';
   }
 
+  /** No answer came: the request failed on the way (`network_error`) or took too long (`timeout`). */
   static network(cause?: unknown): ApiError {
-    const err = new ApiError(0, 'network_error', cause instanceof Error ? cause.message : 'Network request failed');
-    return err;
+    const code = cause instanceof TimeoutError ? 'timeout' : 'network_error';
+    return new ApiError(0, code, cause instanceof Error ? cause.message : 'Network request failed');
   }
 
   /** Build one from an openapi-fetch `error` body and the response. */
@@ -47,6 +49,7 @@ export function errorMessage(err: unknown, t: Strings): string {
   if (!(err instanceof ApiError)) return t.errors.generic;
   switch (err.code) {
     case 'network_error':
+    case 'timeout':
       return t.errors.network;
     case 'rate_limited':
       return t.errors.rateLimited;
@@ -89,8 +92,8 @@ export function errorMessage(err: unknown, t: Strings): string {
   }
 }
 
-/** Retry only what might succeed on a second try: no answer, or a 5xx. */
+/** Retry only what might soon succeed on a second try: a failed connection, or a 5xx. After a timeout the person has waited enough. */
 export function shouldRetry(failureCount: number, err: unknown): boolean {
-  if (failureCount >= 2) return false;
+  if (failureCount >= 2 || errorCode(err) === 'timeout') return false;
   return !(err instanceof ApiError) || err.status === 0 || err.status >= 500;
 }

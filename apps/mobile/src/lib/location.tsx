@@ -3,6 +3,7 @@ import * as Location from 'expo-location';
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import type { LatLng } from './geo';
+import { TimeoutError, withTimeout } from './timeout';
 
 /**
  * Where the person is, asked for only when they tap "Near me" or "Show where
@@ -41,24 +42,6 @@ const LocationContext = createContext<LocationContextValue | null>(null);
 const TIMEOUT_MS = 12_000;
 /** A fix this recent is good enough for "near me" and saves a GPS wait. */
 const LAST_KNOWN_MAX_AGE_MS = 2 * 60_000;
-
-class LocateTimeout extends Error {}
-
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new LocateTimeout()), ms);
-    promise.then(
-      (v) => {
-        clearTimeout(timer);
-        resolve(v);
-      },
-      (e: unknown) => {
-        clearTimeout(timer);
-        reject(e);
-      },
-    );
-  });
-}
 
 async function readPosition(): Promise<LatLng> {
   const last = await Location.getLastKnownPositionAsync({ maxAge: LAST_KNOWN_MAX_AGE_MS, requiredAccuracy: 500 }).catch(
@@ -100,7 +83,7 @@ export async function ensureLocationAccess(
 
 /** What a failed attempt to read the position means for the person. */
 export async function locationErrorStatus(err: unknown): Promise<LocationProblem> {
-  if (err instanceof LocateTimeout) return 'timeout';
+  if (err instanceof TimeoutError) return 'timeout';
   const web = Platform.OS === 'web' ? webErrorStatus(err) : null;
   if (web) return web;
   // Android reports switched-off location as an error from getCurrentPosition.

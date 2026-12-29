@@ -126,6 +126,7 @@ export function photoErrorMessage(code: string | undefined, t: Strings): string 
     case 'unauthorized':
       return t.errors.unauthorized;
     case 'network_error':
+    case 'timeout':
       return t.errors.network;
     default:
       return t.photos.failed;

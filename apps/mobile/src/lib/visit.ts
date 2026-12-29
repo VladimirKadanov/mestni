@@ -55,6 +55,7 @@ export function visitErrorMessage(outcome: Exclude<VisitOutcome, { kind: 'verifi
     case 'rate_limited':
       return t.errors.rateLimited;
     case 'network_error':
+    case 'timeout':
       return t.errors.network;
     case 'unauthorized':
       return t.errors.unauthorized;

@@ -370,7 +370,7 @@ const bg = {
     entryBody: 'Най-високо оценените места, общо и по кухня',
     heading: 'Най-добрите в {city}',
     headingCuisine: 'Най-добрите в {city}: {cuisine}',
-    rank: '{rank} място',
+    rank: 'Място {rank}',
     explain: 'Класират се само места с поне 3 ревюта. Оценката тежи повече, когато е от повече хора.',
     emptyTitle: 'Класацията тепърва се пълни',
     empty: 'Тук влизат места с поне 3 ревюта, а в {city} още няма такива. Напиши ревю за любимото си място и помогни да се появи класацията.',
@@ -694,6 +694,7 @@ const bg = {
   reservations: {
     mine: 'Моите резервации',
     mineEntry: 'Предстоящи и минали резервации',
+    signedOut: 'Влез, за да видиш резервациите си.',
     upcoming: 'Предстоящи',
     past: 'Минали',
     emptyUpcoming: 'Нямаш предстоящи резервации.',
@@ -1547,6 +1548,7 @@ const en: Strings = {
   reservations: {
     mine: 'My reservations',
     mineEntry: 'Upcoming and past reservations',
+    signedOut: 'Sign in to see your reservations.',
     upcoming: 'Upcoming',
     past: 'Past',
     emptyUpcoming: 'You have no upcoming reservations.',

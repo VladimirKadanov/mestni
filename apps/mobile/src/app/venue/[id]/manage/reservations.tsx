@@ -1,7 +1,7 @@
 import * as Linking from 'expo-linking';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { RefreshControl, StyleSheet, View } from 'react-native';
 import { Badge, Button, Card, Text, TextField, colors, radius, space } from '@mestni/ui';
 import { FormError } from '@/components/revenue/FormError';
 import { ReservationCard } from '@/components/revenue/ReservationCard';
@@ -20,6 +20,7 @@ import {
   useVenueReservations,
   type ReservationScope,
 } from '@/lib/revenueQueries';
+import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { ReservationSettings, VenueReservation } from '@/lib/types';
 
 /**
@@ -35,13 +36,19 @@ export default function ManageReservationsScreen() {
   const isOwner = venue.data?.viewer.isOwner ?? false;
   const manage = useVenueManagement(id);
   const list = useVenueReservations(id, scope, isOwner);
+  const refreshList = () => (isOwner ? list.refetch() : Promise.resolve());
+  const pull = usePullToRefresh(manage.refetch, refreshList);
 
   if (venue.isPending || manage.isPending) return <Loading />;
   if (venue.isError) return <ErrorState error={venue.error} onRetry={() => void venue.refetch()} />;
   if (manage.isError) return <ErrorState error={manage.error} onRetry={() => void manage.refetch()} />;
 
   return (
-    <Screen scroll edges={['bottom']}>
+    <Screen
+      scroll
+      edges={['bottom']}
+      refreshControl={<RefreshControl {...pull} tintColor={colors.primary} colors={[colors.primary]} />}
+    >
       <Settings
         venueId={id}
         saved={manage.data.reservationSettings}
