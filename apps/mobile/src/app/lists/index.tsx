@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Button, Card, Text, colors, space, touch } from '@mestni/ui';
 import { ListNameForm } from '@/components/lists/ListNameForm';
 import { listIcon } from '@/components/lists/listIcon';
@@ -14,6 +14,7 @@ import { listName } from '@/lib/format';
 import { sortLists } from '@/lib/listCache';
 import { useCreateList, useMyLists } from '@/lib/queries';
 import type { UserList } from '@/lib/types';
+import { usePullToRefresh } from '@/lib/usePullToRefresh';
 
 /** My lists: Want to visit, Favorites, then the person's own lists, each with its count. */
 export default function MyListsScreen() {
@@ -21,6 +22,7 @@ export default function MyListsScreen() {
   const router = useRouter();
   const { isSignedIn } = useAuth();
   const lists = useMyLists(isSignedIn);
+  const pull = usePullToRefresh(lists.refetch);
   const create = useCreateList();
   const [creating, setCreating] = useState(false);
 
@@ -42,7 +44,12 @@ export default function MyListsScreen() {
   const nothingSaved = all.every((l) => l.itemCount === 0);
 
   return (
-    <Screen scroll edges={['bottom']} contentStyle={styles.content}>
+    <Screen
+      scroll
+      edges={['bottom']}
+      contentStyle={styles.content}
+      refreshControl={<RefreshControl {...pull} tintColor={colors.primary} colors={[colors.primary]} />}
+    >
       <Stack.Screen options={{ title: t.lists.title }} />
       {nothingSaved ? (
         <Text variant="body" tone="secondary">

@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Keyboard, StyleSheet, View } from 'react-native';
 import { Button, RatingInput, Text, TextField, colors, radius, space } from '@mestni/ui';
 import { ReviewPhotoPicker, type PhotoChanges } from '@/components/photos/ReviewPhotoPicker';
 import { DateStepper } from '@/components/revenue/Stepper';
@@ -16,7 +16,14 @@ import { tapTick } from '@/lib/haptics';
 import { ownerErrorMessage } from '@/lib/owner';
 import { photoErrorMessage, runUploads, setStatus, toUpload, uploadProgress, type LocalPhoto } from '@/lib/photos';
 import { uploadPhoto } from '@/lib/photoUpload';
-import { deletePhoto, useDeleteReview, useInvalidateAfterReview, useSaveReview, useVenue } from '@/lib/queries';
+import {
+  deletePhoto,
+  useDeleteReview,
+  useInvalidateAfterReview,
+  useSaveReview,
+  useVenue,
+  type ReviewDraft,
+} from '@/lib/queries';
 import type { Review, VenueDetail } from '@/lib/types';
 import { canConfirmVisit } from '@/lib/visit';
 
@@ -142,23 +149,31 @@ function ReviewForm({ venue }: { venue: VenueDetail }) {
     }
   };
 
-  const submit = () => {
-    if (rating == null) {
+  const draft: ReviewDraft | null = rating == null ? null : { rating, body: body.trim(), visitedOn };
+  /** The form says something else than what was last saved. */
+  const edited =
+    draft != null &&
+    (!saved || draft.rating !== saved.rating || draft.body !== (saved.body ?? '') || draft.visitedOn !== saved.visitedOn);
+
+  const submit = ({ withPhotos = true } = {}) => {
+    if (draft == null) {
       setRatingError(true);
       return;
     }
+    Keyboard.dismiss();
     wasNew.current ??= !existing;
     setPhase('saving');
     save.mutate(
-      { rating, body: body.trim(), visitedOn },
+      draft,
       {
         onSuccess: (review) => {
           lastSaved.current = review;
           setSaved(review);
-          void syncPhotos(review.id);
+          if (withPhotos) void syncPhotos(review.id);
+          else finish();
         },
         onError: (err) => {
-          setPhase('idle');
+          setPhase(existing && phase === 'failed' ? 'failed' : 'idle');
           const code = errorCode(err);
           // No `next`: signing in comes back to this form, with everything typed so far.
           if (code === 'display_name_required') {
@@ -235,46 +250,49 @@ function ReviewForm({ venue }: { venue: VenueDetail }) {
         </Text>
       ) : null}
 
-      <View style={styles.block}>
-        <Text variant="label" tone="secondary">
-          {t.review.ratingQuestion}
-        </Text>
-        <RatingInput
-          value={rating}
-          onChange={(n) => {
-            tapTick();
-            setRating(n);
-            setRatingError(false);
-          }}
-          labels={t.rating.labels}
-        />
-        {ratingError ? (
-          <Text variant="caption" tone="primary" accessibilityLiveRegion="polite">
-            {t.review.ratingRequired}
+      {/* What is typed while it is being saved would be lost. */}
+      <View style={styles.fields} pointerEvents={busy ? 'none' : 'auto'}>
+        <View style={styles.block}>
+          <Text variant="label" tone="secondary">
+            {t.review.ratingQuestion}
           </Text>
-        ) : null}
+          <RatingInput
+            value={rating}
+            onChange={(n) => {
+              tapTick();
+              setRating(n);
+              setRatingError(false);
+            }}
+            labels={t.rating.labels}
+          />
+          {ratingError ? (
+            <Text variant="caption" tone="primary" accessibilityLiveRegion="polite">
+              {t.review.ratingRequired}
+            </Text>
+          ) : null}
+        </View>
+
+        <DateStepper
+          label={t.review.visitedOn}
+          value={visitedOn}
+          max={today}
+          onChange={setVisitedOn}
+          shortcuts={[
+            { label: t.review.today, value: today },
+            { label: t.review.yesterday, value: shiftISODate(today, -1) },
+          ]}
+        />
+
+        <TextField
+          label={t.review.bodyLabel}
+          placeholder={t.review.bodyPlaceholder}
+          value={body}
+          onChangeText={setBody}
+          multiline
+          maxLength={MAX_BODY}
+          showCounter
+        />
       </View>
-
-      <DateStepper
-        label={t.review.visitedOn}
-        value={visitedOn}
-        max={today}
-        onChange={setVisitedOn}
-        shortcuts={[
-          { label: t.review.today, value: today },
-          { label: t.review.yesterday, value: shiftISODate(today, -1) },
-        ]}
-      />
-
-      <TextField
-        label={t.review.bodyLabel}
-        placeholder={t.review.bodyPlaceholder}
-        value={body}
-        onChangeText={setBody}
-        multiline
-        maxLength={MAX_BODY}
-        showCounter
-      />
 
       <ReviewPhotoPicker changes={photoChanges} disabled={busy} />
 
@@ -290,7 +308,7 @@ function ReviewForm({ venue }: { venue: VenueDetail }) {
         </Text>
       ) : null}
 
-      {phase === 'failed' ? (
+      {phase === 'failed' && (failedCount > 0 || deleteError != null) ? (
         <View style={styles.failed} accessibilityLiveRegion="polite">
           <Text variant="bodyStrong">
             {failedCount ? plural(t.photos.savedWithFailures, failedCount) : errorMessage(deleteError, t)}
@@ -300,14 +318,14 @@ function ReviewForm({ venue }: { venue: VenueDetail }) {
               {reason}
             </Text>
           ))}
-          <Button label={t.photos.retry} onPress={() => existing && void syncPhotos(existing.id)} />
-          <Button label={t.photos.skip} variant="secondary" onPress={finish} />
+          <Button label={t.photos.retry} onPress={() => (edited || !saved ? submit() : void syncPhotos(saved.id))} />
+          <Button label={t.photos.skip} variant="secondary" onPress={() => (edited ? submit({ withPhotos: false }) : finish())} />
         </View>
       ) : (
         <Button
           label={existing ? t.review.update : t.review.submit}
           loading={busy}
-          onPress={submit}
+          onPress={() => submit()}
         />
       )}
       {existing && phase === 'idle' ? (
@@ -324,6 +342,7 @@ function ReviewForm({ venue }: { venue: VenueDetail }) {
 
 const styles = StyleSheet.create({
   content: { gap: space.lg, paddingBottom: space.xxl },
+  fields: { gap: space.lg },
   block: { gap: space.xs },
   failed: {
     gap: space.sm,

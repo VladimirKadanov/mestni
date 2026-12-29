@@ -24,7 +24,7 @@
         "expo-localization",
         { "supportedLocales": { "ios": ["bg", "en"], "android": ["bg", "en"] } }
       ],
-      "expo-secure-store",
+      ["expo-secure-store", { "faceIDPermission": false }],
       "expo-font",
       "expo-status-bar",
       [
@@ -32,7 +32,9 @@
         {
           "locationWhenInUsePermission": "Местни използва местоположението ти само докато приложението е отворено, за да покаже заведения наблизо и къде си на картата.",
           "locationAlwaysAndWhenInUsePermission": "Местни използва местоположението ти само докато приложението е отворено, за да покаже заведения наблизо и къде си на картата.",
-          "locationAlwaysPermission": "Местни използва местоположението ти само докато приложението е отворено, за да покаже заведения наблизо и къде си на картата."
+          "locationAlwaysPermission": "Местни използва местоположението ти само докато приложението е отворено, за да покаже заведения наблизо и къде си на картата.",
+          "motionUsagePermission": false,
+          "locationFullAccuracyPermission": false
         }
       ],
       [

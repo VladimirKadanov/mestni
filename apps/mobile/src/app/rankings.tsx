@@ -1,6 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useRouter } from 'expo-router';
-import { useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, ShevitsaMark, Text, colors, fontFamily, palette, space } from '@mestni/ui';
@@ -14,6 +13,7 @@ import { cuisineChips } from '@/lib/cuisines';
 import { cityName, cuisineName } from '@/lib/format';
 import { usePrefs } from '@/lib/prefs';
 import { useCities, useCuisines, useRankings } from '@/lib/queries';
+import { useCityCuisine } from '@/lib/useCityCuisine';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { RankedVenue } from '@/lib/types';
 
@@ -28,7 +28,7 @@ export default function RankingsScreen() {
   const { city } = usePrefs();
   const cities = useCities();
   const cuisines = useCuisines(city);
-  const [cuisine, setCuisine] = useState<string | null>(null);
+  const [cuisine, setCuisine] = useCityCuisine();
   const rankings = useRankings(city, cuisine);
   const pull = usePullToRefresh(rankings.refetch);
 

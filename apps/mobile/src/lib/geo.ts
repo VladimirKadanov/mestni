@@ -47,6 +47,14 @@ export function haversineM(a: LatLng, b: LatLng): number {
   return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+/** The city and its surroundings, not the next city: Plovdiv is 130 km from Sofia. */
+const CITY_REACH_M = 30_000;
+
+/** Whether someone at `at` is in (or just outside) the city around `center`. */
+export function isAroundCity(at: LatLng, center: LatLng): boolean {
+  return haversineM(at, center) <= CITY_REACH_M;
+}
+
 export function clampRadius(m: number): number {
   return Math.round(Math.min(MAX_RADIUS_M, Math.max(MIN_RADIUS_M, m)));
 }

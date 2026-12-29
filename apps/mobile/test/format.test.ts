@@ -9,6 +9,7 @@ import {
   longDate,
   looksLikeEmail,
   phoneHref,
+  secondsUntil,
   priceLabel,
   relativeDate,
   reviewCountLabel,
@@ -158,6 +159,12 @@ describe('dates', () => {
   });
 });
 
+it('counts whole seconds down to a moment', () => {
+  expect(secondsUntil(60_000, 0)).toBe(60);
+  expect(secondsUntil(60_000, 59_001)).toBe(1);
+  expect(secondsUntil(60_000, 90_000)).toBe(0);
+});
+
 describe('input and links', () => {
   it('checks emails loosely', () => {
     expect(looksLikeEmail(' maria@abv.bg ')).toBe(true);
@@ -172,6 +179,8 @@ describe('input and links', () => {
     expect(websiteLabel('https://victoria.bg/%D0%BF%D0%B0%D1%80%D0%BA')).toBe('victoria.bg/парк');
     expect(websiteLabel('https://bistro.bg/100%')).toBe('bistro.bg/100%');
     expect(phoneHref('+359 88 123 4567')).toBe('tel:+359881234567');
+    expect(phoneHref('+359 (0)2 981 0000')).toBe('tel:+35929810000');
+    expect(phoneHref('(02) 981-0000')).toBe('tel:029810000');
   });
 });
 

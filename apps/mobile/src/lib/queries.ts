@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, call } from './api';
+import { errorCode } from './errors';
 import { meQueryKey } from './auth';
 import { withListId, withMembership, withoutVenue } from './listCache';
 import type { ListVenue, ReportReason, Review, UserList, VenueDetail } from './types';
@@ -118,6 +119,10 @@ export function useSaveReview(venue: Pick<VenueDetail, 'id'>, existing: Review |
         ? call(api.PATCH('/v1/reviews/{reviewId}', { params: { path: { reviewId: existing.id } }, body: draft }))
         : call(api.POST('/v1/venues/{venueId}/reviews', { params: { path: { venueId: venue.id } }, body: draft })),
     onSuccess: () => invalidate(venue.id),
+    // There is one we don't know of (an earlier try whose answer got lost): load it, then saving edits it.
+    onError: (err) => {
+      if (errorCode(err) === 'review_exists') invalidate(venue.id);
+    },
   });
 }
 

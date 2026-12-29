@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isAroundCity,
   MAX_RADIUS_M,
   MIN_RADIUS_M,
   SOFIA_CENTER,
@@ -65,6 +66,11 @@ describe('regionToArea', () => {
     expect(area.radiusM).toBeGreaterThan(3000 * Math.SQRT2);
     expect(area.radiusM).toBeLessThan(3000 * Math.SQRT2 * 1.2);
   });
+});
+
+it('isAroundCity: the suburbs count, the next city does not', () => {
+  expect(isAroundCity({ lat: 42.62, lng: 23.4 }, SOFIA_CENTER)).toBe(true);
+  expect(isAroundCity(SOFIA_CENTER, { lat: 42.1354, lng: 24.7453 })).toBe(false);
 });
 
 describe('clampRadius', () => {

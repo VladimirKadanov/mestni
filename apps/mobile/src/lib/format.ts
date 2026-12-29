@@ -196,5 +196,11 @@ export function websiteLabel(raw: string): string {
 
 /** tel: link with only the characters a dialer accepts. */
 export function phoneHref(raw: string): string {
-  return `tel:${raw.replace(/[^\d+]/g, '')}`;
+  // "+359 (0)2 981 0000": the zero is for calls inside the country, not after +359.
+  return `tel:${raw.replace(/^(\s*(?:\+|00)[\d\s]*)\(0\)/, '$1').replace(/[^\d+]/g, '')}`;
+}
+
+/** Whole seconds from `now` until a moment (both in ms), never below 0. */
+export function secondsUntil(until: number, now: number): number {
+  return Math.max(0, Math.ceil((until - now) / 1000));
 }

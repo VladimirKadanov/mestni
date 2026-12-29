@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, Text, colors, space, touch } from '@mestni/ui';
 import { ListNameForm } from '@/components/lists/ListNameForm';
-import { ErrorState, Loading } from '@/components/StateView';
+import { EmptyState, ErrorState, Loading } from '@/components/StateView';
 import { useToast } from '@/components/Toast';
 import { VenueList } from '@/components/VenueList';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -29,6 +29,14 @@ export default function ListScreen() {
   const toast = useToast();
   const [renaming, setRenaming] = useState(false);
 
+  if (!isSignedIn) {
+    return (
+      <EmptyState
+        message={t.lists.signedOut}
+        actions={[{ label: t.auth.signIn, onPress: () => router.push('/sign-in') }]}
+      />
+    );
+  }
   if (lists.isPending) return <Loading />;
   if (lists.isError) return <ErrorState error={lists.error} onRetry={() => void lists.refetch()} />;
   const list = lists.data.find((l) => l.id === listId);

@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, CodeInput, Text, space } from '@mestni/ui';
 import { Screen } from '@/components/Screen';
@@ -8,6 +8,7 @@ import { afterSessionStart } from '@/lib/afterSignIn';
 import { api, call } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { errorCode, errorMessage } from '@/lib/errors';
+import { useCountdown } from '@/lib/useCountdown';
 
 /** Step 2: enter the emailed code. New accounts go on to pick a display name. */
 export default function SignInCodeScreen() {
@@ -20,13 +21,8 @@ export default function SignInCodeScreen() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [wait, setWait] = useState(() => Number(params.resendAfter) || 60);
-
-  useEffect(() => {
-    if (wait <= 0) return;
-    const id = setTimeout(() => setWait((s) => s - 1), 1000);
-    return () => clearTimeout(id);
-  }, [wait]);
+  const [wait, restartWait] = useCountdown(Number(params.resendAfter) || 60);
+  const [resending, setResending] = useState(false);
 
   const verify = async (value: string) => {
     if (busy || value.length !== 6) return;
@@ -46,11 +42,16 @@ export default function SignInCodeScreen() {
 
   const resend = async () => {
     setError(null);
+    setResending(true);
     try {
       const res = await call(api.POST('/v1/auth/email/start', { body: { email, locale } }));
-      setWait(res.resendAfterSec);
+      restartWait(res.resendAfterSec);
+      // Digits of the old code are of no use now.
+      setCode('');
     } catch (err) {
       setError(err);
+    } finally {
+      setResending(false);
     }
   };
 
@@ -86,6 +87,7 @@ export default function SignInCodeScreen() {
           label={wait > 0 ? fill(t.auth.resendIn, { seconds: wait }) : t.auth.resend}
           variant={burned ? 'secondary' : 'ghost'}
           disabled={wait > 0}
+          loading={resending}
           onPress={() => void resend()}
         />
         <Button
