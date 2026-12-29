@@ -30,7 +30,7 @@ export async function saveReview(locale: Locale, venueId: string, reviewId: stri
   const i18n = actionI18n(locale);
   const { t, w } = i18n;
   if (![1, 2, 3, 4, 5].includes(draft.rating)) return { error: t.review.ratingRequired };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.visitedOn)) return { error: t.review.visitedOn };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.visitedOn)) return { error: w.review.dateRequired };
   if (draft.visitedOn > sofiaISODate()) return { error: w.review.futureDate };
   const body = { rating: draft.rating, body: String(draft.body).trim().slice(0, 4000), visitedOn: draft.visitedOn };
   try {

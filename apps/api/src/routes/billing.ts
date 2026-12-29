@@ -274,30 +274,29 @@ export function billingRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: 
       const { venueId } = parse(venueParams, req.params);
       const b = parse(invoiceBody, req.body);
       await requireOwner(venueId, auth.profileId);
-      if (await hasOrWillHavePlan(db, venueId)) throw planActive();
-      if (stripe) {
-        const paid = await withTransaction(db, (tx) => closeOpenCheckout(tx, stripe, venueId)).catch((err: unknown) => {
-          req.log.error({ err, venueId }, 'could not close an open Stripe checkout');
-          return null;
-        });
-        if (paid) throw planActive();
-      }
-      let row: InvoiceRequestRow & { venue_name: string };
-      try {
-        const { rows } = await db.query<InvoiceRequestRow & { venue_name: string }>(
+      const row = await withTransaction(db, async (tx) => {
+        // The same lock as checkout: a card page must not open while the invoice is being asked for.
+        await tx.query(`insert into venue_billing (restaurant_id) values ($1) on conflict do nothing`, [venueId]);
+        await tx.query(`select 1 from venue_billing where restaurant_id = $1 for update`, [venueId]);
+        if (await hasOrWillHavePlan(tx, venueId)) throw planActive();
+        if (stripe) {
+          const paid = await closeOpenCheckout(tx, stripe, venueId).catch((err: unknown) => {
+            req.log.error({ err, venueId }, 'could not close an open Stripe checkout');
+            return null;
+          });
+          if (paid) throw planActive();
+        }
+        const { rows } = await tx.query<InvoiceRequestRow & { venue_name: string }>(
           `insert into invoice_requests as ir (restaurant_id, profile_id, company_name, eik, vat_number, address, email,
                   billing_interval, amount_cents)
            values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
            returning ${REQUEST_SELECT}, (select name from restaurants where id = ir.restaurant_id) as venue_name`,
-          [venueId, auth.profileId, b.companyName, b.eik, b.vatNumber ?? null, b.address, b.email, b.interval, (await planPrices(db))[b.interval]],
+          [venueId, auth.profileId, b.companyName, b.eik, b.vatNumber ?? null, b.address, b.email, b.interval, (await planPrices(tx))[b.interval]],
         );
-        row = rows[0]!;
-      } catch (err) {
-        if ((err as { code?: string }).code === PG_UNIQUE_VIOLATION) {
-          throw invoicePending();
-        }
-        throw err;
-      }
+        return rows[0]!;
+      }).catch((err: { code?: string }) => {
+        throw err.code === PG_UNIQUE_VIOLATION ? invoicePending() : err;
+      });
       const request = serializeRequest(row);
       await sendNotices(mailer, req.log, 'invoice requested', [team], () => invoiceRequestedNotice(row.venue_name, request));
       return reply.code(201).send(request);

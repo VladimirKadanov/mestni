@@ -11,20 +11,28 @@ export type Db = pg.Pool;
 export type Queryable = pg.Pool | pg.PoolClient;
 
 export function createPool(connectionString: string): Db {
-  return new pg.Pool({ connectionString, max: 10 });
+  const db = new pg.Pool({ connectionString, max: 10 });
+  // A connection that breaks (Postgres restarting) is an 'error' event, and
+  // one nobody listens to would end the process. The query that was running
+  // fails by itself; an idle connection is replaced by the pool.
+  db.on('error', () => {});
+  db.on('connect', (client) => client.on('error', () => {}));
+  return db;
 }
 
 export async function withTransaction<T>(db: Db, fn: (client: pg.PoolClient) => Promise<T>): Promise<T> {
   const client = await db.connect();
+  let broken: Error | undefined;
   try {
     await client.query('begin');
     const result = await fn(client);
     await client.query('commit');
     return result;
   } catch (err) {
-    await client.query('rollback');
+    // Report what went wrong first, and don't reuse a connection that can't even roll back.
+    await client.query('rollback').catch((e: Error) => (broken = e));
     throw err;
   } finally {
-    client.release();
+    client.release(broken);
   }
 }

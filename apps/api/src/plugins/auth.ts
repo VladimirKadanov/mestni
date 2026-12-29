@@ -17,7 +17,8 @@ declare module 'fastify' {
 /** Resolves the bearer token (if any) on every request into `request.auth`. */
 export function registerAuth(app: FastifyInstance, db: Db) {
   app.decorateRequest('auth', null);
-  app.addHook('onRequest', async (req) => {
+  // After onRequest, where the rate limits are: wrong tokens count too. Before the body is read.
+  app.addHook('preParsing', async (req) => {
     const header = req.headers.authorization;
     if (!header) return;
     const match = /^Bearer\s+(\S+)$/i.exec(header);

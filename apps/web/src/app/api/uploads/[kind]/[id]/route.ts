@@ -30,6 +30,8 @@ export async function POST(req: NextRequest, { params }: RouteContext<'/api/uplo
     headers: { ...(await visitorHeaders()), authorization: `Bearer ${token}`, 'content-type': type },
     body: req.body,
     duplex: 'half',
+    // Slow phones need long, but not for ever.
+    signal: AbortSignal.timeout(180_000),
   } as RequestInit).catch(() => null);
   if (!res) return refuse(502, 'network_error');
   return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json' } });

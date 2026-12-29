@@ -87,6 +87,7 @@ const bg = {
     photosAfterSave: 'Снимките се качват, след като публикуваш.',
     saving: 'Публикуваме…',
     chooseDate: 'Дата на посещението',
+    dateRequired: 'Избери дата на посещението.',
     futureDate: 'Датата не може да е в бъдещето.',
   },
   profile: {
@@ -300,6 +301,7 @@ const en: WebStrings = {
     photosAfterSave: 'Photos upload after you publish.',
     saving: 'Publishing…',
     chooseDate: 'Date of the visit',
+    dateRequired: 'Choose the date of the visit.',
     futureDate: 'The date can’t be in the future.',
   },
   profile: {

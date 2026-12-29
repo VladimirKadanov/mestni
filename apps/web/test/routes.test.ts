@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { href, safeNext, splitLocale, withQuery } from '~/lib/routes';
+import { href, one, safeNext, splitLocale, withQuery } from '~/lib/routes';
 
 describe('addresses', () => {
   it('keeps Bulgarian at the root and English under /en', () => {
@@ -21,6 +21,15 @@ describe('addresses', () => {
       '/search?q=%D0%B1%D0%B0%D0%BD%D0%B8%D1%86%D0%B0&radius=3000',
     );
     expect(withQuery('/search', {})).toBe('/search');
+  });
+});
+
+describe('one', () => {
+  it('takes the first value, trimmed and without control characters', () => {
+    expect(one(['a', 'b'])).toBe('a');
+    expect(one(' a\u0000b ')).toBe('a b');
+    expect(one('\u0000')).toBeUndefined();
+    expect(one(undefined)).toBeUndefined();
   });
 });
 

@@ -9,7 +9,7 @@ import { authedCall, publicCall } from '~/lib/api';
 import { text, type FormState } from '~/lib/form';
 import { isLocale } from '~/lib/i18n';
 import { href, safeNext } from '~/lib/routes';
-import { clearSession, getPendingSignIn, setPendingSignIn } from '~/lib/session';
+import { clearSession, getPendingSignIn, justSent, setPendingSignIn } from '~/lib/session';
 import { finishSignIn } from '~/lib/signIn';
 import { actionI18n, signInIfNeeded } from './shared';
 
@@ -17,13 +17,17 @@ export async function sendCode(locale: Locale, next: string, _: FormState, form:
   const { t, to, locale: lang } = actionI18n(locale);
   const email = text(form, 'email');
   if (!looksLikeEmail(email)) return { error: t.auth.emailInvalid, fields: ['email'] };
+  let sentAt = Date.now();
   try {
     await publicCall((api) => api.POST('/v1/auth/email/start', { body: { email, locale: lang } }));
   } catch (err) {
     if (err instanceof ApiError && err.code === 'validation_error') return { error: t.auth.emailInvalid, fields: ['email'] };
-    return { error: errorMessage(err, t) };
+    // Asked again too soon for the same address: the code we just sent is still good.
+    const pending = err instanceof ApiError && err.code === 'rate_limited' ? await getPendingSignIn() : null;
+    if (!pending || !justSent(pending) || pending.email.toLowerCase() !== email.toLowerCase()) return { error: errorMessage(err, t) };
+    sentAt = pending.sentAt;
   }
-  await setPendingSignIn({ email, next: safeNext(next) });
+  await setPendingSignIn({ email, next: safeNext(next), sentAt });
   redirect(to('/sign-in/code'));
 }
 
@@ -36,7 +40,7 @@ export async function resendCode(locale: Locale): Promise<FormState> {
   } catch (err) {
     return { error: errorMessage(err, t) };
   }
-  await setPendingSignIn(pending);
+  await setPendingSignIn({ ...pending, sentAt: Date.now() });
   return { ok: w.auth.codeSentAgain };
 }
 

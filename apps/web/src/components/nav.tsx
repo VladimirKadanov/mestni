@@ -3,7 +3,6 @@
 import { Compass, Map, Search, Trophy, UserRound } from 'lucide-react';
 import Form from 'next/form';
 import { usePathname, useSearchParams } from 'next/navigation';
-import type { ReactNode } from 'react';
 import type { Locale } from '@/i18n/strings';
 import { href, splitLocale, withQuery } from '~/lib/routes';
 import { useCity } from './City';
@@ -82,12 +81,12 @@ export function HeadSearch({ action, label, placeholder }: { action: string; lab
 }
 
 /** The same page in the other language. */
-export function LanguageLink({ to, label, short }: { to: Locale; label: string; short: ReactNode }) {
+export function LanguageLink({ to, label, short }: { to: Locale; label: string; short: string }) {
   const { path } = splitLocale(usePathname());
   const query = useSearchParams().toString();
   // A full page load, so <html lang> and every string change together.
   return (
-    <a href={href(to, path) + (query ? `?${query}` : '')} hrefLang={to} lang={to} aria-label={label} title={label}>
+    <a href={href(to, path) + (query ? `?${query}` : '')} hrefLang={to} lang={to} aria-label={`${short}: ${label}`} title={label}>
       {short}
     </a>
   );

@@ -315,7 +315,11 @@ paths:
               additionalProperties: false
               minProperties: 1
               properties:
-                displayName: { type: string, minLength: 1, maxLength: 50 }
+                displayName:
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+                  description: One line, with at least one visible character.
                 avatarUrl:
                   type: [string, 'null']
                   format: uri

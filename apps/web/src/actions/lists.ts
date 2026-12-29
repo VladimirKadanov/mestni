@@ -45,6 +45,8 @@ export async function createList(locale: Locale, venueId: string | null, _: Form
   if (!name) return { error: i18n.t.lists.nameRequired, fields: ['name'] };
   try {
     const list = await authedCall((api) => api.POST('/v1/me/lists', { body: { name } }));
+    // Also when the next step fails: the list is there.
+    refresh();
     if (venueId) {
       await authedCall((api) => api.PUT('/v1/me/lists/{listId}/venues/{venueId}', { params: { path: { listId: list.id, venueId } } }));
     }
@@ -52,7 +54,6 @@ export async function createList(locale: Locale, venueId: string | null, _: Form
     signInIfNeeded(err, i18n, venueId ? `/venue/${venueId}` : '/lists');
     return { error: errorMessage(err, i18n.t), fields: ['name'] };
   }
-  refresh();
   return { ok: i18n.w.form.saved };
 }
 

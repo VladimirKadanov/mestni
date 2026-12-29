@@ -2686,6 +2686,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description One line, with at least one visible character. */
                     displayName?: string;
                     /**
                      * Format: uri

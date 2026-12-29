@@ -53,6 +53,7 @@ export function authRoutes(app: FastifyInstance, deps: { db: Db; cfg: Config; ma
       }
 
       const code = newSignInCode();
+      const hash = hashSignInCode(cfg.AUTH_CODE_SECRET, body.email, code);
       await withTransaction(db, async (tx) => {
         // A new code replaces any earlier one.
         await tx.query(
@@ -62,10 +63,22 @@ export function authRoutes(app: FastifyInstance, deps: { db: Db; cfg: Config; ma
         await tx.query(
           `insert into auth_email_codes (email, code_hash, expires_at, ip)
            values ($1, $2, now() + make_interval(secs => $3), $4)`,
-          [body.email, hashSignInCode(cfg.AUTH_CODE_SECRET, body.email, code), CODE_TTL_SEC, req.ip],
+          [body.email, hash, CODE_TTL_SEC, req.ip],
         );
       });
-      await mailer.sendSignInCode(body.email, code, body.locale);
+      try {
+        await mailer.sendSignInCode(body.email, code, body.locale);
+      } catch (err) {
+        // Nobody got this code: void it, and don't make them wait before trying again.
+        // The row stays, so its attempts and the codes per hour still count.
+        await db.query(
+          `update auth_email_codes
+              set consumed_at = coalesce(consumed_at, now()), created_at = created_at - make_interval(secs => $3)
+            where email = $1 and code_hash = $2`,
+          [body.email, hash, RESEND_AFTER_SEC],
+        );
+        throw err;
+      }
       return reply.code(202).send(ok);
     },
   );
