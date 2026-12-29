@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { Button, Text, TextField, colors, radius, space } from '@mestni/ui';
 import { ProofPicker } from '@/components/owner/ProofPicker';
 import { useProofQueue } from '@/components/owner/useProofQueue';
@@ -74,7 +74,8 @@ function ClaimForm({ venue }: { venue: VenueDetail }) {
       onError: (err) => {
         setPhase('form');
         if (errorCode(err) === 'unauthorized') {
-          router.push({ pathname: '/sign-in', params: { next: `/venue/${venue.id}/claim` } });
+          // No `next`: signing in comes back to this form, with everything typed so far.
+          router.push('/sign-in');
         }
         setShown(serverFields(err, FIELDS));
       },
@@ -123,125 +124,122 @@ function ClaimForm({ venue }: { venue: VenueDetail }) {
         : null;
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <Screen scroll edges={['bottom']} contentStyle={styles.content}>
       <Stack.Screen options={{ title: t.claim.title }} />
-      <Screen scroll edges={['bottom']} contentStyle={styles.content}>
-        <Text variant="heading">{venueName(venue, locale)}</Text>
-        <Text variant="body" tone="secondary">
-          {fill(t.claim.intro, { venue: venueName(venue, locale) })}
+      <Text variant="heading">{venueName(venue, locale)}</Text>
+      <Text variant="body" tone="secondary">
+        {fill(t.claim.intro, { venue: venueName(venue, locale) })}
+      </Text>
+
+      <TextField
+        label={t.claim.emailLabel}
+        value={email}
+        onChangeText={setEmail}
+        autoCapitalize="none"
+        autoComplete="email"
+        keyboardType="email-address"
+        inputMode="email"
+        editable={!claim && !busy}
+        error={shown.includes('contactEmail') ? t.claim.emailInvalid : undefined}
+      />
+      <TextField
+        label={t.claim.phoneLabel}
+        placeholder={t.claim.phonePlaceholder}
+        value={phone}
+        onChangeText={setPhone}
+        keyboardType="phone-pad"
+        inputMode="tel"
+        autoComplete="tel"
+        editable={!claim && !busy}
+        error={shown.includes('contactPhone') ? t.claim.phoneInvalid : undefined}
+      />
+      <TextField
+        label={t.claim.noteLabel}
+        placeholder={t.claim.notePlaceholder}
+        value={note}
+        onChangeText={setNote}
+        multiline
+        multilineHeight={100}
+        maxLength={MAX_CLAIM_NOTE}
+        editable={!claim && !busy}
+      />
+
+      <View style={styles.block}>
+        <Text variant="label" tone="secondary">
+          {t.claim.proofTitle}
         </Text>
-
-        <TextField
-          label={t.claim.emailLabel}
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          autoComplete="email"
-          keyboardType="email-address"
-          inputMode="email"
-          editable={!claim && !busy}
-          error={shown.includes('contactEmail') ? t.claim.emailInvalid : undefined}
+        <Text variant="body">{t.claim.proofExplain}</Text>
+        <ProofPicker
+          photos={proofs.photos}
+          max={MAX_PROOFS_PER_CLAIM}
+          onAdd={(p) => {
+            proofs.add(p);
+            setShown((s) => s.filter((f) => f !== 'photos'));
+          }}
+          onRemove={proofs.remove}
+          disabled={busy || phase === 'partial'}
         />
-        <TextField
-          label={t.claim.phoneLabel}
-          placeholder={t.claim.phonePlaceholder}
-          value={phone}
-          onChangeText={setPhone}
-          keyboardType="phone-pad"
-          inputMode="tel"
-          autoComplete="tel"
-          editable={!claim && !busy}
-          error={shown.includes('contactPhone') ? t.claim.phoneInvalid : undefined}
-        />
-        <TextField
-          label={t.claim.noteLabel}
-          placeholder={t.claim.notePlaceholder}
-          value={note}
-          onChangeText={setNote}
-          multiline
-          multilineHeight={100}
-          maxLength={MAX_CLAIM_NOTE}
-          editable={!claim && !busy}
-        />
-
-        <View style={styles.block}>
-          <Text variant="label" tone="secondary">
-            {t.claim.proofTitle}
+        <Text variant="caption" tone="secondary">
+          {fill(t.claim.proofHint, { max: MAX_PROOFS_PER_CLAIM })} {t.claim.proofPrivacy}
+        </Text>
+        {shown.includes('photos') ? (
+          <Text variant="caption" tone="primary" accessibilityLiveRegion="polite">
+            {t.claim.proofRequired}
           </Text>
-          <Text variant="body">{t.claim.proofExplain}</Text>
-          <ProofPicker
-            photos={proofs.photos}
-            max={MAX_PROOFS_PER_CLAIM}
-            onAdd={(p) => {
-              proofs.add(p);
-              setShown((s) => s.filter((f) => f !== 'photos'));
-            }}
-            onRemove={proofs.remove}
-            disabled={busy || phase === 'partial'}
-          />
-          <Text variant="caption" tone="secondary">
-            {fill(t.claim.proofHint, { max: MAX_PROOFS_PER_CLAIM })} {t.claim.proofPrivacy}
+        ) : null}
+      </View>
+
+      <Text variant="caption" tone="secondary">
+        {t.claim.termsNote}{' '}
+        <Text
+          variant="caption"
+          tone="primary"
+          accessibilityRole="link"
+          style={styles.underline}
+          onPress={() => void Linking.openURL(legalUrl('terms', locale))}
+        >
+          {t.claim.termsLink}
+        </Text>
+        .
+      </Text>
+
+      {createMessage ? (
+        <View style={styles.block} accessibilityLiveRegion="polite">
+          <Text variant="body" tone="primary">
+            {createMessage}
           </Text>
-          {shown.includes('photos') ? (
-            <Text variant="caption" tone="primary" accessibilityLiveRegion="polite">
-              {t.claim.proofRequired}
-            </Text>
+          {errorCode(createError) === 'claim_pending' ? (
+            <Button label={t.claim.toMyClaims} variant="secondary" onPress={() => router.replace('/claims')} />
           ) : null}
         </View>
+      ) : null}
 
-        <Text variant="caption" tone="secondary">
-          {t.claim.termsNote}{' '}
-          <Text
-            variant="caption"
-            tone="primary"
-            accessibilityRole="link"
-            style={styles.underline}
-            onPress={() => void Linking.openURL(legalUrl('terms', locale))}
-          >
-            {t.claim.termsLink}
-          </Text>
-          .
+      {status ? (
+        <Text variant="bodyStrong" accessibilityLiveRegion="polite">
+          {status}
         </Text>
+      ) : null}
 
-        {createMessage ? (
-          <View style={styles.block} accessibilityLiveRegion="polite">
-            <Text variant="body" tone="primary">
-              {createMessage}
+      {phase === 'partial' && claim ? (
+        <View style={styles.failed} accessibilityLiveRegion="polite">
+          <Text variant="bodyStrong">{plural(t.claim.savedWithFailures, failed.length)}</Text>
+          {[...new Set(failed.map((p) => photoErrorMessage(p.error, t)))].map((reason) => (
+            <Text key={reason} variant="body">
+              {reason}
             </Text>
-            {errorCode(createError) === 'claim_pending' ? (
-              <Button label={t.claim.toMyClaims} variant="secondary" onPress={() => router.replace('/claims')} />
-            ) : null}
-          </View>
-        ) : null}
-
-        {status ? (
-          <Text variant="bodyStrong" accessibilityLiveRegion="polite">
-            {status}
-          </Text>
-        ) : null}
-
-        {phase === 'partial' && claim ? (
-          <View style={styles.failed} accessibilityLiveRegion="polite">
-            <Text variant="bodyStrong">{plural(t.claim.savedWithFailures, failed.length)}</Text>
-            {[...new Set(failed.map((p) => photoErrorMessage(p.error, t)))].map((reason) => (
-              <Text key={reason} variant="body">
-                {reason}
-              </Text>
-            ))}
-            <Text variant="caption">{t.claim.addLater}</Text>
-            <Button label={t.photos.retry} onPress={() => void uploadProofs(claim)} />
-            <Button label={t.claim.continue} variant="secondary" onPress={() => setPhase('done')} />
-          </View>
-        ) : (
-          <Button label={t.claim.submit} loading={busy} onPress={submit} />
-        )}
-      </Screen>
-    </KeyboardAvoidingView>
+          ))}
+          <Text variant="caption">{t.claim.addLater}</Text>
+          <Button label={t.photos.retry} onPress={() => void uploadProofs(claim)} />
+          <Button label={t.claim.continue} variant="secondary" onPress={() => setPhase('done')} />
+        </View>
+      ) : (
+        <Button label={t.claim.submit} loading={busy} onPress={submit} />
+      )}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.background },
   content: { gap: space.lg, paddingBottom: space.xxl },
   block: { gap: space.xs },
   underline: { textDecorationLine: 'underline' },

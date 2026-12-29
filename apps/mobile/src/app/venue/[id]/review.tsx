@@ -1,16 +1,18 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { Button, Chip, RatingInput, Text, TextField, colors, radius, space, touch } from '@mestni/ui';
+import { StyleSheet, View } from 'react-native';
+import { Button, RatingInput, Text, TextField, colors, radius, space } from '@mestni/ui';
 import { ReviewPhotoPicker, type PhotoChanges } from '@/components/photos/ReviewPhotoPicker';
+import { DateStepper } from '@/components/revenue/Stepper';
 import { ConfirmVisit } from '@/components/reviews/ConfirmVisit';
 import { Screen } from '@/components/Screen';
 import { EmptyState, ErrorState, Loading } from '@/components/StateView';
+import { useToast } from '@/components/Toast';
 import { useI18n } from '@/i18n/I18nProvider';
 import { confirmDestructive } from '@/lib/confirm';
 import { errorCode, errorMessage } from '@/lib/errors';
-import { daysBetween, longDate, shiftISODate, sofiaISODate, venueName } from '@/lib/format';
+import { shiftISODate, sofiaISODate, venueName } from '@/lib/format';
+import { tapTick } from '@/lib/haptics';
 import { ownerErrorMessage } from '@/lib/owner';
 import { photoErrorMessage, runUploads, setStatus, toUpload, uploadProgress, type LocalPhoto } from '@/lib/photos';
 import { uploadPhoto } from '@/lib/photoUpload';
@@ -50,6 +52,10 @@ function OwnerCannotReview() {
 function ReviewForm({ venue }: { venue: VenueDetail }) {
   const { t, locale, fill, plural } = useI18n();
   const router = useRouter();
+  const toast = useToast();
+  const [startedNew] = useState(!venue.myReview);
+  // Set by the first save, for the message at the end: after it there always is a review.
+  const wasNew = useRef<boolean | null>(null);
   // Once saved here, later saves (after a failed upload) edit that review.
   const [saved, setSaved] = useState<Review | null>(null);
   // The review as last saved, for `finish` (state is a render behind there).
@@ -87,7 +93,10 @@ function ReviewForm({ venue }: { venue: VenueDetail }) {
   const finish = () => {
     invalidate(venue.id);
     if (canConfirmVisit(lastSaved.current, today)) setPhase('confirmVisit');
-    else leave();
+    else {
+      toast(wasNew.current ? t.toast.reviewPublished : t.toast.reviewUpdated);
+      leave();
+    }
   };
 
   /** Delete the photos marked for deletion, then upload what is left to upload. */
@@ -138,6 +147,7 @@ function ReviewForm({ venue }: { venue: VenueDetail }) {
       setRatingError(true);
       return;
     }
+    wasNew.current ??= !existing;
     setPhase('saving');
     save.mutate(
       { rating, body: body.trim(), visitedOn },
@@ -150,10 +160,11 @@ function ReviewForm({ venue }: { venue: VenueDetail }) {
         onError: (err) => {
           setPhase('idle');
           const code = errorCode(err);
+          // No `next`: signing in comes back to this form, with everything typed so far.
           if (code === 'display_name_required') {
-            router.push({ pathname: '/display-name', params: { next: `/venue/${venue.id}/review` } });
+            router.push('/display-name');
           } else if (code === 'unauthorized') {
-            router.push({ pathname: '/sign-in', params: { next: `/venue/${venue.id}/review` } });
+            router.push('/sign-in');
           }
         },
       },
@@ -189,11 +200,16 @@ function ReviewForm({ venue }: { venue: VenueDetail }) {
       message: t.review.deleteConfirmBody,
       confirmLabel: t.common.delete,
       cancelLabel: t.common.cancel,
-      onConfirm: () => remove.mutate(existing.id, { onSuccess: leave }),
+      onConfirm: () =>
+        remove.mutate(existing.id, {
+          onSuccess: () => {
+            toast(t.toast.reviewDeleted);
+            leave();
+          },
+        }),
     });
   };
 
-  const daysAgo = daysBetween(visitedOn, today);
   const saveError =
     save.error && !['display_name_required', 'unauthorized'].includes(errorCode(save.error) ?? '')
       ? ownerErrorMessage(save.error, t)
@@ -209,157 +225,106 @@ function ReviewForm({ venue }: { venue: VenueDetail }) {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <Screen scroll edges={['bottom']} contentStyle={styles.content}>
       <Stack.Screen options={{ title: existing ? t.review.titleEdit : t.review.titleNew }} />
-      <Screen scroll edges={['bottom']} contentStyle={styles.content}>
-        <Text variant="heading">{venueName(venue, locale)}</Text>
+      <Text variant="heading">{venueName(venue, locale)}</Text>
+      {/* Signed in from this form, and it turns out there is an earlier review. */}
+      {startedNew && venue.myReview && !saved ? (
+        <Text variant="body" accessibilityLiveRegion="polite" style={styles.failed}>
+          {t.review.replaces}
+        </Text>
+      ) : null}
 
-        <View style={styles.block}>
-          <Text variant="label" tone="secondary">
-            {t.review.ratingQuestion}
-          </Text>
-          <RatingInput
-            value={rating}
-            onChange={(n) => {
-              setRating(n);
-              setRatingError(false);
-            }}
-            labels={t.rating.labels}
-          />
-          {ratingError ? (
-            <Text variant="caption" tone="primary" accessibilityLiveRegion="polite">
-              {t.review.ratingRequired}
-            </Text>
-          ) : null}
-        </View>
-
-        <View style={styles.block}>
-          <Text variant="label" tone="secondary">
-            {t.review.visitedOn}
-          </Text>
-          <View style={styles.chips}>
-            <Chip label={t.review.today} selected={daysAgo === 0} onPress={() => setVisitedOn(today)} />
-            <Chip
-              label={t.review.yesterday}
-              selected={daysAgo === 1}
-              onPress={() => setVisitedOn(shiftISODate(today, -1))}
-            />
-          </View>
-          <View style={styles.stepper}>
-            <StepButton
-              icon="chevron-back"
-              label={t.review.earlierDay}
-              onPress={() => setVisitedOn(shiftISODate(visitedOn, -1))}
-            />
-            <Text variant="bodyStrong" style={styles.date} accessibilityLiveRegion="polite">
-              {longDate(visitedOn, t)}
-            </Text>
-            <StepButton
-              icon="chevron-forward"
-              label={t.review.laterDay}
-              disabled={daysAgo <= 0}
-              onPress={() => setVisitedOn(shiftISODate(visitedOn, 1))}
-            />
-          </View>
-        </View>
-
-        <TextField
-          label={t.review.bodyLabel}
-          placeholder={t.review.bodyPlaceholder}
-          value={body}
-          onChangeText={setBody}
-          multiline
-          maxLength={MAX_BODY}
-          showCounter
+      <View style={styles.block}>
+        <Text variant="label" tone="secondary">
+          {t.review.ratingQuestion}
+        </Text>
+        <RatingInput
+          value={rating}
+          onChange={(n) => {
+            tapTick();
+            setRating(n);
+            setRatingError(false);
+          }}
+          labels={t.rating.labels}
         />
-
-        <ReviewPhotoPicker changes={photoChanges} disabled={busy} />
-
-        {saveError ? (
-          <Text variant="body" tone="primary" accessibilityLiveRegion="polite">
-            {saveError}
+        {ratingError ? (
+          <Text variant="caption" tone="primary" accessibilityLiveRegion="polite">
+            {t.review.ratingRequired}
           </Text>
         ) : null}
+      </View>
 
-        {status ? (
-          <Text variant="bodyStrong" accessibilityLiveRegion="polite">
-            {status}
+      <DateStepper
+        label={t.review.visitedOn}
+        value={visitedOn}
+        max={today}
+        onChange={setVisitedOn}
+        shortcuts={[
+          { label: t.review.today, value: today },
+          { label: t.review.yesterday, value: shiftISODate(today, -1) },
+        ]}
+      />
+
+      <TextField
+        label={t.review.bodyLabel}
+        placeholder={t.review.bodyPlaceholder}
+        value={body}
+        onChangeText={setBody}
+        multiline
+        maxLength={MAX_BODY}
+        showCounter
+      />
+
+      <ReviewPhotoPicker changes={photoChanges} disabled={busy} />
+
+      {saveError ? (
+        <Text variant="body" tone="primary" accessibilityLiveRegion="polite">
+          {saveError}
+        </Text>
+      ) : null}
+
+      {status ? (
+        <Text variant="bodyStrong" accessibilityLiveRegion="polite">
+          {status}
+        </Text>
+      ) : null}
+
+      {phase === 'failed' ? (
+        <View style={styles.failed} accessibilityLiveRegion="polite">
+          <Text variant="bodyStrong">
+            {failedCount ? plural(t.photos.savedWithFailures, failedCount) : errorMessage(deleteError, t)}
           </Text>
-        ) : null}
-
-        {phase === 'failed' ? (
-          <View style={styles.failed} accessibilityLiveRegion="polite">
-            <Text variant="bodyStrong">
-              {failedCount ? plural(t.photos.savedWithFailures, failedCount) : errorMessage(deleteError, t)}
+          {failureReasons.map((reason) => (
+            <Text key={reason} variant="body">
+              {reason}
             </Text>
-            {failureReasons.map((reason) => (
-              <Text key={reason} variant="body">
-                {reason}
-              </Text>
-            ))}
-            <Button label={t.photos.retry} onPress={() => existing && void syncPhotos(existing.id)} />
-            <Button label={t.photos.skip} variant="secondary" onPress={finish} />
-          </View>
-        ) : (
-          <Button
-            label={existing ? t.review.update : t.review.submit}
-            loading={busy}
-            onPress={submit}
-          />
-        )}
-        {existing && phase === 'idle' ? (
-          <Button label={t.review.delete} variant="ghost" loading={remove.isPending} onPress={confirmDelete} />
-        ) : null}
-        {remove.error ? (
-          <Text variant="body" tone="primary">
-            {errorMessage(remove.error, t)}
-          </Text>
-        ) : null}
-      </Screen>
-    </KeyboardAvoidingView>
-  );
-}
-
-function StepButton({
-  icon,
-  label,
-  onPress,
-  disabled,
-}: {
-  icon: 'chevron-back' | 'chevron-forward';
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [styles.step, pressed && { backgroundColor: colors.border }, disabled && { opacity: 0.35 }]}
-    >
-      <Ionicons name={icon} size={22} color={colors.text} />
-    </Pressable>
+          ))}
+          <Button label={t.photos.retry} onPress={() => existing && void syncPhotos(existing.id)} />
+          <Button label={t.photos.skip} variant="secondary" onPress={finish} />
+        </View>
+      ) : (
+        <Button
+          label={existing ? t.review.update : t.review.submit}
+          loading={busy}
+          onPress={submit}
+        />
+      )}
+      {existing && phase === 'idle' ? (
+        <Button label={t.review.delete} variant="ghost" loading={remove.isPending} onPress={confirmDelete} />
+      ) : null}
+      {remove.error ? (
+        <Text variant="body" tone="primary">
+          {errorMessage(remove.error, t)}
+        </Text>
+      ) : null}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.background },
   content: { gap: space.lg, paddingBottom: space.xxl },
   block: { gap: space.xs },
-  chips: { flexDirection: 'row', gap: space.xs },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  step: {
-    width: touch.min,
-    height: touch.min,
-    borderRadius: radius.control,
-    backgroundColor: colors.field,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  date: { flex: 1, textAlign: 'center' },
   failed: {
     gap: space.sm,
     padding: space.md,

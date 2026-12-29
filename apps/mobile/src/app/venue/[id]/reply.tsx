@@ -1,9 +1,10 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
-import { Button, Card, RatingBars, Text, TextField, colors, space } from '@mestni/ui';
+import { StyleSheet } from 'react-native';
+import { Button, Card, RatingBars, Text, TextField, space } from '@mestni/ui';
 import { Screen } from '@/components/Screen';
 import { ErrorState, Loading } from '@/components/StateView';
+import { useToast } from '@/components/Toast';
 import { useI18n } from '@/i18n/I18nProvider';
 import { errorCode } from '@/lib/errors';
 import { MAX_REPLY, ownerErrorMessage, replyBody } from '@/lib/owner';
@@ -26,6 +27,7 @@ export default function ReplyScreen() {
 function ReplyForm({ venueId, review, title }: { venueId: string; review: Review; title: string }) {
   const { t, fill } = useI18n();
   const router = useRouter();
+  const toast = useToast();
   const [text, setText] = useState(review.ownerReply?.body ?? '');
   const [empty, setEmpty] = useState(false);
   const save = useSaveReply(venueId);
@@ -36,7 +38,13 @@ function ReplyForm({ venueId, review, title }: { venueId: string; review: Review
       setEmpty(true);
       return;
     }
-    save.mutate({ reviewId: review.id, body }, { onSuccess: () => router.back() });
+    save.mutate({ reviewId: review.id, body }, {
+      onSuccess: () => {
+        toast(t.toast.replySaved);
+        if (router.canGoBack()) router.back();
+        else router.replace({ pathname: '/venue/[id]', params: { id: venueId } });
+      },
+    });
   };
 
   const code = errorCode(save.error);
@@ -50,47 +58,44 @@ function ReplyForm({ venueId, review, title }: { venueId: string; review: Review
           : ownerErrorMessage(save.error, t);
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <Screen scroll edges={['bottom']} contentStyle={styles.content}>
       <Stack.Screen options={{ title }} />
-      <Screen scroll edges={['bottom']} contentStyle={styles.content}>
-        <Card style={styles.review}>
-          <Text variant="bodyStrong">{review.author.displayName ?? t.review.anonymous}</Text>
-          <RatingBars value={review.rating} accessibilityLabel={fill(t.rating.outOf, { rating: review.rating })} />
-          {review.body ? (
-            <Text variant="body" numberOfLines={6}>
-              {review.body}
-            </Text>
-          ) : null}
-        </Card>
-        <TextField
-          label={t.ownerReply.bodyLabel}
-          placeholder={t.ownerReply.placeholder}
-          value={text}
-          onChangeText={(v) => {
-            setText(v);
-            setEmpty(false);
-          }}
-          multiline
-          maxLength={MAX_REPLY}
-          showCounter
-          error={empty ? t.ownerReply.required : undefined}
-        />
-        <Text variant="caption" tone="secondary">
-          {t.ownerReply.publicNote}
-        </Text>
-        {message ? (
-          <Text variant="body" tone="primary" accessibilityLiveRegion="polite">
-            {message}
+      <Card style={styles.review}>
+        <Text variant="bodyStrong">{review.author.displayName ?? t.review.anonymous}</Text>
+        <RatingBars value={review.rating} accessibilityLabel={fill(t.rating.outOf, { rating: review.rating })} />
+        {review.body ? (
+          <Text variant="body" numberOfLines={6}>
+            {review.body}
           </Text>
         ) : null}
-        <Button label={t.ownerReply.send} loading={save.isPending} onPress={submit} />
-      </Screen>
-    </KeyboardAvoidingView>
+      </Card>
+      <TextField
+        label={t.ownerReply.bodyLabel}
+        placeholder={t.ownerReply.placeholder}
+        value={text}
+        onChangeText={(v) => {
+          setText(v);
+          setEmpty(false);
+        }}
+        multiline
+        maxLength={MAX_REPLY}
+        showCounter
+        error={empty ? t.ownerReply.required : undefined}
+      />
+      <Text variant="caption" tone="secondary">
+        {t.ownerReply.publicNote}
+      </Text>
+      {message ? (
+        <Text variant="body" tone="primary" accessibilityLiveRegion="polite">
+          {message}
+        </Text>
+      ) : null}
+      <Button label={t.ownerReply.send} loading={save.isPending} onPress={submit} />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.background },
   content: { gap: space.lg, paddingBottom: space.xxl },
   review: { gap: space.xs },
 });

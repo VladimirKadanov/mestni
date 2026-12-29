@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { Badge, Card, Text, space } from '@mestni/ui';
-import { EntryCard } from '@/components/owner/ProfileOwnerSection';
+import { MenuList, MenuRow } from '@/components/MenuList';
 import { Screen } from '@/components/Screen';
 import { ErrorState, Loading } from '@/components/StateView';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -55,38 +55,41 @@ export default function ManageVenueScreen() {
         )}
       </Card>
 
-      <EntryCard
-        icon="calendar-outline"
-        title={t.manage.reservations}
-        subtitle={pendingReservations ? plural(t.manage.pending, pendingReservations) : t.manage.reservationsEntry}
-        onPress={() => router.push({ pathname: '/venue/[id]/manage/reservations', params })}
-      />
-      <EntryCard
-        icon="pricetag-outline"
-        title={t.manage.offers}
-        subtitle={t.manage.offersEntry}
-        onPress={() => router.push({ pathname: '/venue/[id]/manage/offers', params })}
-      />
-      <EntryCard
-        icon="stats-chart-outline"
-        title={t.manage.stats}
-        subtitle={t.manage.statsEntry}
-        onPress={() => router.push({ pathname: '/venue/[id]/manage/stats', params })}
-      />
-      <EntryCard
-        icon="images-outline"
-        title={t.manage.photos}
-        subtitle={t.manage.photosEntry}
-        onPress={() => router.push({ pathname: '/venue/[id]/manage/photos', params })}
-      />
-      {me?.role === 'admin' ? (
-        <EntryCard
-          icon="card-outline"
-          title={t.manage.adminPlan}
-          subtitle={t.manage.adminPlanEntry}
-          onPress={() => router.push({ pathname: '/admin/venue-plan', params: { venueId: id } })}
+      <MenuList>
+        <MenuRow
+          icon="calendar-outline"
+          title={t.manage.reservations}
+          badge={pendingReservations}
+          subtitle={pendingReservations ? plural(t.manage.pending, pendingReservations) : t.manage.reservationsEntry}
+          onPress={() => router.push({ pathname: '/venue/[id]/manage/reservations', params })}
         />
-      ) : null}
+        <MenuRow
+          icon="pricetag-outline"
+          title={t.manage.offers}
+          subtitle={t.manage.offersEntry}
+          onPress={() => router.push({ pathname: '/venue/[id]/manage/offers', params })}
+        />
+        <MenuRow
+          icon="stats-chart-outline"
+          title={t.manage.stats}
+          subtitle={t.manage.statsEntry}
+          onPress={() => router.push({ pathname: '/venue/[id]/manage/stats', params })}
+        />
+        <MenuRow
+          icon="images-outline"
+          title={t.manage.photos}
+          subtitle={t.manage.photosEntry}
+          onPress={() => router.push({ pathname: '/venue/[id]/manage/photos', params })}
+        />
+        {me?.role === 'admin' ? (
+          <MenuRow
+            icon="card-outline"
+            title={t.manage.adminPlan}
+            subtitle={t.manage.adminPlanEntry}
+            onPress={() => router.push({ pathname: '/admin/venue-plan', params: { venueId: id } })}
+          />
+        ) : null}
+      </MenuList>
     </Screen>
   );
 }

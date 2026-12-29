@@ -1,16 +1,20 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Card, ShevitsaMark, Text, VenueCard, colors, fontFamily, palette, space } from '@mestni/ui';
+import { Button, Card, ShevitsaMark, Text, colors, fontFamily, palette, space } from '@mestni/ui';
 import { ChipRow } from '@/components/ChipRow';
-import { ErrorState, Loading } from '@/components/StateView';
+import { CityPicker } from '@/components/CityPicker';
+import { VenueListSkeleton } from '@/components/Skeleton';
+import { ErrorState } from '@/components/StateView';
+import { VenueRow } from '@/components/VenueRow';
 import { useI18n } from '@/i18n/I18nProvider';
 import { cuisineChips } from '@/lib/cuisines';
-import { cityName, cuisineName, reviewCountLabel, scoreLabel, venueMeta, venueName } from '@/lib/format';
+import { cityName, cuisineName } from '@/lib/format';
 import { usePrefs } from '@/lib/prefs';
 import { useCities, useCuisines, useRankings } from '@/lib/queries';
+import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { RankedVenue } from '@/lib/types';
 
 /**
@@ -26,6 +30,7 @@ export default function RankingsScreen() {
   const cuisines = useCuisines(city);
   const [cuisine, setCuisine] = useState<string | null>(null);
   const rankings = useRankings(city, cuisine);
+  const pull = usePullToRefresh(rankings.refetch);
 
   const cityObj = cities.data?.find((c) => c.slug === city);
   const cityLabel = cityObj ? cityName(cityObj, locale) : '';
@@ -56,7 +61,7 @@ export default function RankingsScreen() {
   );
 
   const empty = rankings.isPending ? (
-    <Loading />
+    <VenueListSkeleton />
   ) : rankings.isError ? (
     <ErrorState error={rankings.error} onRetry={() => void rankings.refetch()} />
   ) : (
@@ -81,8 +86,9 @@ export default function RankingsScreen() {
 
   return (
     <SafeAreaView edges={['bottom']} style={styles.root}>
-      <Stack.Screen options={{ title: t.rankings.title }} />
+      <Stack.Screen options={{ title: t.rankings.title, headerRight: () => <CityPicker inHeader /> }} />
       <FlatList
+        refreshControl={<RefreshControl {...pull} tintColor={colors.primary} colors={[colors.primary]} />}
         data={rankings.data ?? []}
         keyExtractor={(v) => v.id}
         contentContainerStyle={styles.content}
@@ -96,20 +102,12 @@ export default function RankingsScreen() {
 }
 
 function RankedRow({ venue }: { venue: RankedVenue }) {
-  const { t, locale, fill } = useI18n();
-  const router = useRouter();
-  const rankText = fill(t.rankings.rank, { rank: venue.rank });
+  const { t, fill } = useI18n();
   return (
-    <VenueCard
-      name={venueName(venue, locale)}
-      meta={venueMeta(venue, locale)}
-      reviewCountLabel={reviewCountLabel(venue.score.reviewCount, t, locale)}
-      score={venue.score.value}
-      // The rank is in the row's spoken label through the score label.
-      scoreLabel={`${rankText}, ${scoreLabel(venue.score, t, locale)}`}
-      locale={locale}
+    <VenueRow
+      venue={venue}
+      spokenPrefix={fill(t.rankings.rank, { rank: venue.rank })}
       leading={<RankBadge rank={venue.rank} />}
-      onPress={() => router.push({ pathname: '/venue/[id]', params: { id: venue.id } })}
     />
   );
 }

@@ -66,7 +66,9 @@ src/app/            screens (Expo Router: every file is a route)
   sign-in/          email, then code (modals that replace each other)
   display-name.tsx  name shown next to reviews
   report/           report a review
-src/components/     shared pieces (lists, states, screen frame)
+src/components/     shared pieces: Screen, VenueRow/VenueList, MenuList, BottomSheet,
+                    CalendarSheet, CityPicker, Toast, OpenStatus, StateView
+  venue/            venue page: quick actions, hours and contacts, share
   map/              the map: VenueMap.tsx (native) and VenueMap.web.tsx (list)
   photos/           thumbnails, the photo strip, the full-screen viewer, the review form's picker
   reviews/          verified visit badge, "confirm your visit" card, the venue's reply
@@ -93,6 +95,14 @@ test/               unit tests for the plain TypeScript modules
   reviews yet"; it never computes or guesses a score.
 - **Look**: components and tokens come from `@mestni/ui`. Screens add layout,
   not new colors or font sizes.
+- **Forms** go in `<Screen scroll>`, which keeps fields clear of the keyboard
+  on both systems. Don't add a `KeyboardAvoidingView` in a screen.
+- **Say what happened.** After something is saved or removed, `useToast()`
+  shows one line, with "Undo" where that is possible. Ask first
+  (`confirmDestructive`) only for what can't be undone.
+- **Coming back from sign-in.** A form that gets `unauthorized` pushes
+  `/sign-in` without `next`: closing it returns to the form as it was. `next`
+  is for buttons that open something after signing in.
 - **OpenStreetMap credit** (ODbL) is on every venue page and in Profile.
 - The session token is kept in the Keychain / Keystore (expo-secure-store).
 
@@ -147,6 +157,16 @@ crash). iPhone (Apple Maps) needs nothing.
 The key ends up inside the app (every Android maps key does): the package +
 SHA-1 restriction is what protects it.
 
+## Opening hours
+
+The API stores them in OpenStreetMap's `opening_hours` syntax. People never
+see that: `src/lib/openingHours.ts` (no React Native, unit-tested) reads the
+common part of it for "Open until 23:00", the week on the venue page and the
+times offered in the reservation form, and writes it back from the owner's
+day-by-day editor (`src/components/owner/HoursEditor.tsx`). In the four
+imported cities it reads about 98% of the distinct texts; the rest (seasons,
+comments) are shown with the words translated and never guessed at.
+
 ## Lists, photos and rankings
 
 - **Lists**: "Запази" on the venue page opens a sheet with every list and a
@@ -167,7 +187,7 @@ SHA-1 restriction is what protects it.
   through `resolvePhotoUrl` (`src/lib/photos.ts`).
 - **Permission texts** for the camera and photos: Bulgarian in `app.json`
   (expo-image-picker plugin, microphone off), per language in `locales/*.json`.
-- **Rankings**: the "Класация" card at the top of Discover. Only venues with
+- **Rankings**: the "Класация" tile at the top of Discover. Only venues with
   3+ reviews are ranked, so an empty ranking explains that and asks for a
   review. No fifth tab: rankings are one more way to discover, not a place
   people go to every day.
@@ -292,3 +312,5 @@ pnpm --filter @mestni/mobile exec expo export --platform ios --platform android
 ## Not yet
 
 - Pinch-zoom in the photo viewer.
+- The keyboard handling, share sheet, haptics and pull to refresh were checked
+  in the browser preview and by type only, not yet on phones.

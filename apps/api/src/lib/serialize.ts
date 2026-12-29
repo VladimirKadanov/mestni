@@ -180,6 +180,7 @@ export interface VenueRow {
   city_slug: string;
   address: string | null;
   price_level: number | null;
+  opening_hours: string | null;
   lat: number;
   lng: number;
   cuisines: { slug: string; nameBg: string; nameEn: string }[];
@@ -192,7 +193,7 @@ export interface VenueRow {
 
 /** Select list for a venue summary (`r` = restaurants_with_scores, `c` = cities). */
 export const VENUE_SELECT = `
-  r.id, r.name, r.name_latin, c.slug as city_slug, r.address, r.price_level,
+  r.id, r.name, r.name_latin, c.slug as city_slug, r.address, r.price_level, r.opening_hours,
   st_y(r.location::geometry) as lat, st_x(r.location::geometry) as lng,
   r.score, r.review_count, r.is_claimed,
   coalesce((
@@ -222,6 +223,7 @@ export function serializeVenueSummary(v: VenueRow, urls: PhotoUrls) {
     citySlug: v.city_slug,
     address: v.address,
     priceLevel: v.price_level,
+    openingHours: v.opening_hours,
     location: { lat: v.lat, lng: v.lng },
     cuisines: v.cuisines,
     score: { value: v.score, reviewCount: v.review_count },

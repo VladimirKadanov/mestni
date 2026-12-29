@@ -1,8 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
-import { Button, Text, TextField, colors } from '@mestni/ui';
+import { Button, Text, TextField } from '@mestni/ui';
 import { Screen } from '@/components/Screen';
+import { useToast } from '@/components/Toast';
 import { useI18n } from '@/i18n/I18nProvider';
 import { finishAuth } from '@/lib/afterSignIn';
 import { useAuth } from '@/lib/auth';
@@ -13,6 +13,7 @@ import { useUpdateDisplayName } from '@/lib/queries';
 export default function DisplayNameScreen() {
   const { t } = useI18n();
   const router = useRouter();
+  const toast = useToast();
   const { me } = useAuth();
   const { next } = useLocalSearchParams<{ next?: string }>();
   const [name, setName] = useState(me?.displayName ?? '');
@@ -25,40 +26,40 @@ export default function DisplayNameScreen() {
       setEmpty(true);
       return;
     }
-    update.mutate(value, { onSuccess: () => finishAuth(router, next) });
+    update.mutate(value, {
+      onSuccess: () => {
+        // Only for a change: a first name is a step on the way to something else.
+        if (me?.displayName) toast(t.toast.nameSaved);
+        finishAuth(router, next);
+      },
+    });
   };
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen scroll edges={['bottom']}>
-        <Text variant="title" accessibilityRole="header">
-          {t.displayName.title}
-        </Text>
-        <Text variant="body" tone="secondary">
-          {t.displayName.intro}
-        </Text>
-        <TextField
-          label={t.displayName.label}
-          placeholder={t.displayName.placeholder}
-          value={name}
-          onChangeText={(v) => {
-            setName(v);
-            setEmpty(false);
-          }}
-          autoFocus
-          autoComplete="name"
-          textContentType="nickname"
-          maxLength={50}
-          returnKeyType="done"
-          onSubmitEditing={save}
-          error={empty ? t.displayName.required : update.error ? errorMessage(update.error, t) : undefined}
-        />
-        <Button label={t.displayName.continue} loading={update.isPending} onPress={save} />
-      </Screen>
-    </KeyboardAvoidingView>
+    <Screen scroll edges={['bottom']}>
+      <Text variant="title" accessibilityRole="header">
+        {t.displayName.title}
+      </Text>
+      <Text variant="body" tone="secondary">
+        {t.displayName.intro}
+      </Text>
+      <TextField
+        label={t.displayName.label}
+        placeholder={t.displayName.placeholder}
+        value={name}
+        onChangeText={(v) => {
+          setName(v);
+          setEmpty(false);
+        }}
+        autoFocus
+        autoComplete="name"
+        textContentType="nickname"
+        maxLength={50}
+        returnKeyType="done"
+        onSubmitEditing={save}
+        error={empty ? t.displayName.required : update.error ? errorMessage(update.error, t) : undefined}
+      />
+      <Button label={t.displayName.continue} loading={update.isPending} onPress={save} />
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.background },
-});

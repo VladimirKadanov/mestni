@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { AdminOnly } from '@/components/admin/AdminOnly';
-import { EntryCard } from '@/components/owner/ProfileOwnerSection';
+import { MenuList, MenuRow } from '@/components/MenuList';
 import { Screen } from '@/components/Screen';
 import { useI18n } from '@/i18n/I18nProvider';
 
@@ -11,24 +11,26 @@ export default function AdminScreen() {
   return (
     <AdminOnly>
       <Screen scroll edges={['bottom']}>
-        <EntryCard
-          icon="flag-outline"
-          title={t.admin.reports}
-          subtitle={t.admin.reportsEntry}
-          onPress={() => router.push('/admin/reports')}
-        />
-        <EntryCard
-          icon="storefront-outline"
-          title={t.admin.claims}
-          subtitle={t.admin.claimsEntry}
-          onPress={() => router.push('/admin/claims')}
-        />
-        <EntryCard
-          icon="card-outline"
-          title={t.adminPlans.title}
-          subtitle={t.adminPlans.entry}
-          onPress={() => router.push('/admin/plans')}
-        />
+        <MenuList>
+          <MenuRow
+            icon="flag-outline"
+            title={t.admin.reports}
+            subtitle={t.admin.reportsEntry}
+            onPress={() => router.push('/admin/reports')}
+          />
+          <MenuRow
+            icon="storefront-outline"
+            title={t.admin.claims}
+            subtitle={t.admin.claimsEntry}
+            onPress={() => router.push('/admin/claims')}
+          />
+          <MenuRow
+            icon="card-outline"
+            title={t.adminPlans.title}
+            subtitle={t.adminPlans.entry}
+            onPress={() => router.push('/admin/plans')}
+          />
+        </MenuList>
       </Screen>
     </AdminOnly>
   );
