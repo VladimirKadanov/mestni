@@ -38,6 +38,8 @@ export function RecentSearches({ q, base, city, title, clear }: { q?: string; ba
           onClick={() => {
             localStorage.removeItem(KEY);
             setList([]);
+            // This button goes away: leave people at the search, not at the top of the page.
+            document.getElementById('q')?.focus();
           }}
         >
           {clear}

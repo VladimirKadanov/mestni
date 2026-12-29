@@ -36,7 +36,7 @@ export default async function EditVenue({ params }: Props) {
           <label htmlFor="website">{e.website}</label>
           <input className="input" id="website" name="website" inputMode="url" maxLength={2048} defaultValue={d.website} placeholder={e.websitePlaceholder} />
         </div>
-        <HoursEditor name="openingHours" initial={d.openingHours} label={e.hours} t={t.hours} dates={t.dates} />
+        <HoursEditor name="openingHours" initial={d.openingHours} label={e.hours} hint={e.hoursHint} t={t.hours} dates={t.dates} />
         <div className="field">
           <label htmlFor="priceLevel">{e.price}</label>
           <select className="input" id="priceLevel" name="priceLevel" defaultValue={d.priceLevel ?? ''}>

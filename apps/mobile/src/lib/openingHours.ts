@@ -45,6 +45,8 @@ export function parseHours(raw: string | null | undefined): Week | null {
     const match = RULE.exec(rule);
     if (!match) return null;
     const [, dayText, hoursText = ''] = match;
+    // About public holidays only: nothing about the week.
+    if (dayText === 'PH' && hoursText.trim() === 'open') continue;
     const spans = parseSpans(hoursText.trim());
     if (!spans) return null;
     const days = dayText ? parseDays(dayText) : DAYS.map((_, i) => i);
@@ -59,7 +61,7 @@ export function parseHours(raw: string | null | undefined): Week | null {
 
 /** "PH off": closed on public holidays. Not part of a week, so it is kept apart. */
 export function closedOnHolidays(raw: string | null | undefined): boolean {
-  return /(^|[;,])\s*PH\s+(off|closed)\s*($|[;,])/.test(raw ?? '');
+  return /(^|[;,])\s*PH(\s*,[^;\d]*)?\s+(off|closed)\s*($|[;,])/.test(raw ?? '');
 }
 
 function parseDays(text: string): number[] {
@@ -80,6 +82,7 @@ function parseDays(text: string): number[] {
 
 function parseSpans(text: string): Span[] | null {
   if (text === 'off' || text === 'closed') return [];
+  if (text === '24/7') return [{ from: 0, to: DAY }];
   if (!text) return null;
   const spans: Span[] = [];
   for (const item of text.split(',')) {
@@ -90,6 +93,7 @@ function parseSpans(text: string): Span[] | null {
     const from = h1 * 60 + m1;
     let to = h2 * 60 + m2;
     if (to <= from) to += DAY; // 18:00-02:00, and 00:00-00:00 is the whole day
+    if (to % DAY === DAY - 1) to += 1; // 23:59 is how some write midnight
     spans.push({ from, to });
   }
   return spans.sort((a, b) => a.from - b.from);
@@ -119,7 +123,7 @@ export function formatWeek(week: Week): string {
 /** The week as text, keeping what the text before it said about public holidays: that isn't edited. */
 export function rewriteHours(week: Week, before: string): string {
   const text = formatWeek(week);
-  const holidays = /(?:^|[;,])\s*(PH\s+[^;]+)/.exec(before)?.[1]?.trim();
+  const holidays = /(?:^|[;,])\s*(PH\s+[^;]+)/.exec(before)?.[1]?.trim() ?? (closedOnHolidays(before) ? 'PH off' : null);
   return text && holidays ? `${text}; ${holidays}` : text;
 }
 
@@ -252,6 +256,8 @@ export function readableHours(raw: string, t: Strings): string {
     .replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su)\b/g, (d) => t.dates.weekdays[(DAYS.indexOf(d) + 1) % 7]!)
     .replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, (m) => t.dates.monthsShort[months.indexOf(m)]!)
     .replace(/\bPH\b/g, h.holidays)
+    .replace(/\bSH\b/g, h.schoolHolidays)
+    .replace(/\bopen\b/g, h.open.toLocaleLowerCase('bg'))
     .replace(/\b(off|closed)\b/g, h.off)
     .replace(/\s*-\s*/g, '–')
     .replace(/\s*;\s*/g, '; ');

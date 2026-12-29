@@ -295,7 +295,7 @@ function Facts({ venue: v, i18n }: { venue: VenueDetail; i18n: I18n }) {
       </span>
     </>,
   ]);
-  if (v.openingHours) {
+  if (v.status === 'active' && v.openingHours) {
     rows.push([
       Clock,
       t.venue.hours,

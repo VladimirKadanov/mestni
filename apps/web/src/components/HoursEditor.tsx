@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Strings } from '@/i18n/strings';
 import { fill } from '@/i18n/translate';
 import {
@@ -21,23 +21,40 @@ const CLOSED_WEEK: Week = [[], [], [], [], [], [], []];
 
 /**
  * Opening hours day by day. The form sends the `opening_hours` text the API
- * keeps, in a hidden field; people never see that syntax.
+ * keeps, in a hidden field; people see that syntax only without JavaScript,
+ * where a plain field takes its place (`<name>Text`).
  */
-export function HoursEditor({ name, initial, label, t: hours, dates }: { name: string; initial: string; label: string; t: Strings['hours']; dates: Strings['dates'] }) {
+export function HoursEditor({ name, initial, label, hint, t: hours, dates }: { name: string; initial: string; label: string; hint: string; t: Strings['hours']; dates: Strings['dates'] }) {
   const t = { hours, dates } as Strings;
   const [value, setValue] = useState(initial);
   // The day changed last: the links about one day show there only.
   const [active, setActive] = useState<number | null>(null);
+  // Not before React listens: a choice made earlier would be lost.
+  const [live, setLive] = useState(false);
+  useEffect(() => setLive(true), []);
+  const [restarted, setRestarted] = useState(false);
   const week = value.trim() ? parseHours(value) : CLOSED_WEEK;
+
+  const plain = (
+    <noscript>
+      <style>{'.hours-edit > :not(legend, noscript) { display: none; }'}</style>
+      <input className="input" name={`${name}Text`} maxLength={255} defaultValue={initial} aria-label={label} />
+      <p className="small quiet">{hint}</p>
+    </noscript>
+  );
 
   if (!week) {
     return (
-      <fieldset className="field">
+      <fieldset className="field hours-edit">
         <legend>{label}</legend>
         <input type="hidden" name={name} value={value} />
         <p>{fill(hours.fallback, { hours: readableHours(value, t) })}</p>
+        {plain}
         <p>
-          <button type="button" className="btn second" onClick={() => setValue('')}>
+          <button type="button" className="btn second" onClick={() => {
+              setValue('');
+              setRestarted(true);
+            }}>
             {hours.startOver}
           </button>
         </p>
@@ -61,18 +78,19 @@ export function HoursEditor({ name, initial, label, t: hours, dates }: { name: s
     <fieldset className="field hours-edit">
       <legend>{label}</legend>
       <input type="hidden" name={name} value={value} />
+      {plain}
       <p className="small quiet">{hours.editHint}</p>
       <ul>
         {week.map((spans, day) => {
           const dayName = hours.days[day]!;
           const time = (index: number, end: 'from' | 'to', what: string) => (
-            <TimeSelect spans={spans} index={index} end={end} label={`${dayName}, ${what}`} onChange={(next) => setDay(day, next)} />
+            <TimeSelect disabled={!live} spans={spans} index={index} end={end} label={`${dayName}, ${what}`} onChange={(next) => setDay(day, next)} />
           );
           const split = withBreak(spans);
           return (
             <li key={day}>
               <label className="day">
-                <input type="checkbox" checked={spans.length > 0} onChange={(e) => toggle(day, e.target.checked)} />
+                <input type="checkbox" disabled={!live} autoFocus={restarted && day === 0} checked={spans.length > 0} onChange={(e) => toggle(day, e.target.checked)} />
                 {dayName}
               </label>
               {spans.length ? (
@@ -91,16 +109,16 @@ export function HoursEditor({ name, initial, label, t: hours, dates }: { name: s
               {day === shown ? (
                 <div className="row links">
                   {spans.slice(1).map((_, i) => (
-                    <button key={i} type="button" className="link-btn" onClick={() => setDay(day, withoutBreak(spans, i + 1))}>
+                    <button key={i} type="button" className="link-btn" disabled={!live} onClick={() => setDay(day, withoutBreak(spans, i + 1))}>
                       {hours.removeBreak}
                     </button>
                   ))}
                   {split ? (
-                    <button type="button" className="link-btn" onClick={() => setDay(day, split)}>
+                    <button type="button" className="link-btn" disabled={!live} onClick={() => setDay(day, split)}>
                       {hours.addBreak}
                     </button>
                   ) : null}
-                  <button type="button" className="link-btn" onClick={() => write(week.map((d) => (d.length ? spans : d)))}>
+                  <button type="button" className="link-btn" disabled={!live} onClick={() => write(week.map((d) => (d.length ? spans : d)))}>
                     {hours.copyToAll}
                   </button>
                 </div>
@@ -114,7 +132,7 @@ export function HoursEditor({ name, initial, label, t: hours, dates }: { name: s
 }
 
 /** Every half hour this end can move to without crossing something, and the time it has now. */
-function TimeSelect({ spans, index, end, label, onChange }: { spans: Span[]; index: number; end: 'from' | 'to'; label: string; onChange: (spans: Span[]) => void }) {
+function TimeSelect({ disabled, spans, index, end, label, onChange }: { disabled: boolean; spans: Span[]; index: number; end: 'from' | 'to'; label: string; onChange: (spans: Span[]) => void }) {
   const now = spans[index]![end];
   const times: number[] = [];
   for (let at = 0; at <= 2880; at += 30) if (at === now || moveEnd(spans, index, end, at - now)) times.push(at);
@@ -123,6 +141,7 @@ function TimeSelect({ spans, index, end, label, onChange }: { spans: Span[]; ind
   return (
     <select
       className="input"
+      disabled={disabled}
       aria-label={label}
       value={now}
       onChange={(e) => {

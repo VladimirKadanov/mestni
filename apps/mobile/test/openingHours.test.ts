@@ -132,5 +132,17 @@ describe('editing a week', () => {
     expect(closedOnHolidays(before)).toBe(true);
     expect(rewriteHours(parseHours(before)!, before)).toBe('Mo-Fr 10:00-22:00; Sa-Su off; PH off');
     expect(rewriteHours(parseHours('24/7')!, '24/7')).toBe('24/7');
+    expect(rewriteHours(parseHours('Mo-Sa 10:00-22:00; PH,Su off')!, 'Mo-Sa 10:00-22:00; PH,Su off')).toBe('Mo-Sa 10:00-22:00; Su off; PH off');
+  });
+  it('reads back what it writes for a place that never closes but on holidays', () => {
+    const always = parseHours('24/7')!;
+    expect(rewriteHours(always, 'Mo-Su 10:00-22:00; PH off')).toBe('24/7; PH off');
+    expect(parseHours('24/7; PH off')).toEqual(always);
+    expect(closedOnHolidays('24/7; PH off')).toBe(true);
+  });
+  it('reads open holidays and 23:59 as midnight', () => {
+    expect(parseHours('Mo-Su 08:00-23:00; PH open')).toEqual(parseHours('Mo-Su 08:00-23:00'));
+    expect(parseHours('Mo-Su 00:00-23:59')).toEqual(parseHours('24/7'));
+    expect(parseHours('PH open')).toBeNull();
   });
 });

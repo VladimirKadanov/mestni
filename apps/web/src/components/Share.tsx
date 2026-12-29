@@ -13,10 +13,12 @@ export function Share({ url, title, label, copied }: { url: string; title: strin
       return;
     }
     // Without permission to copy, the link itself can still be selected.
-    await navigator.clipboard.writeText(url).then(
-      () => setSaid(copied),
-      () => setSaid(url),
-    );
+    try {
+      await navigator.clipboard.writeText(url);
+      setSaid(copied);
+    } catch {
+      setSaid(url);
+    }
   };
   return (
     <>

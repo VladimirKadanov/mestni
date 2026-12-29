@@ -161,7 +161,8 @@ export async function saveVenue(locale: Locale, venueId: string, _: FormState, f
   const { patch, errors } = venuePatch(venueDraft(venue), {
     phone: text(form, 'phone'),
     website: text(form, 'website'),
-    openingHours: text(form, 'openingHours'),
+    // Without JavaScript the hours are typed (components/HoursEditor.tsx).
+    openingHours: text(form, form.has('openingHoursText') ? 'openingHoursText' : 'openingHours'),
     menuUrl: text(form, 'menuUrl'),
     priceLevel: price || null,
   });

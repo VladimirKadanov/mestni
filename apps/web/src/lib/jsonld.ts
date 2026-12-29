@@ -7,7 +7,7 @@ const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
 /** What search engines read to show the score and address beside the link (schema.org Restaurant). */
 export function venueJsonLd(v: VenueDetail, url: string, site: string, cityNameText: string): string {
   // Closing after midnight is written as the earlier clock time; a whole day as 00:00–23:59.
-  const hours = (parseHours(v.openingHours) ?? []).flatMap((spans, day) =>
+  const hours = ((v.status === 'active' && parseHours(v.openingHours)) || []).flatMap((spans, day) =>
     spans.map((s) => ({
       '@type': 'OpeningHoursSpecification',
       dayOfWeek: DAYS[day],

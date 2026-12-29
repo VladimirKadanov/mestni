@@ -408,6 +408,7 @@ main:has(> .hero) { padding-bottom: 0; }
 .hours-edit .times { display: grid; gap: 6px; }
 .hours-edit .span { display: flex; align-items: center; gap: 8px; }
 .hours-edit .span .input { flex: 1 1 112px; min-width: 0; width: 112px; min-height: 44px; padding: 6px 30px 6px 12px; background-position: right 10px center; font-variant-numeric: tabular-nums; }
+.hours-edit .input:disabled { opacity: 1; color: inherit; }
 .hours-edit .links { grid-column: 1 / -1; gap: 4px 20px; }
 @media (max-width: 480px) { .hours-edit li { grid-template-columns: minmax(0, 1fr); padding: 8px 12px; } .hours-edit li > .quiet { padding: 0 0 10px 34px; } .hours-edit .times, .hours-edit .links { padding-left: 34px; } }
 .undo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; }

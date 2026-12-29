@@ -53,7 +53,10 @@ export function ReserveForm({
       <div className="pair">
         <div className="field">
           <label htmlFor="date">{t.day}</label>
-          <select className="input" id="date" name="date" value={day} onChange={(e) => setDay(e.target.value)}>
+          <select className="input" id="date" name="date" value={day} onChange={(e) => {
+              setDay(e.target.value);
+              setAnyTime(false);
+            }}>
             {days.map((d) => (
               <option key={d.value} value={d.value}>
                 {d.label}
@@ -82,7 +85,11 @@ export function ReserveForm({
         </div>
       ) : null}
       {times.length < possible.length ? (
-        <button type="button" className="link-btn" onClick={() => setAnyTime(true)}>
+        <button type="button" className="link-btn" onClick={() => {
+            setAnyTime(true);
+            // This button goes away: on to the times it added.
+            document.getElementById('time')?.focus();
+          }}>
           {words.hours.otherTimes}
         </button>
       ) : null}

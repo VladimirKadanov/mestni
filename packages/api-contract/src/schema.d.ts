@@ -1760,6 +1760,7 @@ export interface components {
             /**
              * @description OpenStreetMap `opening_hours` syntax, e.g. `Mo-Fr 11:00-23:00; Sa,Su 12:00-23:00`,
              *     so lists can show "open now". Always sent by the server (optional here only for older clients).
+             *     Null in lists for a venue that closed for good.
              */
             openingHours?: string | null;
             /** @description Only present when `lat` and `lng` were sent */
