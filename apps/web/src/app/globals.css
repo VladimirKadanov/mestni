@@ -520,7 +520,7 @@ body:has(.map-page) .site-foot { display: none; }
 .map-failed { display: grid; place-content: center; justify-items: center; gap: 14px; height: 100%; padding: 24px; text-align: center; }
 
 /* ----------------------------------------------------------------- legal */
-.legal { display: block; }
+.legal { display: block; overflow-wrap: anywhere; }
 .legal h1 { margin-bottom: 16px; }
 .legal h2 { margin: 36px 0 8px; }
 .legal h3 { margin: 20px 0 6px; }
@@ -529,6 +529,8 @@ body:has(.map-page) .site-foot { display: none; }
 .legal ol { list-style: decimal; padding-left: 22px; }
 .legal table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 15px; }
 .legal th, .legal td { border: 1px solid var(--stitch); padding: 8px 10px; text-align: left; vertical-align: top; }
+
+.legal th, .legal td { overflow-wrap: normal; }
 .legal th { background: var(--sand); }
 
 /* ------------------------------------------------------------------ paid */

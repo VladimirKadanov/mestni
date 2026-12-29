@@ -22,8 +22,8 @@ of paying:
 
 - **Invoice or trial**: a period in `venue_plans`, both days included, in
   Bulgarian calendar days. An administrator switches it on in the app (venue
-  page → Paid plan) after the invoice is paid, or as a free trial. The venue
-  must have a confirmed owner, who is emailed. These don't renew by themselves:
+  page → Paid plan) or on the website (`/admin/plans`) after the invoice is
+  paid, or as a free trial. The venue must have a confirmed owner, who is emailed. These don't renew by themselves:
   add the next period, starting the day after. Periods can't overlap.
 - **Card**: a Stripe subscription, copied into `venue_subscriptions`. It renews
   by itself and always includes the highlighted position.

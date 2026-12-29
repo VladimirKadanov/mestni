@@ -113,11 +113,11 @@ without them.
 
 | Variable | Where the value comes from |
 | --- | --- |
-| `APPLE_AUDIENCES` | Apple Developer → Certificates, Identifiers & Profiles. The app's bundle id `bg.mestni.app` (native iOS sign-in), plus a Services ID if a web or Android build signs in through Apple's web flow. Comma-separated. |
+| `APPLE_AUDIENCES` | Apple Developer → Certificates, Identifiers & Profiles. The app's bundle id `bg.mestni.app` (native iOS sign-in), plus the website's Services ID (`docs/web.md`). Comma-separated, the bundle id first. |
 | `GOOGLE_CLIENT_IDS` | Google Cloud console → APIs & Services → Credentials. List **every** OAuth client id whose tokens the app can produce: the iOS client, the web client (Android's native sign-in issues tokens for the web client id passed as `webClientId`), and the Android client. A missing one rejects those sign-ins with 401. |
 | `APPLE_TEAM_ID` | Apple Developer → Membership (10 characters). |
 | `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | Apple Developer → Keys → new key with "Sign in with Apple" enabled for the app id. The key id, and the downloaded `.p8` file's contents (PEM; on one line with `\n` escapes is fine). The file can be downloaded only once. |
-| `APPLE_CLIENT_ID` | Optional; defaults to the first of `APPLE_AUDIENCES`. Must be the bundle id, because the authorization codes the iOS app gets are issued for it. |
+| `APPLE_CLIENT_ID` | Optional; defaults to the first of `APPLE_AUDIENCES`. The bundle id. Used to revoke tokens stored before the website had its own client; newer ones remember which client they were issued to. |
 
 The three Apple key variables are for **revoking** the app's access to the
 Apple account when the user deletes their Mestni account, which App Store
@@ -146,7 +146,8 @@ have signed in once:
 docker compose exec db psql -U mestni -c "update profiles set role = 'admin' where email = 'you@example.com'"
 ```
 
-They call the admin endpoints with their own session token (the `token`
+They work in the app (Profile → Administration) or on the website (`/admin`).
+For scripts, the same admin endpoints take their own session token (the `token`
 from `POST /v1/auth/email/verify`; full details in `/docs`, tag `admin`):
 
 ```sh

@@ -34,7 +34,7 @@ This policy explains how we process personal data when you use the Mestni mobile
 
 **Signing in with Apple or Google.** If you choose to sign in with Apple or Google, that provider gives us your email address and an identifier of your account with them; Apple may also give us the name you choose to share. We use this data only to sign you in. The name only fills in your display name if you have not set one, and you can change it. Apple may give us a private relay address instead of your real email; we treat it like any other email address. We do not receive your Apple or Google password or your contacts. If the email address matches an existing Mestni account, the sign-in is linked to that account.
 
-**Cookies on the website.** The website uses only two cookies, both strictly necessary: one keeps you signed in (up to 180 days, or until you sign out), and one remembers the email address you are signing in with for up to 15 minutes. Neither is used to follow you, so we do not ask for consent to them.
+**Cookies on the website.** The website uses only cookies needed for what you choose to do: one keeps you signed in (up to 180 days, or until you sign out), one remembers the email address you are signing in with for up to 15 minutes, one matches the answer from Apple or Google to your sign-in (up to 10 minutes), and one remembers the city you chose (up to 1 year). None of them is used to follow you, so we do not ask for consent to them.
 
 Venues can pay to advertise in Mestni (offers and an advertising position). The advertised venue is picked at random among those paying in the chosen city and cuisine: we do not choose it based on you, and we do not use profiling, advertising identifiers or third-party analytics tools. We do not sell personal data.
 
@@ -59,7 +59,7 @@ A venue's overall score is calculated from user reviews. To limit the effect of 
 - **Email delivery**: \[EMAIL PROVIDER\], for sign-in codes, moderation notices, decisions on venue claims, reservations and paid plans.
 - **The venue you reserve at**: receives your name, phone and note. It is responsible for how it uses them after that.
 - **Card payments**: Stripe Payments Europe, Ltd. (Ireland), only if you pay for a plan by card as a venue owner. Stripe also processes card data under its own privacy policy.
-- **Maps**: on iPhone the map is shown by Apple Maps, on Android by Google Maps and on the website by OpenFreeMap. When you open the map, your device loads map tiles directly from Apple, Google or OpenFreeMap, which receive your IP address and the area shown under their own privacy policies.
+- **Maps**: on iPhone the map is shown by Apple Maps, on Android by Google Maps and on the website by OpenFreeMap. When you open the map or a page with a map (on the website also when you search and on a venue's page), your device loads map tiles directly from Apple, Google or OpenFreeMap, which receive your IP address and the area shown under their own privacy policies.
 - **App stores**: Apple App Store and Google Play process data when you download the app, under their own terms.
 - **Authorities**: when the law requires it.
 
