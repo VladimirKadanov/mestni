@@ -90,7 +90,7 @@ venue's *Offers*. How to make someone an administrator: `docs/operations.md`.
 - **Photos** are served at `/photos/{id}/{size}` and uploaded through
   `/api/uploads`, both passed on to the API.
 - **Embroidery**: every venue without a photo, every city and cuisine gets its
-  own motif, computed from its id (`src/lib/stitch.ts`).
+  own motif, computed from its id (`apps/mobile/src/lib/stitch.ts`, shared with the app).
 - **The chosen city** is remembered in the cookie `mestni_city` (`src/lib/city.ts`).
 - **Look**: colors and sizes in `globals.css` are those of `packages/ui`; a
   test compares them.
