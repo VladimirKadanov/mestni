@@ -15,6 +15,7 @@
     "@fontsource-variable/sofia-sans-condensed": "^6.0.0",
     "@mestni/api-contract": "workspace:*",
     "@mestni/ui": "workspace:*",
+    "lucide-react": "^1.96.0",
     "maplibre-gl": "^6.23.1",
     "marked": "^18.4.4",
     "next": "^16.5.3",
