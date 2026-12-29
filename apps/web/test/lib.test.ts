@@ -58,10 +58,12 @@ describe('structured data', () => {
     expect(venueJsonLd(venue, 'u', 's', 'София')).not.toContain('<');
   });
   it('tells the opening hours day by day', () => {
-    const hours = (openingHours: string) => JSON.parse(venueJsonLd({ ...venue, openingHours }, 'u', 's', 'София')).openingHoursSpecification;
+    const hours = (openingHours: string, status: 'active' | 'closed' = 'active') =>
+      JSON.parse(venueJsonLd({ ...venue, status, openingHours }, 'u', 's', 'София')).openingHoursSpecification;
     expect(hours('Sa 18:00-02:00; Su off')).toEqual([{ '@type': 'OpeningHoursSpecification', dayOfWeek: 'Saturday', opens: '18:00', closes: '02:00' }]);
     expect(hours('24/7')).toHaveLength(7);
     expect(hours('sunrise-sunset')).toBeUndefined();
+    expect(hours('24/7', 'closed')).toBeUndefined();
   });
   it('has a rating only once the score is shown', () => {
     expect(venueJsonLd(venue, 'u', 's', 'София')).not.toContain('aggregateRating');
