@@ -24,7 +24,7 @@ export default function MyReservationsScreen() {
       <EmptyState
         message={t.reservations.mineEntry}
         actions={[
-          { label: t.auth.signIn, onPress: () => router.push({ pathname: '/sign-in', params: { next: '/reservations' } }) },
+          { label: t.auth.signIn, onPress: () => router.push('/sign-in') },
         ]}
       />
     );

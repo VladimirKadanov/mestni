@@ -25,6 +25,10 @@ export interface VenueCardProps {
    * fixed size so rows line up.
    */
   leading?: ReactNode;
+  /** Optional, after the review count, e.g. "Open". Put its words in `statusLabel` too. */
+  status?: ReactNode;
+  /** Spoken after the rest of the row, e.g. "open until 23:00". */
+  statusLabel?: string;
 }
 
 /** One row in discovery and search results. */
@@ -37,11 +41,13 @@ export function VenueCard({
   locale = 'bg',
   onPress,
   leading,
+  status,
+  statusLabel,
 }: VenueCardProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${scoreLabel}, ${meta}, ${reviewCountLabel}`}
+      accessibilityLabel={`${name}, ${scoreLabel}, ${[meta, reviewCountLabel, statusLabel].filter(Boolean).join(', ')}`}
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
@@ -50,14 +56,22 @@ export function VenueCard({
         <Text variant="bodyStrong" style={styles.name} numberOfLines={2}>
           {name}
         </Text>
-        <Text variant="caption" tone="secondary" numberOfLines={1}>
-          {meta}
-        </Text>
-        <Text variant="caption" tone="secondary">
-          {reviewCountLabel}
-        </Text>
+        {meta ? (
+          <Text variant="caption" tone="secondary" numberOfLines={1}>
+            {meta}
+          </Text>
+        ) : null}
+        <View style={styles.last}>
+          <Text variant="caption" tone="secondary">
+            {reviewCountLabel}
+          </Text>
+          {status}
+        </View>
       </View>
-      <ScoreTile score={score} locale={locale} accessibilityLabel={scoreLabel} />
+      {/* The tile keeps to the top of its own box; the box is centred in the row. */}
+      <View>
+        <ScoreTile score={score} locale={locale} accessibilityLabel={scoreLabel} />
+      </View>
     </Pressable>
   );
 }
@@ -76,4 +90,5 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: colors.field },
   text: { flex: 1, gap: 3, minWidth: 0 },
   name: { fontSize: 18 },
+  last: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs },
 });

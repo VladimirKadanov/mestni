@@ -185,6 +185,6 @@ describe('venue page extras', () => {
     const token = await signIn(ctx, 'viewer@example.com', 'Viewer');
     const res = await ctx.app.inject({ method: 'GET', url: `/v1/venues/${ids.center}`, headers: bearer(token) });
     expectContract(res, 'GET', '/v1/venues/{venueId}', 200);
-    expect(res.json()).toMatchObject({ photoCount: 0, coverPhoto: null, myListIds: [] });
+    expect(res.json()).toMatchObject({ photoCount: 0, coverPhoto: null, openingHours: null, myListIds: [] });
   });
 });

@@ -1,7 +1,8 @@
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Button, ShevitsaMark, Text, colors, space } from '@mestni/ui';
 import { useI18n } from '@/i18n/I18nProvider';
-import { errorMessage } from '@/lib/errors';
+import { useRouter } from 'expo-router';
+import { errorCode, errorMessage } from '@/lib/errors';
 
 export function Loading() {
   const { t } = useI18n();
@@ -14,12 +15,19 @@ export function Loading() {
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { t } = useI18n();
+  const router = useRouter();
+  // Asking again doesn't bring back something that is gone: offer a way out instead.
+  const gone = errorCode(error) === 'not_found';
+  const signedOut = errorCode(error) === 'unauthorized';
   return (
     <View style={styles.center}>
       <Text variant="body" tone="secondary" style={styles.text}>
         {errorMessage(error, t)}
       </Text>
-      {onRetry ? <Button label={t.common.retry} variant="secondary" fullWidth={false} onPress={onRetry} /> : null}
+      {signedOut ? <Button label={t.auth.signIn} fullWidth={false} onPress={() => router.push('/sign-in')} /> : null}
+      {gone ? (
+        <Button label={t.common.toHome} variant="secondary" fullWidth={false} onPress={() => router.dismissTo('/')} />
+      ) : onRetry ? <Button label={t.common.retry} variant="secondary" fullWidth={false} onPress={onRetry} /> : null}
     </View>
   );
 }

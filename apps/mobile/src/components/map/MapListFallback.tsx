@@ -1,14 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
-import { Button, Card, Text, VenueCard, colors, space } from '@mestni/ui';
+import { Button, Card, Text, colors, space } from '@mestni/ui';
 import { LocationNotice } from '@/components/LocationNotice';
 import { OsmAttribution } from '@/components/OsmAttribution';
 import { EmptyState, ErrorState, type EmptyAction } from '@/components/StateView';
-import { CoverThumb } from '@/components/photos/CoverThumb';
+import { VenueRow } from '@/components/VenueRow';
 import { useI18n } from '@/i18n/I18nProvider';
-import { cityName, reviewCountLabel, scoreLabel, venueMeta, venueName } from '@/lib/format';
+import { cityName } from '@/lib/format';
 import { DEFAULT_NEAR_RADIUS_M, areaAround } from '@/lib/geo';
 import { useLocation } from '@/lib/location';
 import { useMapVenues } from '@/lib/useMapVenues';
@@ -21,7 +20,6 @@ import type { VenueMapProps } from './types';
  */
 export function MapListFallback({ cuisine, onClearCuisine, note }: VenueMapProps & { note: string }) {
   const { t, locale, fill } = useI18n();
-  const router = useRouter();
   const location = useLocation();
   const { center: cityCenter, city } = useCityCenter();
   const [aroundMe, setAroundMe] = useState(false);
@@ -83,18 +81,7 @@ export function MapListFallback({ cuisine, onClearCuisine, note }: VenueMapProps
           <EmptyState message={t.map.none} actions={emptyActions} />
         )
       }
-      renderItem={({ item }) => (
-        <VenueCard
-          name={venueName(item, locale)}
-          meta={venueMeta(item, locale)}
-          reviewCountLabel={reviewCountLabel(item.score.reviewCount, t, locale)}
-          score={item.score.value}
-          scoreLabel={scoreLabel(item.score, t, locale)}
-          locale={locale}
-          leading={<CoverThumb venue={item} />}
-          onPress={() => router.push({ pathname: '/venue/[id]', params: { id: item.id } })}
-        />
-      )}
+      renderItem={({ item }) => <VenueRow venue={item} />}
       ListFooterComponent={<OsmAttribution />}
     />
   );

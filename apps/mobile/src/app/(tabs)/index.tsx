@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ShevitsaMark, Text, colors, palette, radius, shadow, space, touch } from '@mestni/ui';
+import { ShevitsaMark, Text, colors, palette, radius, space, touch } from '@mestni/ui';
 import { ChipRow } from '@/components/ChipRow';
+import { CityPicker } from '@/components/CityPicker';
+import { Tile } from '@/components/Tile';
 import { HighlightCard } from '@/components/revenue/HighlightCard';
 import { NearMeControls } from '@/components/NearMeControls';
 import type { EmptyAction } from '@/components/StateView';
@@ -14,14 +15,15 @@ import { cuisineChips } from '@/lib/cuisines';
 import { cityName, cuisineName, radiusLabel } from '@/lib/format';
 import { usePrefs } from '@/lib/prefs';
 import { useCities, useCuisines, useVenueSearch } from '@/lib/queries';
+import { useCityCuisine } from '@/lib/useCityCuisine';
 import { useNearMe } from '@/lib/useNearMe';
 
 /** Discovery: the best places in the chosen city, or the nearest ones, filterable by cuisine. */
 export default function DiscoverScreen() {
   const { t, locale, fill } = useI18n();
   const router = useRouter();
-  const { city, setCity } = usePrefs();
-  const [cuisine, setCuisine] = useState<string | null>(null);
+  const { city } = usePrefs();
+  const [cuisine, setCuisine] = useCityCuisine();
 
   const cities = useCities();
   const cuisines = useCuisines(city);
@@ -46,11 +48,14 @@ export default function DiscoverScreen() {
       : t.discover.empty;
   const header = (
     <View style={styles.header}>
-      <View style={styles.brand}>
-        <ShevitsaMark size={21} />
-        <Text variant="overline" tone="primary">
-          {t.appName}
-        </Text>
+      <View style={styles.top}>
+        <View style={styles.brand}>
+          <ShevitsaMark size={21} />
+          <Text variant="overline" tone="primary">
+            {t.appName}
+          </Text>
+        </View>
+        <CityPicker />
       </View>
       <Text variant="display" accessibilityRole="header">
         {t.discover.title}
@@ -59,7 +64,7 @@ export default function DiscoverScreen() {
       <Pressable
         accessibilityRole="search"
         accessibilityLabel={t.search.fieldLabel}
-        onPress={() => router.navigate('/search')}
+        onPress={() => router.navigate({ pathname: '/search', params: { focus: String(Date.now()) } })}
         style={({ pressed }) => [styles.searchPill, pressed && { opacity: 0.8 }]}
       >
         <Ionicons name="search" size={20} color={colors.textSecondary} />
@@ -68,58 +73,32 @@ export default function DiscoverScreen() {
         </Text>
       </Pressable>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${fill(t.rankings.entryTitle, { city: currentCity ? cityName(currentCity, locale) : '' })}. ${t.rankings.entryBody}`}
-        onPress={() => router.push('/rankings')}
-        style={({ pressed }) => [styles.rankings, pressed && { backgroundColor: colors.field }]}
-      >
-        <View style={styles.trophy}>
-          <Ionicons name="trophy" size={20} color={colors.text} />
-        </View>
-        <View style={styles.flex}>
-          <Text variant="bodyStrong">
-            {currentCity ? fill(t.rankings.entryTitle, { city: cityName(currentCity, locale) }) : t.rankings.title}
-          </Text>
-          <Text variant="caption" tone="secondary">
-            {t.rankings.entryBody}
-          </Text>
-        </View>
-        <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
-      </Pressable>
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${fill(t.offers.entry, { city: currentCity ? cityName(currentCity, locale) : '' })}. ${t.offers.entryBody}`}
-        onPress={() => router.push('/offers')}
-        style={({ pressed }) => [styles.offers, pressed && { opacity: 0.6 }]}
-      >
-        <Ionicons name="pricetag-outline" size={18} color={colors.primary} />
-        <Text variant="bodyStrong" tone="primary">
-          {currentCity ? fill(t.offers.entry, { city: cityName(currentCity, locale) }) : t.offers.title}
-        </Text>
-      </Pressable>
-
-      {cities.data && cities.data.length > 1 && !near.active ? (
-        <ChipRow
-          label={t.discover.cityLabel}
-          options={cities.data.map((c) => ({ value: c.slug, label: cityName(c, locale) }))}
-          selected={city}
-          onSelect={(slug) => {
-            if (slug) setCity(slug);
-          }}
+      <View style={styles.tiles}>
+        <Tile
+          icon="trophy"
+          iconBackground={palette.honey}
+          label={t.browse.rankings}
+          hint={t.rankings.entryBody}
+          onPress={() => router.push('/rankings')}
         />
-      ) : null}
+        <Tile
+          icon="navigate"
+          iconBackground={colors.trustTint}
+          iconColor={colors.trust}
+          label={t.browse.near}
+          selected={near.on}
+          onPress={() => (near.on ? near.turnOff() : near.turnOn())}
+        />
+        <Tile
+          icon="pricetag"
+          iconBackground={colors.primaryTint}
+          iconColor={colors.primary}
+          label={t.browse.offers}
+          hint={t.offers.entryBody}
+          onPress={() => router.push('/offers')}
+        />
+      </View>
 
-      <ChipRow
-        label={t.near.sortLabel}
-        options={[
-          { value: 'top', label: t.near.top },
-          { value: 'near', label: t.near.toggle },
-        ]}
-        selected={near.on ? 'near' : 'top'}
-        onSelect={(v) => (v === 'near' ? near.turnOn() : near.turnOff())}
-      />
       <NearMeControls near={near} />
 
       {cuisines.data?.length ? (
@@ -157,7 +136,7 @@ export default function DiscoverScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
-  header: { gap: space.md, paddingBottom: space.sm },
+  header: { gap: space.sm + 2, paddingBottom: space.sm },
   brand: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   searchPill: {
     flexDirection: 'row',
@@ -169,23 +148,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.field,
   },
   section: { marginTop: space.xs },
-  rankings: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    padding: space.sm,
-    borderRadius: radius.card,
-    backgroundColor: colors.surface,
-    ...shadow.card,
-  },
-  offers: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: touch.min, paddingHorizontal: space.sm },
-  trophy: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: palette.honey,
-  },
-  flex: { flex: 1 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: touch.min },
+  tiles: { flexDirection: 'row', gap: space.xs },
 });

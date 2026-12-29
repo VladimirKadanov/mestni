@@ -1,27 +1,28 @@
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge, Card, Text, colors, space } from '@mestni/ui';
-import { ChipRow } from '@/components/ChipRow';
+import { CityPicker } from '@/components/CityPicker';
 import { OfferText } from '@/components/revenue/VenueRevenueParts';
 import { EmptyState, ErrorState, Loading } from '@/components/StateView';
 import { useI18n } from '@/i18n/I18nProvider';
-import { cityName, venueMeta, venueName } from '@/lib/format';
+import { venueMeta, venueName } from '@/lib/format';
 import { usePrefs } from '@/lib/prefs';
-import { useCities } from '@/lib/queries';
 import { useCityOffers } from '@/lib/revenueQueries';
+import { usePullToRefresh } from '@/lib/usePullToRefresh';
 
 /** Running offers of the city's venues. All of it is advertising, and says so. */
 export default function OffersScreen() {
   const { t, locale } = useI18n();
   const router = useRouter();
-  const { city, setCity } = usePrefs();
-  const cities = useCities();
+  const { city } = usePrefs();
   const offers = useCityOffers(city);
+  const pull = usePullToRefresh(offers.refetch);
   const items = offers.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
     <SafeAreaView edges={['bottom']} style={styles.root}>
+      <Stack.Screen options={{ headerRight: () => <CityPicker inHeader /> }} />
       <FlatList
         data={items}
         keyExtractor={(o) => o.id}
@@ -31,16 +32,6 @@ export default function OffersScreen() {
             <Text variant="caption" tone="secondary">
               {t.offers.intro}
             </Text>
-            {cities.data && cities.data.length > 1 ? (
-              <ChipRow
-                label={t.discover.cityLabel}
-                options={cities.data.map((c) => ({ value: c.slug, label: cityName(c, locale) }))}
-                selected={city}
-                onSelect={(slug) => {
-                  if (slug) setCity(slug);
-                }}
-              />
-            ) : null}
           </View>
         }
         renderItem={({ item }) => (
@@ -81,8 +72,8 @@ export default function OffersScreen() {
         ListFooterComponent={
           offers.isFetchingNextPage ? <ActivityIndicator color={colors.primary} style={styles.footer} /> : undefined
         }
-        refreshing={offers.isRefetching && !offers.isFetchingNextPage}
-        onRefresh={() => void offers.refetch()}
+        refreshing={pull.refreshing}
+        onRefresh={pull.onRefresh}
       />
     </SafeAreaView>
   );

@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
-import { Button, Chip, Text, TextField, colors, space } from '@mestni/ui';
+import { StyleSheet, View } from 'react-native';
+import { Button, Chip, Text, TextField, space } from '@mestni/ui';
 import { ChipRow } from '@/components/ChipRow';
 import { FormError } from '@/components/revenue/FormError';
 import { Stepper } from '@/components/revenue/Stepper';
@@ -11,6 +11,7 @@ import { useI18n } from '@/i18n/I18nProvider';
 import { useAuth } from '@/lib/auth';
 import { errorCode } from '@/lib/errors';
 import { shortDay, venueName } from '@/lib/format';
+import { dayHours, openForVisit, parseHours, readableHours, weekdayOf } from '@/lib/openingHours';
 import { serverFields } from '@/lib/owner';
 import { useVenue } from '@/lib/queries';
 import {
@@ -52,8 +53,11 @@ function ReserveForm({ venue, rules }: { venue: VenueDetail; rules: ReservationR
   const router = useRouter();
   const { me } = useAuth();
   const days = bookableDays(rules);
+  const week = parseHours(venue.openingHours);
+  // Start on the first day the venue is open.
+  const firstDay = days.find((d) => !week || timeSlots(d, rules).some((s) => openForVisit(week, d, s))) ?? days[0] ?? '';
   const [entered, setDraft] = useState<ReservationDraft>({
-    date: days[0] ?? '',
+    date: firstDay,
     time: null,
     partySize: Math.min(2, rules.maxPartySize),
     guestName: me?.displayName ?? '',
@@ -62,8 +66,11 @@ function ReserveForm({ venue, rules }: { venue: VenueDetail; rules: ReservationR
   });
   const [bad, setBad] = useState<ReservationField[]>([]);
   const create = useCreateReservation(venue.id);
-  const date = days.includes(entered.date) ? entered.date : (days[0] ?? '');
-  const slots = date ? timeSlots(date, rules) : [];
+  const date = days.includes(entered.date) ? entered.date : firstDay;
+  // Only times the venue is open, when its hours can be read. Otherwise all of them, with the hours as a note.
+  const slotsOn = (day: string) => timeSlots(day, rules).filter((s) => !week || openForVisit(week, day, s));
+  const slots = date ? slotsOn(date) : [];
+  const closed = week != null && date !== '' && !slots.length && !week[weekdayOf(date)]!.length;
   // What was entered, within the rules and the times that still stand.
   const draft: ReservationDraft = {
     ...entered,
@@ -80,7 +87,7 @@ function ReserveForm({ venue, rules }: { venue: VenueDetail; rules: ReservationR
   };
 
   const setDay = (day: string) => {
-    set('time', draft.time && timeSlots(day, rules).includes(draft.time) ? draft.time : null);
+    set('time', draft.time && slotsOn(day).includes(draft.time) ? draft.time : null);
     set('date', day);
   };
 
@@ -92,7 +99,8 @@ function ReserveForm({ venue, rules }: { venue: VenueDetail; rules: ReservationR
       onError: (err) => {
         setBad(serverFields(err, FIELDS));
         if (errorCode(err) === 'unauthorized') {
-          router.push({ pathname: '/sign-in', params: { next: `/venue/${venue.id}/reserve` } });
+          // No `next`: signing in comes back to this form, with everything typed so far.
+          router.push('/sign-in');
         }
       },
     });
@@ -124,107 +132,106 @@ function ReserveForm({ venue, rules }: { venue: VenueDetail; rules: ReservationR
   }
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <Screen scroll edges={['bottom']} contentStyle={styles.content}>
       <Stack.Screen options={{ title: t.reserve.title }} />
-      <Screen scroll edges={['bottom']} contentStyle={styles.content}>
-        <View style={styles.block}>
-          <Text variant="heading">{venueName(venue, locale)}</Text>
-          <Text variant="caption" tone="secondary">
-            {t.reserve.intro}
-          </Text>
-        </View>
+      <View style={styles.block}>
+        <Text variant="heading">{venueName(venue, locale)}</Text>
+        <Text variant="caption" tone="secondary">
+          {t.reserve.intro}
+        </Text>
+      </View>
 
-        <Stepper
-          label={t.reserve.party}
-          value={plural(t.reserve.people, draft.partySize)}
-          lessLabel={t.reserve.fewer}
-          moreLabel={t.reserve.more}
-          onLess={draft.partySize > 1 ? () => set('partySize', draft.partySize - 1) : undefined}
-          onMore={draft.partySize < rules.maxPartySize ? () => set('partySize', draft.partySize + 1) : undefined}
+      <Stepper
+        label={t.reserve.party}
+        value={plural(t.reserve.people, draft.partySize)}
+        lessLabel={t.reserve.fewer}
+        moreLabel={t.reserve.more}
+        onLess={draft.partySize > 1 ? () => set('partySize', draft.partySize - 1) : undefined}
+        onMore={draft.partySize < rules.maxPartySize ? () => set('partySize', draft.partySize + 1) : undefined}
+      />
+      {draft.partySize >= rules.maxPartySize ? (
+        <Text variant="caption" tone="secondary">
+          {fill(t.reserve.partyMax, { count: rules.maxPartySize })}
+        </Text>
+      ) : null}
+
+      <View style={styles.block}>
+        <Text variant="label" tone="secondary">
+          {t.reserve.day}
+        </Text>
+        <ChipRow
+          label={t.reserve.day}
+          options={days.map((d) => ({ value: d, label: shortDay(d, t) }))}
+          selected={draft.date}
+          onSelect={(d) => {
+            if (d) setDay(d);
+          }}
         />
-        {draft.partySize >= rules.maxPartySize ? (
+      </View>
+
+      <View style={styles.block}>
+        <Text variant="label" tone="secondary">
+          {t.reserve.time}
+        </Text>
+        {venue.openingHours ? (
           <Text variant="caption" tone="secondary">
-            {fill(t.reserve.partyMax, { count: rules.maxPartySize })}
+            {fill(t.hours.reserveDay, {
+              hours: week && date ? dayHours(week[weekdayOf(date)]!, t) : readableHours(venue.openingHours, t),
+            })}
           </Text>
         ) : null}
-
-        <View style={styles.block}>
-          <Text variant="label" tone="secondary">
-            {t.reserve.day}
+        {slots.length ? (
+          <View style={styles.chips}>
+            {slots.map((s) => (
+              <Chip key={s} label={s} selected={draft.time === s} onPress={() => set('time', s)} />
+            ))}
+          </View>
+        ) : (
+          <Text variant="body">{closed ? t.hours.reserveClosed : t.reserve.noTimes}</Text>
+        )}
+        {bad.includes('time') ? (
+          <Text variant="caption" tone="primary" accessibilityLiveRegion="polite">
+            {t.reserve.timeRequired}
           </Text>
-          <ChipRow
-            label={t.reserve.day}
-            options={days.map((d) => ({ value: d, label: shortDay(d, t) }))}
-            selected={draft.date}
-            onSelect={(d) => {
-              if (d) setDay(d);
-            }}
-          />
-        </View>
+        ) : null}
+      </View>
 
-        <View style={styles.block}>
-          <Text variant="label" tone="secondary">
-            {t.reserve.time}
-          </Text>
-          {venue.openingHours ? (
-            <Text variant="caption" tone="secondary">
-              {fill(t.reserve.hoursNote, { hours: venue.openingHours })}
-            </Text>
-          ) : null}
-          {slots.length ? (
-            <View style={styles.chips}>
-              {slots.map((s) => (
-                <Chip key={s} label={s} selected={draft.time === s} onPress={() => set('time', s)} />
-              ))}
-            </View>
-          ) : (
-            <Text variant="body">{t.reserve.noTimes}</Text>
-          )}
-          {bad.includes('time') ? (
-            <Text variant="caption" tone="primary" accessibilityLiveRegion="polite">
-              {t.reserve.timeRequired}
-            </Text>
-          ) : null}
-        </View>
+      <TextField
+        label={t.reserve.name}
+        value={draft.guestName}
+        onChangeText={(v) => set('guestName', v)}
+        autoComplete="name"
+        maxLength={MAX_GUEST_NAME}
+        error={bad.includes('guestName') ? t.reserve.nameInvalid : undefined}
+      />
+      <TextField
+        label={t.reserve.phone}
+        value={draft.guestPhone}
+        onChangeText={(v) => set('guestPhone', v)}
+        autoComplete="tel"
+        keyboardType="phone-pad"
+        inputMode="tel"
+        maxLength={32}
+        helper={t.reserve.phoneHint}
+        error={bad.includes('guestPhone') ? t.reserve.phoneInvalid : undefined}
+      />
+      <TextField
+        label={t.reserve.note}
+        placeholder={t.reserve.notePlaceholder}
+        value={draft.note}
+        onChangeText={(v) => set('note', v)}
+        multiline
+        multilineHeight={90}
+        maxLength={MAX_RESERVATION_NOTE}
+      />
 
-        <TextField
-          label={t.reserve.name}
-          value={draft.guestName}
-          onChangeText={(v) => set('guestName', v)}
-          autoComplete="name"
-          maxLength={MAX_GUEST_NAME}
-          error={bad.includes('guestName') ? t.reserve.nameInvalid : undefined}
-        />
-        <TextField
-          label={t.reserve.phone}
-          value={draft.guestPhone}
-          onChangeText={(v) => set('guestPhone', v)}
-          autoComplete="tel"
-          keyboardType="phone-pad"
-          inputMode="tel"
-          maxLength={32}
-          helper={t.reserve.phoneHint}
-          error={bad.includes('guestPhone') ? t.reserve.phoneInvalid : undefined}
-        />
-        <TextField
-          label={t.reserve.note}
-          placeholder={t.reserve.notePlaceholder}
-          value={draft.note}
-          onChangeText={(v) => set('note', v)}
-          multiline
-          multilineHeight={90}
-          maxLength={MAX_RESERVATION_NOTE}
-        />
-
-        <FormError error={create.error} />
-        <Button label={t.reserve.submit} loading={create.isPending} onPress={submit} />
-      </Screen>
-    </KeyboardAvoidingView>
+      <FormError error={create.error} />
+      <Button label={t.reserve.submit} loading={create.isPending} onPress={submit} />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.background },
   content: { gap: space.lg, paddingBottom: space.xxl },
   block: { gap: space.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },

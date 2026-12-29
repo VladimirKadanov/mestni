@@ -31,7 +31,7 @@ export default function MyListsScreen() {
         <Text variant="body" tone="secondary">
           {t.lists.signedOut}
         </Text>
-        <Button label={t.auth.signIn} onPress={() => router.push({ pathname: '/sign-in', params: { next: '/lists' } })} />
+        <Button label={t.auth.signIn} onPress={() => router.push('/sign-in')} />
       </Screen>
     );
   }

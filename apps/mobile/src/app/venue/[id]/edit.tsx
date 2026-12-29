@@ -1,14 +1,15 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
-import { Button, Chip, Text, TextField, colors, space } from '@mestni/ui';
+import { StyleSheet, View } from 'react-native';
+import { Button, Chip, Text, TextField, space } from '@mestni/ui';
+import { HoursEditor } from '@/components/owner/HoursEditor';
 import { Screen } from '@/components/Screen';
 import { ErrorState, Loading } from '@/components/StateView';
+import { useToast } from '@/components/Toast';
 import { useI18n } from '@/i18n/I18nProvider';
 import { errorCode } from '@/lib/errors';
 import { priceLabel, venueName } from '@/lib/format';
 import {
-  MAX_HOURS,
   VENUE_FIELDS,
   ownerErrorMessage,
   serverFields,
@@ -35,6 +36,7 @@ const PRICE_LEVELS = [1, 2, 3, 4] as const;
 function EditForm({ venue }: { venue: VenueDetail }) {
   const { t, locale } = useI18n();
   const router = useRouter();
+  const toast = useToast();
   const [original] = useState(() => venueDraft(venue));
   const [draft, setDraft] = useState<VenueDraft>(original);
   const [bad, setBad] = useState<VenueField[]>([]);
@@ -57,7 +59,10 @@ function EditForm({ venue }: { venue: VenueDetail }) {
       return;
     }
     update.mutate(patch, {
-      onSuccess: close,
+      onSuccess: () => {
+        toast(t.toast.venueSaved);
+        close();
+      },
       onError: (err) => setBad(serverFields(err, VENUE_FIELDS)),
     });
   };
@@ -74,88 +79,79 @@ function EditForm({ venue }: { venue: VenueDetail }) {
   const err = (field: VenueField, text: string) => (bad.includes(field) ? text : undefined);
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <Screen scroll edges={['bottom']} contentStyle={styles.content}>
       <Stack.Screen options={{ title: t.venueEdit.title }} />
-      <Screen scroll edges={['bottom']} contentStyle={styles.content}>
-        <Text variant="heading">{venueName(venue, locale)}</Text>
-        <Text variant="caption" tone="secondary">
-          {t.venueEdit.intro}
+      <Text variant="heading">{venueName(venue, locale)}</Text>
+      <Text variant="caption" tone="secondary">
+        {t.venueEdit.intro}
+      </Text>
+
+      <TextField
+        label={t.venueEdit.phone}
+        placeholder={t.venueEdit.phonePlaceholder}
+        value={draft.phone}
+        onChangeText={(v) => set('phone', v)}
+        keyboardType="phone-pad"
+        inputMode="tel"
+        error={err('phone', t.venueEdit.phoneInvalid)}
+      />
+      <TextField
+        label={t.venueEdit.website}
+        placeholder={t.venueEdit.websitePlaceholder}
+        value={draft.website}
+        onChangeText={(v) => set('website', v)}
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType="url"
+        inputMode="url"
+        error={err('website', t.venueEdit.websiteInvalid)}
+      />
+      <HoursEditor
+        value={draft.openingHours}
+        onChange={(v) => set('openingHours', v)}
+        error={err('openingHours', t.venueEdit.hoursInvalid)}
+      />
+
+      <View style={styles.block}>
+        <Text variant="label" tone="secondary">
+          {t.venueEdit.price}
         </Text>
-
-        <TextField
-          label={t.venueEdit.phone}
-          placeholder={t.venueEdit.phonePlaceholder}
-          value={draft.phone}
-          onChangeText={(v) => set('phone', v)}
-          keyboardType="phone-pad"
-          inputMode="tel"
-          error={err('phone', t.venueEdit.phoneInvalid)}
-        />
-        <TextField
-          label={t.venueEdit.website}
-          placeholder={t.venueEdit.websitePlaceholder}
-          value={draft.website}
-          onChangeText={(v) => set('website', v)}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          inputMode="url"
-          error={err('website', t.venueEdit.websiteInvalid)}
-        />
-        <TextField
-          label={t.venueEdit.hours}
-          placeholder="Mo-Fr 10:00-22:00; Sa,Su 11:00-23:00"
-          value={draft.openingHours}
-          onChangeText={(v) => set('openingHours', v)}
-          autoCapitalize="none"
-          autoCorrect={false}
-          maxLength={MAX_HOURS}
-          helper={t.venueEdit.hoursHint}
-          error={err('openingHours', t.venueEdit.hoursInvalid)}
-        />
-
-        <View style={styles.block}>
-          <Text variant="label" tone="secondary">
-            {t.venueEdit.price}
-          </Text>
-          <View style={styles.chips} accessibilityRole="radiogroup">
-            <Chip label={t.venueEdit.priceNone} selected={draft.priceLevel == null} onPress={() => set('priceLevel', null)} />
-            {PRICE_LEVELS.map((level) => (
-              <Chip
-                key={level}
-                label={priceLabel(level) ?? String(level)}
-                selected={draft.priceLevel === level}
-                onPress={() => set('priceLevel', level)}
-              />
-            ))}
-          </View>
+        <View style={styles.chips} accessibilityRole="radiogroup">
+          <Chip label={t.venueEdit.priceNone} selected={draft.priceLevel == null} onPress={() => set('priceLevel', null)} />
+          {PRICE_LEVELS.map((level) => (
+            <Chip
+              key={level}
+              label={priceLabel(level) ?? String(level)}
+              selected={draft.priceLevel === level}
+              onPress={() => set('priceLevel', level)}
+            />
+          ))}
         </View>
+      </View>
 
-        <TextField
-          label={t.venueEdit.menu}
-          placeholder={t.venueEdit.menuPlaceholder}
-          value={draft.menuUrl}
-          onChangeText={(v) => set('menuUrl', v)}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          inputMode="url"
-          error={err('menuUrl', t.venueEdit.menuInvalid)}
-        />
+      <TextField
+        label={t.venueEdit.menu}
+        placeholder={t.venueEdit.menuPlaceholder}
+        value={draft.menuUrl}
+        onChangeText={(v) => set('menuUrl', v)}
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType="url"
+        inputMode="url"
+        error={err('menuUrl', t.venueEdit.menuInvalid)}
+      />
 
-        {message ? (
-          <Text variant="body" tone="primary" accessibilityLiveRegion="polite">
-            {message}
-          </Text>
-        ) : null}
-        <Button label={t.venueEdit.save} loading={update.isPending} onPress={submit} />
-      </Screen>
-    </KeyboardAvoidingView>
+      {message ? (
+        <Text variant="body" tone="primary" accessibilityLiveRegion="polite">
+          {message}
+        </Text>
+      ) : null}
+      <Button label={t.venueEdit.save} loading={update.isPending} onPress={submit} />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.background },
   content: { gap: space.lg, paddingBottom: space.xxl },
   block: { gap: space.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },

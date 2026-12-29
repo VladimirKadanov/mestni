@@ -15,6 +15,7 @@ const KEYS = {
   token: 'mestni.session',
   locale: 'mestni.locale',
   city: 'mestni.city',
+  recentSearches: 'mestni.recent',
 } as const;
 
 type Key = keyof typeof KEYS;
