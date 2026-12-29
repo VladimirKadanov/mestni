@@ -53,6 +53,7 @@ export function authRoutes(app: FastifyInstance, deps: { db: Db; cfg: Config; ma
       }
 
       const code = newSignInCode();
+      const hash = hashSignInCode(cfg.AUTH_CODE_SECRET, body.email, code);
       await withTransaction(db, async (tx) => {
         // A new code replaces any earlier one.
         await tx.query(
@@ -62,10 +63,16 @@ export function authRoutes(app: FastifyInstance, deps: { db: Db; cfg: Config; ma
         await tx.query(
           `insert into auth_email_codes (email, code_hash, expires_at, ip)
            values ($1, $2, now() + make_interval(secs => $3), $4)`,
-          [body.email, hashSignInCode(cfg.AUTH_CODE_SECRET, body.email, code), CODE_TTL_SEC, req.ip],
+          [body.email, hash, CODE_TTL_SEC, req.ip],
         );
       });
-      await mailer.sendSignInCode(body.email, code, body.locale);
+      try {
+        await mailer.sendSignInCode(body.email, code, body.locale);
+      } catch (err) {
+        // Nobody got this code: don't make them wait before trying again.
+        await db.query(`delete from auth_email_codes where email = $1 and code_hash = $2`, [body.email, hash]);
+        throw err;
+      }
       return reply.code(202).send(ok);
     },
   );

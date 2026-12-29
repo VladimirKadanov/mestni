@@ -34,7 +34,10 @@ export async function GET(req: NextRequest, { params }: RouteContext<'/api/auth/
   return new Response(null, { status: 303, headers: { location: authorizeUrl(start, clientId, siteUrl()), 'cache-control': 'no-store' } });
 }
 
-const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+function same(a: string, b: string): boolean {
+  const [x, y] = [Buffer.from(a), Buffer.from(b)];
+  return x.length === y.length && timingSafeEqual(x, y);
+}
 
 /** And back, with a form post from the provider's page. */
 export async function POST(req: NextRequest, { params }: RouteContext<'/api/auth/[provider]'>) {

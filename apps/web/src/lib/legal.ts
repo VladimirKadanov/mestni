@@ -14,7 +14,8 @@ export async function legalPage(doc: LegalDoc, locale: Locale): Promise<{ title:
   const md = await readFile(join(process.cwd(), '../../site/src', locale, `${doc}.md`), 'utf8');
   return {
     title: /^# (.+)$/m.exec(md)?.[1] ?? '',
-    html: await marked.parse(md),
+    // A wide table scrolls by itself on a phone, with the keyboard too.
+    html: (await marked.parse(md)).replaceAll('<table>', '<div class="scroll" tabindex="0"><table>').replaceAll('</table>', '</table></div>'),
     draft: PLACEHOLDER.test(md),
   };
 }

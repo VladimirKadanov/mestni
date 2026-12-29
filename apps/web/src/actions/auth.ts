@@ -21,7 +21,9 @@ export async function sendCode(locale: Locale, next: string, _: FormState, form:
     await publicCall((api) => api.POST('/v1/auth/email/start', { body: { email, locale: lang } }));
   } catch (err) {
     if (err instanceof ApiError && err.code === 'validation_error') return { error: t.auth.emailInvalid, fields: ['email'] };
-    return { error: errorMessage(err, t) };
+    // Asked again too soon for the same address: the code we just sent is still good.
+    const pending = err instanceof ApiError && err.code === 'rate_limited' ? await getPendingSignIn() : null;
+    if (pending?.email.toLowerCase() !== email.toLowerCase()) return { error: errorMessage(err, t) };
   }
   await setPendingSignIn({ email, next: safeNext(next) });
   redirect(to('/sign-in/code'));

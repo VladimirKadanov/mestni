@@ -208,8 +208,9 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .leaders + .venues { margin-top: 14px; }
 .leaders { display: grid; grid-template-columns: 1.55fr 1fr 1fr; gap: 28px 20px; }
 .leaders > li:first-child { grid-row: span 2; }
-.tile { position: relative; height: 100%; display: grid; grid-template-rows: 1fr auto auto; align-content: start; }
-.tile-cover { position: relative; margin-bottom: 12px; }
+/* The column is as wide as the page allows: Safari would size it from the cover's height. */
+.tile { position: relative; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto auto; align-content: start; }
+.tile-cover { position: relative; width: 100%; margin-bottom: 12px; }
 .tile .cover { width: 100%; height: 100%; min-height: 200px; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--r-card); }
 .leaders > li:first-child .cover { position: absolute; inset: 0; aspect-ratio: auto; }
 .leaders > li:first-child .tile-cover { min-height: 340px; }
@@ -281,6 +282,9 @@ main:has(> .hero) { padding-bottom: 0; }
 @media (min-width: 640px) and (max-width: 1079px) { .split .venues { grid-template-columns: 1fr 1fr; } .split .venue { grid-template-columns: 84px minmax(0, 1fr) auto; } .split .venue .cover { width: 84px; height: 84px; } }
 @media (min-width: 1080px) {
   .split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  /* The map could not be drawn: the list takes its place. */
+  .split:has(.split-map:empty) { grid-template-columns: minmax(0, 1fr); }
+  .split:has(.split-map:empty) .venues { grid-template-columns: 1fr 1fr; }
   .split-map { display: block; position: sticky; top: calc(var(--head) + 16px); height: calc(100dvh - var(--head) - 32px); min-height: 420px; border-radius: var(--r-card); overflow: hidden; }
 }
 .empty { display: grid; justify-items: center; gap: 14px; padding: 48px 24px; text-align: center; background: var(--white); border-radius: var(--r-card); box-shadow: var(--lift); }
@@ -325,8 +329,8 @@ main:has(> .hero) { padding-bottom: 0; }
 .week td { text-align: right; padding: 5px 0; font-variant-numeric: tabular-nums; }
 .week .today > * { font-weight: 700; }
 .facts { display: grid; gap: 4px; }
-.fact { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 14px; padding-block: 10px; }
-.fact > svg { color: var(--ink2); margin-top: 2px; }
+.fact { position: relative; padding: 10px 0 10px 38px; }
+.fact svg { position: absolute; left: 1px; color: var(--ink2); }
 .fact dt { font-size: 14px; line-height: 1.4; color: var(--ink2); }
 .fact dd { overflow-wrap: anywhere; }
 .mini-map { position: relative; height: 200px; border-radius: 12px; overflow: hidden; background: var(--sand); }
@@ -546,10 +550,11 @@ body:has(.map-page) .site-foot { display: none; }
 .legal h1 { margin-bottom: 16px; }
 .legal h2 { margin: 36px 0 8px; }
 .legal h3 { margin: 20px 0 6px; }
-.legal p, .legal ul, .legal ol, .legal table { margin-block: 10px; }
+.legal p, .legal ul, .legal ol, .legal .scroll { margin-block: 10px; }
 .legal ul { list-style: disc; padding-left: 22px; }
 .legal ol { list-style: decimal; padding-left: 22px; }
-.legal table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 15px; }
+.legal .scroll { overflow-x: auto; }
+.legal table { border-collapse: collapse; font-size: 15px; }
 .legal th, .legal td { border: 1px solid var(--stitch); padding: 8px 10px; text-align: left; vertical-align: top; }
 
 .legal th, .legal td { overflow-wrap: normal; }

@@ -49,7 +49,8 @@ export function withQuery(path: string, query: Query): string {
 /** One value of a search parameter (`?q=a&q=b` gives the first). */
 export function one(v: string | string[] | undefined): string | undefined {
   const s = Array.isArray(v) ? v[0] : v;
-  return s?.trim() || undefined;
+  // Control characters can't be typed, only put in an address; the database refuses some.
+  return s?.replace(/\p{Cc}/gu, ' ').trim() || undefined;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

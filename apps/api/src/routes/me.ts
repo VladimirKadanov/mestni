@@ -21,7 +21,16 @@ import { declineUnanswerable, notifyVenue, RESERVATION_FROM, RESERVATION_SELECT,
 import { requireAuth } from '../plugins/auth.js';
 import { isTimeCursor, pageQuery } from './reviews.js';
 
-export const displayName = z.string().trim().min(1).max(50);
+/** One line with something to see: it stands beside reviews and in our emails. */
+export const displayName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(50)
+  .regex(/^[^\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]*$/u, { message: 'Must be one line' })
+  .refine((v) => /[\p{L}\p{N}\p{P}\p{S}]/u.test(v.replace(/[\p{Default_Ignorable_Code_Point}\u2800]/gu, '')), {
+    message: 'Must have a visible character',
+  });
 
 const patchBody = z
   .strictObject({

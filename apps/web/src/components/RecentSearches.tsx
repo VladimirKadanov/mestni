@@ -36,7 +36,11 @@ export function RecentSearches({ q, base, city, title, clear }: { q?: string; ba
           type="button"
           className="link-btn"
           onClick={() => {
-            localStorage.removeItem(KEY);
+            try {
+              localStorage.removeItem(KEY);
+            } catch {
+              // Switched off since the page opened: nothing is kept.
+            }
             setList([]);
             // This button goes away: leave people at the search, not at the top of the page.
             document.getElementById('q')?.focus();

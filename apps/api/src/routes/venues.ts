@@ -74,7 +74,7 @@ const searchQuery = z
   });
 
 export const isOffsetCursor = (v: unknown): v is { o: number } =>
-  typeof v === 'object' && v !== null && Number.isInteger((v as { o: unknown }).o) && (v as { o: number }).o >= 0;
+  typeof v === 'object' && v !== null && Number.isSafeInteger((v as { o: unknown }).o) && (v as { o: number }).o >= 0;
 
 const venueParams = z.object({ venueId: z.uuid() });
 

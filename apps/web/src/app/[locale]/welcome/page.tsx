@@ -4,7 +4,7 @@ import { AuthPage } from '~/components/AuthPage';
 import { requireMe } from '~/lib/api';
 import { getI18n } from '~/lib/i18n';
 import { privateMeta } from '~/lib/meta';
-import { one, safeNext } from '~/lib/routes';
+import { one, safeNext, withQuery } from '~/lib/routes';
 
 type Props = PageProps<'/[locale]/welcome'>;
 
@@ -13,8 +13,8 @@ export const generateMetadata = async ({ params }: Props) => privateMeta((await 
 /** Pick (or change) the name shown next to reviews. */
 export default async function Welcome({ params, searchParams }: Props) {
   const { t, w, to, locale } = await getI18n(params);
-  const me = await requireMe(locale, '/welcome');
   const asked = one((await searchParams).next);
+  const me = await requireMe(locale, withQuery('/welcome', { next: asked }));
   return (
     <AuthPage side={w.auth.side}>
       <h1>{t.displayName.title}</h1>

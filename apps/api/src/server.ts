@@ -12,9 +12,9 @@ import { recalculateTrustWeights } from './lib/trust.js';
 import { pruneAuthData } from './routes/auth.js';
 
 const cfg = loadConfig();
-const db = createPool(cfg.DATABASE_URL);
+const db = createPool(cfg.DATABASE_URL, (err) => app.log.error({ err }, 'database connection lost'));
 const stripe = cfg.stripe ? createStripeGateway(cfg.stripe) : null;
-const app = await buildApp({ cfg, db, stripe });
+const app: Awaited<ReturnType<typeof buildApp>> = await buildApp({ cfg, db, stripe });
 
 if (cfg.NODE_ENV === 'production' && !cfg.TRUST_PROXY) {
   app.log.warn(

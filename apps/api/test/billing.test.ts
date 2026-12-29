@@ -397,6 +397,25 @@ describe('when the paying owner leaves', () => {
 });
 
 describe('paying by invoice', () => {
+  it('and by card at the same moment: only one goes through', async () => {
+    // Stripe takes a while to open the page; the invoice is asked for meanwhile.
+    const open = stripe.createCheckout.bind(stripe);
+    let invoiced: Promise<{ statusCode: number }> | undefined;
+    stripe.createCheckout = async (input) => {
+      const url = INVOICE.replace('{venueId}', venueId);
+      invoiced = Promise.resolve(ctx.app.inject({ method: 'POST', url, headers: bearer(owner), payload: invoice }));
+      await new Promise((r) => setTimeout(r, 150));
+      return open(input);
+    };
+    try {
+      const id = await checkout();
+      expect((await invoiced!).statusCode).toBe(201);
+      expect(stripe.checkouts.get(id)!.state).toBe('expired');
+    } finally {
+      stripe.createCheckout = open;
+    }
+  });
+
   it('goes from request to plan', async () => {
     const request = await call('POST', INVOICE, owner, 201, { body: invoice });
     expect(request).toMatchObject({ vatNumber: 'BG123456789', amountCents: 29000, status: 'open' });

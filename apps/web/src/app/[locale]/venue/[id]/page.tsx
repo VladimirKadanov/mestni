@@ -340,11 +340,11 @@ function Facts({ venue: v, i18n }: { venue: VenueDetail; i18n: I18n }) {
       <dl className="facts">
         {rows.map(([Icon, label, value]) => (
           <div key={label} className="fact">
-            <Icon size={21} aria-hidden />
-            <div>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
+            <dt>
+              <Icon size={21} aria-hidden />
+              {label}
+            </dt>
+            <dd>{value}</dd>
           </div>
         ))}
       </dl>
