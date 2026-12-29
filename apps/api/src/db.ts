@@ -10,12 +10,12 @@ pg.types.setTypeParser(pg.types.builtins.INT8, (v) => Number(v));
 export type Db = pg.Pool;
 export type Queryable = pg.Pool | pg.PoolClient;
 
-export function createPool(connectionString: string, onError: (err: Error) => void = () => {}): Db {
+export function createPool(connectionString: string): Db {
   const db = new pg.Pool({ connectionString, max: 10 });
   // A connection that breaks (Postgres restarting) is an 'error' event, and
   // one nobody listens to would end the process. The query that was running
   // fails by itself; an idle connection is replaced by the pool.
-  db.on('error', onError);
+  db.on('error', () => {});
   db.on('connect', (client) => client.on('error', () => {}));
   return db;
 }

@@ -69,8 +69,14 @@ export function authRoutes(app: FastifyInstance, deps: { db: Db; cfg: Config; ma
       try {
         await mailer.sendSignInCode(body.email, code, body.locale);
       } catch (err) {
-        // Nobody got this code: don't make them wait before trying again.
-        await db.query(`delete from auth_email_codes where email = $1 and code_hash = $2`, [body.email, hash]);
+        // Nobody got this code: void it, and don't make them wait before trying again.
+        // The row stays, so its attempts and the codes per hour still count.
+        await db.query(
+          `update auth_email_codes
+              set consumed_at = coalesce(consumed_at, now()), created_at = created_at - make_interval(secs => $3)
+            where email = $1 and code_hash = $2`,
+          [body.email, hash, RESEND_AFTER_SEC],
+        );
         throw err;
       }
       return reply.code(202).send(ok);

@@ -26,7 +26,12 @@ export async function clearSession(): Promise<void> {
 export interface PendingSignIn {
   email: string;
   next: string;
+  /** When the code was sent, in milliseconds. */
+  sentAt: number;
 }
+
+/** The API sends an address one code a minute (RESEND_AFTER_SEC in apps/api). */
+export const justSent = (p: PendingSignIn) => Date.now() - p.sentAt < 60_000;
 
 export async function setPendingSignIn(p: PendingSignIn): Promise<void> {
   (await cookies()).set(SIGN_IN_COOKIE, JSON.stringify(p), { ...options(), maxAge: 15 * 60 });
@@ -37,7 +42,7 @@ export async function getPendingSignIn(): Promise<PendingSignIn | null> {
   if (!raw) return null;
   try {
     const p = JSON.parse(raw) as Partial<PendingSignIn>;
-    return typeof p.email === 'string' && typeof p.next === 'string' ? { email: p.email, next: p.next } : null;
+    return typeof p.email === 'string' && typeof p.next === 'string' ? { email: p.email, next: p.next, sentAt: Number(p.sentAt) || 0 } : null;
   } catch {
     return null;
   }

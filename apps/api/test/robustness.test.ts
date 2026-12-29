@@ -85,6 +85,36 @@ describe('sign-in emails', () => {
   });
 });
 
+describe('guessing codes while the mail server is down', () => {
+  it('still runs into the limits', async () => {
+    const email = 'victim@example.com';
+    const tried: number[] = [];
+    const mailer = {
+      // Guesses arrive while the email is on its way, then sending fails.
+      async sendSignInCode(_to: string, code: string) {
+        const wrong = code === '000000' ? '000001' : '000000';
+        for (let i = 0; i < 5; i++) {
+          tried.push((await app.inject({ method: 'POST', url: '/v1/auth/email/verify', payload: { email, code: wrong } })).statusCode);
+        }
+        throw new Error('mail server is down');
+      },
+      async sendNotice() {},
+    };
+    const app = await buildApp({ cfg: testConfig(), db: ctx.db, storage: null, logger: false, mailer });
+    try {
+      const started: number[] = [];
+      for (let i = 0; i < 7; i++) {
+        started.push((await app.inject({ method: 'POST', url: '/v1/auth/email/start', payload: { email } })).statusCode);
+      }
+      expect(started).toEqual([500, 500, 500, 500, 500, 429, 429]);
+      expect(tried.filter((s) => s === 400)).toHaveLength(15);
+      expect(tried.filter((s) => s === 429)).toHaveLength(10);
+    } finally {
+      await app.close();
+    }
+  });
+});
+
 describe('rate limits', () => {
   it('count requests with a wrong token too', async () => {
     const app = await buildApp({ cfg: testConfig({ RATE_LIMIT_ENABLED: 'true' }), db: ctx.db, storage: null, logger: false });
