@@ -65,7 +65,7 @@ export default async function RankingPage({ params }: Props) {
               <ol className="podium">
                 {top.map((v) => (
                   <li key={v.id}>
-                    <VenueTile venue={v} i18n={i18n} rank={<Rank n={v.rank} i18n={i18n} />} />
+                    <VenueTile venue={v} i18n={i18n} heading="h2" rank={<Rank n={v.rank} i18n={i18n} />} />
                   </li>
                 ))}
               </ol>
@@ -73,7 +73,7 @@ export default async function RankingPage({ params }: Props) {
           ) : null}
           {rest.map((v) => (
             <li key={v.id}>
-              <VenueCard venue={v} i18n={i18n} rank={<Rank n={v.rank} i18n={i18n} />} />
+              <VenueCard venue={v} i18n={i18n} heading="h2" rank={<Rank n={v.rank} i18n={i18n} />} />
             </li>
           ))}
         </ol>

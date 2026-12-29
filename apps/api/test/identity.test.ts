@@ -297,7 +297,7 @@ describe('Apple token revocation', () => {
     });
     expect(payload.exp! - payload.iat!).toBeLessThanOrEqual(600);
 
-    const stored = await ctx.db.query(`select refresh_token from auth_identities where subject = 'apple-rev'`);
+    const stored = await ctx.db.query(`select refresh_token from apple_refresh_tokens where subject = 'apple-rev'`);
     const blob: Buffer = stored.rows[0].refresh_token;
     expect(blob).toBeInstanceOf(Buffer);
     expect(blob.includes(Buffer.from('rt-secret'))).toBe(false);
@@ -339,6 +339,21 @@ describe('Apple token revocation', () => {
     expect(calls[0]!.form.get('client_id')).toBe('bg.mestni.web');
   });
 
+  it('revokes both the app and the website when someone used both', async () => {
+    answer = okExchange('apple-both');
+    const sign = async (aud: string) =>
+      apple({ identityToken: await token('apple', { sub: 'apple-both', email: 'both@example.com', aud }), authorizationCode: aud });
+    await sign(APPLE_AUD);
+    await sign('bg.mestni.web');
+    const res = await sign('bg.mestni.web'); // again: replaces its own token only
+
+    calls.length = 0;
+    await ctx.app.inject({ method: 'DELETE', url: '/v1/me', headers: bearer(res.json().token) });
+    expect(calls.map((c) => [c.url, c.form.get('client_id')]).sort()).toEqual(
+      [APPLE_AUD, 'bg.mestni.web'].map((id) => ['https://appleid.apple.com/auth/revoke', id]).sort(),
+    );
+  });
+
   it('signs in even when the code exchange fails or is for another account', async () => {
     answer = async () => new Response('{"error":"invalid_grant"}', { status: 400 });
     const failed = await apple({ identityToken: await token('apple', { sub: 'apple-x', email: 'x@example.com' }), authorizationCode: 'bad' });
@@ -347,8 +362,8 @@ describe('Apple token revocation', () => {
     answer = okExchange('somebody-else');
     const mismatched = await apple({ identityToken: await token('apple', { sub: 'apple-x', email: 'x@example.com' }), authorizationCode: 'c' });
     expect(mismatched.statusCode).toBe(200);
-    const { rows } = await ctx.db.query(`select refresh_token from auth_identities where subject = 'apple-x'`);
-    expect(rows[0].refresh_token).toBeNull();
+    const { rows } = await ctx.db.query(`select 1 from apple_refresh_tokens where subject = 'apple-x'`);
+    expect(rows).toHaveLength(0);
   });
 
   it('deletes the account even when revocation fails', async () => {

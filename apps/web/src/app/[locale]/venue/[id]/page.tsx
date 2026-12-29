@@ -22,18 +22,20 @@ import { deleteReply, saveReply } from '~/actions/venue';
 import { ActionForm } from '~/components/ActionForm';
 import { ConfirmVisit } from '~/components/ConfirmVisit';
 import { CountTap, CountView } from '~/components/Count';
+import { Hours } from '~/components/Hours';
 import { Link } from '~/components/Link';
 import { Offer } from '~/components/Offer';
+import { OpenStatus } from '~/components/OpenStatus';
 import { Photos } from '~/components/Photos';
 import { PlacesMap } from '~/components/PlacesMap';
 import { Review } from '~/components/Review';
 import { SaveMenu } from '~/components/SaveMenu';
 import { Score } from '~/components/Score';
+import { Share } from '~/components/Share';
 import { Stitch } from '~/components/Stitch';
 import { getMe, pageOr, publicCall, signInHref } from '~/lib/api';
 import { findCity, getVenue } from '~/lib/data';
 import { siteUrl } from '~/lib/env';
-import { hoursLines } from '~/lib/hours';
 import { getI18n, type I18n } from '~/lib/i18n';
 import { venueJsonLd } from '~/lib/jsonld';
 import { locateProblems } from '~/lib/locate';
@@ -140,6 +142,11 @@ export default async function VenuePage({ params, searchParams }: Props) {
                 .filter(Boolean)
                 .join(' · ')}
             </p>
+            {v.status === 'active' && v.openingHours ? (
+              <p>
+                <OpenStatus hours={v.openingHours} t={t} />
+              </p>
+            ) : null}
             {v.status === 'closed' || v.isClaimed ? (
               <p className="row">
                 {v.status === 'closed' ? <span className="badge warm">{t.venue.closed}</span> : null}
@@ -246,6 +253,7 @@ export default async function VenuePage({ params, searchParams }: Props) {
                 {w.venue.signInToSave}
               </Link>
             )}
+            <Share url={site + to(path)} title={name} label={t.browse.share} copied={w.venue.linkCopied} />
           </div>
           {v.viewer.isOwner || me?.role === 'admin' ? (
             <div className="card stack-sm">
@@ -291,11 +299,7 @@ function Facts({ venue: v, i18n }: { venue: VenueDetail; i18n: I18n }) {
     rows.push([
       Clock,
       t.venue.hours,
-      hoursLines(v.openingHours, locale).map((line, i) => (
-        <span key={i} style={{ display: 'block' }}>
-          {line}
-        </span>
-      )),
+      <Hours key="hours" raw={v.openingHours} t={t} />,
     ]);
   }
   if (v.phone) {

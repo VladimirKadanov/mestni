@@ -1,4 +1,4 @@
-import { motif, type Ground, type Motif } from '~/lib/stitch';
+import { motif, type Ground, type Motif } from '@/lib/stitch';
 
 /** All cells of one thread as unit squares. */
 const squares = (m: Motif, thread: 1 | 2) => m.cells.flatMap((row, y) => row.map((c, x) => (c === thread ? `M${x} ${y}h1v1h-1z` : ''))).join('');

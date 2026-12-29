@@ -41,6 +41,7 @@ export function proxy(req: NextRequest) {
   headers.set('content-security-policy', csp);
 
   const { locale, path } = splitLocale(url.pathname);
+  headers.set('x-locale', locale);
   url.pathname = path === '/' ? `/${locale}` : `/${locale}${path}`;
   const res = NextResponse.rewrite(url, { request: { headers } });
   res.headers.set('content-security-policy', csp);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cityOf, inCity } from '~/lib/city';
 import { appleName, authorizeUrl, readStart, socialReturnUrl, type SocialStart } from '~/lib/social';
-import { motif, SIZE } from '~/lib/stitch';
+import { motif, SIZE } from '@/lib/stitch';
 
 describe('embroidery', () => {
   it('is always the same for one place and differs between places', () => {

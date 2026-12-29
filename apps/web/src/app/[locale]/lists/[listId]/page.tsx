@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { fill, plural } from '@/i18n/translate';
 import { listName, venueName } from '@/lib/format';
-import { deleteList, renameList, setInList } from '~/actions/lists';
+import { deleteList, putBack, renameList, takeOut } from '~/actions/lists';
 import { AccountShell } from '~/components/AccountShell';
 import { ActionForm } from '~/components/ActionForm';
 import { Link } from '~/components/Link';
@@ -10,7 +10,7 @@ import { VenueCard } from '~/components/VenueCard';
 import { authedCall, pageOr, requireMe } from '~/lib/api';
 import { getI18n } from '~/lib/i18n';
 import { privateMeta } from '~/lib/meta';
-import { one, withQuery } from '~/lib/routes';
+import { isUuid, one, withQuery } from '~/lib/routes';
 
 type Props = PageProps<'/[locale]/lists/[listId]'>;
 
@@ -25,7 +25,9 @@ export default async function ListPage({ params, searchParams }: Props) {
   const lists = await authedCall((api) => api.GET('/v1/me/lists', { params: { query: {} } }));
   const list = lists.items.find((l) => l.id === listId);
   if (!list) notFound();
-  const cursor = one((await searchParams).cursor);
+  const query = await searchParams;
+  const cursor = one(query.cursor);
+  const removed = one(query.removed);
   const page = await pageOr(
     cursor,
     to(path),
@@ -43,6 +45,12 @@ export default async function ListPage({ params, searchParams }: Props) {
         <h1>{name}</h1>
         <p className="quiet">{plural(t.lists.count, list.itemCount, locale)}</p>
       </header>
+      {removed && isUuid(removed) && !page.items.some((v) => v.id === removed) ? (
+        <div className="msg good undo" role="status">
+          {fill(t.toast.removedFromList, { list: name })}
+          <ActionForm action={putBack.bind(null, locale, removed, listId)} submit={t.common.undo} tone="link" />
+        </div>
+      ) : null}
       {page.items.length ? (
         <ul className="venues">
           {page.items.map((v) => (
@@ -50,9 +58,10 @@ export default async function ListPage({ params, searchParams }: Props) {
               <VenueCard
                 venue={v}
                 i18n={i18n}
+                heading="h2"
                 extra={
                   <ActionForm
-                    action={setInList.bind(null, locale, v.id, listId, false, path)}
+                    action={takeOut.bind(null, locale, v.id, listId)}
                     submit={
                       <>
                         <span aria-hidden="true">{t.lists.remove}</span>

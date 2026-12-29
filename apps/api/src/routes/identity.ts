@@ -137,7 +137,8 @@ export function identityRoutes(app: FastifyInstance, deps: { db: Db; cfg: Config
       try {
         const refresh = await exchangeAppleCode(identity.fetch, revocation, body.authorizationCode, subject, body.redirectUri);
         await db.query(
-          `update auth_identities set refresh_token = $2, refresh_client_id = $3 where provider = 'apple' and subject = $1`,
+          `insert into apple_refresh_tokens (subject, client_id, refresh_token) values ($1, $3, $2)
+           on conflict (provider, subject, client_id) do update set refresh_token = excluded.refresh_token`,
           [subject, encryptRefreshToken(cfg.AUTH_CODE_SECRET, `apple:${subject}`, refresh), audience],
         );
       } catch (err) {

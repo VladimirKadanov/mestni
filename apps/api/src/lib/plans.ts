@@ -59,12 +59,20 @@ export async function loadActivePlan(db: Queryable, venueId: string): Promise<Ac
   return p ? { startsOn: p.starts_on, endsOn: p.ends_on, includesHighlight: p.includes_highlight, source: p.source } : null;
 }
 
-/** The next plan switched on for a later day than `after` (the last day of today's plan). */
+/** The next plan switched on for a later day than `after` (the last day of today's plan), back-to-back periods as one. */
 export async function loadUpcomingPlan(db: Queryable, venueId: string, after: string | null): Promise<Omit<ActivePlan, 'source'> | null> {
   const { rows } = await db.query<{ starts_on: string; ends_on: string; includes_highlight: boolean }>(
-    `select starts_on, ends_on, includes_highlight from venue_plans
-      where restaurant_id = $1 and ended_at is null and starts_on > greatest(today_sofia(), $2::date)
-      order by starts_on limit 1`,
+    `with recursive next as (
+       select starts_on, ends_on, includes_highlight from venue_plans
+        where restaurant_id = $1 and ended_at is null and starts_on > greatest(today_sofia(), $2::date)
+        order by starts_on limit 1
+     ), chain as (
+       select ends_on from next
+       union all
+       select n.ends_on from chain c join venue_plans n
+         on n.restaurant_id = $1 and n.ended_at is null and n.starts_on = c.ends_on + 1
+     )
+     select starts_on, (select max(ends_on) from chain) as ends_on, includes_highlight from next`,
     [venueId, after],
   );
   const p = rows[0];

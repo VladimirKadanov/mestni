@@ -1,12 +1,10 @@
 import { redirect } from 'next/navigation';
-import { fill } from '@/i18n/translate';
 import { shortDay, venueName } from '@/lib/format';
 import { bookableDays, timeSlots } from '@/lib/revenue';
 import { Link } from '~/components/Link';
 import { ReserveForm } from '~/components/ReserveForm';
 import { requireMe } from '~/lib/api';
 import { getVenue } from '~/lib/data';
-import { hoursLines } from '~/lib/hours';
 import { getI18n } from '~/lib/i18n';
 import { privateMeta } from '~/lib/meta';
 
@@ -29,7 +27,6 @@ export default async function Reserve({ params }: Props) {
       {v.reservations && days.length ? (
         <>
           <p>{t.reserve.intro}</p>
-          {v.openingHours ? <p className="quiet">{fill(t.reserve.hoursNote, { hours: hoursLines(v.openingHours, locale).join('; ') })}</p> : null}
           <ReserveForm
             locale={locale}
             venueId={v.id}
@@ -38,7 +35,8 @@ export default async function Reserve({ params }: Props) {
             slots={timeSlots(days[1] ?? days[0]!, v.reservations)}
             maxPartySize={v.reservations.maxPartySize}
             name={me.displayName ?? ''}
-            t={t.reserve}
+            openingHours={v.openingHours}
+            t={{ reserve: t.reserve, hours: t.hours, dates: t.dates }}
             busy={w.form.working}
           />
         </>

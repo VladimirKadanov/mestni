@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { Locale, Strings } from '@/i18n/strings';
 import { fill, plural } from '@/i18n/translate';
+import { dayHours, openForVisit, parseHours, readableHours, weekdayOf } from '@/lib/openingHours';
 import { MAX_GUEST_NAME, MAX_RESERVATION_NOTE } from '@/lib/revenue';
 import { requestReservation } from '~/actions/reservations';
 import { ActionForm } from './ActionForm';
@@ -15,7 +16,8 @@ export function ReserveForm({
   slots,
   maxPartySize,
   name,
-  t,
+  openingHours,
+  t: words,
   busy,
 }: {
   locale: Locale;
@@ -26,15 +28,26 @@ export function ReserveForm({
   slots: string[];
   maxPartySize: number;
   name: string;
-  t: Strings['reserve'];
+  openingHours: string | null;
+  t: Pick<Strings, 'reserve' | 'hours' | 'dates'>;
   busy: string;
 }) {
-  const [day, setDay] = useState(days[0]?.value);
+  const t = words.reserve;
+  const all = words as Strings;
+  const week = parseHours(openingHours);
+  const slotsOn = (d: string) => (d === days[0]?.value ? firstDaySlots : slots);
+  const openOn = (d: string) => (week ? slotsOn(d).filter((s) => openForVisit(week, d, s)) : slotsOn(d));
+  // Start on the first day the venue is open.
+  const [day, setDay] = useState(() => (days.find((d) => openOn(d.value).length) ?? days[0])?.value ?? '');
+  // The hours may be out of date: the other times are there on request.
+  const [anyTime, setAnyTime] = useState(false);
   const [time, setTime] = useState('');
   // Without JavaScript the times can't follow the day: offer them all, the API refuses what is too soon.
   const [live, setLive] = useState(false);
   useEffect(() => setLive(true), []);
-  const times = live && day === days[0]?.value ? firstDaySlots : slots;
+  const possible = live ? slotsOn(day) : slots;
+  const times = live && !anyTime ? openOn(day) : possible;
+  const closed = live && week && !anyTime && !times.length && !week[weekdayOf(day)]!.length;
   return (
     <ActionForm action={requestReservation.bind(null, locale, venueId)} submit={t.submit} busy={busy}>
       <div className="pair">
@@ -58,6 +71,21 @@ export function ReserveForm({
           </select>
         </div>
       </div>
+      {openingHours || !times.length ? (
+        <div role="status">
+          {openingHours ? (
+            <p className="small quiet">
+              {fill(words.hours.reserveDay, { hours: week && live ? dayHours(week[weekdayOf(day)]!, all) : readableHours(openingHours, all) })}
+            </p>
+          ) : null}
+          {times.length ? null : <p>{closed ? words.hours.reserveClosed : t.noTimes}</p>}
+        </div>
+      ) : null}
+      {times.length < possible.length ? (
+        <button type="button" className="link-btn" onClick={() => setAnyTime(true)}>
+          {words.hours.otherTimes}
+        </button>
+      ) : null}
       <div className="field">
         <label htmlFor="partySize">{t.party}</label>
         <select className="input" id="partySize" name="partySize" defaultValue={Math.min(2, maxPartySize)} aria-describedby="party-hint">

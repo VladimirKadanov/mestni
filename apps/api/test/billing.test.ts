@@ -260,11 +260,14 @@ describe('paying by card', () => {
     expect((await state()).upcomingPlan).toBeNull();
     await plan(inDays(10), inDays(20));
     expect(await state()).toMatchObject({ plan: null, status: 'none', upcomingPlan: { startsOn: inDays(10), endsOn: inDays(20) } });
+    // Its renewal, added early, is part of it.
+    await plan(inDays(21), inDays(30));
+    expect(await state()).toMatchObject({ upcomingPlan: { startsOn: inDays(10), endsOn: inDays(30) } });
     await plan(inDays(0), inDays(5));
     expect(await state()).toMatchObject({ plan: { endsOn: inDays(5) }, upcomingPlan: { startsOn: inDays(10) } });
     // Without a gap they are one plan.
     await plan(inDays(6), inDays(9));
-    expect(await state()).toMatchObject({ plan: { endsOn: inDays(20) }, upcomingPlan: null });
+    expect(await state()).toMatchObject({ plan: { endsOn: inDays(30) }, upcomingPlan: null });
   });
 
   it('follows failed renewals, cancellation and a new start', async () => {

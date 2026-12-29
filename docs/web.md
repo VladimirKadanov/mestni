@@ -120,3 +120,11 @@ webhook has switched the plan on. Setting Stripe up: `docs/paid-features.md`.
   `/api/events/{id}` once the page or the ad is really on the screen, so
   prefetching doesn't count, and known bots are left out. No cookie, nothing
   about the person is kept.
+
+## Opening hours and dates
+
+Opening hours are read with the app's `lib/openingHours.ts`: "open now" on
+cards and venue pages, the week, the owners' editor, and which reservation
+times are offered first. The image sets `TZ=Europe/Sofia`, so "today" and
+"yesterday" follow Bulgaria; set it too when running the site without Docker
+on a server in another time zone.

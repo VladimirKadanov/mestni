@@ -148,7 +148,7 @@ export function MapView({
       <ul className="map-list" aria-label={w.map.listed}>
         {seen.slice(0, LISTED).map((v) => (
           <li key={v.id} onMouseEnter={() => light(v.id, true)} onMouseLeave={() => light(v.id, false)}>
-            <VenueCard venue={v} i18n={i18n} />
+            <VenueCard venue={v} i18n={i18n} heading="h2" />
           </li>
         ))}
       </ul>
@@ -164,7 +164,7 @@ export function MapView({
         ) : null}
         {picked ? (
           <div className="map-picked">
-            <VenueCard venue={picked} i18n={i18n} />
+            <VenueCard venue={picked} i18n={i18n} heading="h2" />
           </div>
         ) : null}
       </div>

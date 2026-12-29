@@ -3,6 +3,7 @@ import { priceLabel } from '@/lib/format';
 import { venueDraft } from '@/lib/owner';
 import { saveVenue } from '~/actions/venue';
 import { ActionForm } from '~/components/ActionForm';
+import { HoursEditor } from '~/components/HoursEditor';
 import { ManageShell } from '~/components/ManageShell';
 import { requireMe } from '~/lib/api';
 import { getVenue } from '~/lib/data';
@@ -35,13 +36,7 @@ export default async function EditVenue({ params }: Props) {
           <label htmlFor="website">{e.website}</label>
           <input className="input" id="website" name="website" inputMode="url" maxLength={2048} defaultValue={d.website} placeholder={e.websitePlaceholder} />
         </div>
-        <div className="field">
-          <label htmlFor="openingHours">{e.hours}</label>
-          <input className="input" id="openingHours" name="openingHours" maxLength={255} defaultValue={d.openingHours} aria-describedby="hours-hint" />
-          <p className="small quiet" id="hours-hint">
-            {e.hoursHint}
-          </p>
-        </div>
+        <HoursEditor name="openingHours" initial={d.openingHours} label={e.hours} t={t.hours} dates={t.dates} />
         <div className="field">
           <label htmlFor="priceLevel">{e.price}</label>
           <select className="input" id="priceLevel" name="priceLevel" defaultValue={d.priceLevel ?? ''}>

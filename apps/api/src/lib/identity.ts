@@ -182,7 +182,7 @@ export async function revokeAppleToken(http: typeof fetch, cfg: AppleRevocationC
 export async function revokeAppleTokens(
   cfg: Config,
   identity: IdentityDeps,
-  tokens: { subject: string; refresh_token: Buffer; refresh_client_id: string | null }[],
+  tokens: { subject: string; refresh_token: Buffer; client_id: string }[],
   log: FastifyBaseLogger,
 ) {
   for (const t of tokens) {
@@ -192,7 +192,7 @@ export async function revokeAppleTokens(
     }
     try {
       const refresh = decryptRefreshToken(cfg.AUTH_CODE_SECRET, `apple:${t.subject}`, t.refresh_token);
-      const clientId = t.refresh_client_id ?? cfg.appleRevocation.clientId;
+      const clientId = t.client_id || cfg.appleRevocation.clientId;
       await revokeAppleToken(identity.fetch, { ...cfg.appleRevocation, clientId }, refresh);
     } catch (err) {
       log.warn({ reason: (err as Error).message }, 'could not revoke Apple token');

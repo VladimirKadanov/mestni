@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { Locale } from '@/i18n/strings';
 import { ApiError, errorMessage } from '@/lib/errors';
@@ -64,6 +65,8 @@ export async function saveName(locale: Locale, next: string, _: FormState, form:
     signInIfNeeded(err, i18n, '/profile');
     return { error: errorMessage(err, i18n.t), fields: ['displayName'] };
   }
+  // The name is in the header too.
+  revalidatePath('/', 'layout');
   redirect(safeNext(next));
 }
 

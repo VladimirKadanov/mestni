@@ -49,7 +49,7 @@ export default async function Offers({ params, searchParams }: Props) {
         <ul className="offers">
           {items.map((o) => (
             <li key={o.id}>
-              <Offer offer={o} i18n={i18n} venue={<Link href={to(`/venue/${o.venue.id}`)}>{venueName(o.venue, locale)}</Link>} />
+              <Offer offer={o} i18n={i18n} heading="h2" venue={<Link href={to(`/venue/${o.venue.id}`)}>{venueName(o.venue, locale)}</Link>} />
             </li>
           ))}
         </ul>

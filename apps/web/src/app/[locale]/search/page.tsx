@@ -8,6 +8,7 @@ import { Highlight } from '~/components/Highlight';
 import { Link } from '~/components/Link';
 import { NearMe } from '~/components/NearMe';
 import { PlacesMap } from '~/components/PlacesMap';
+import { RecentSearches } from '~/components/RecentSearches';
 import { Stitch } from '~/components/Stitch';
 import { VenueGrid } from '~/components/VenueCard';
 import { pageOr, publicCall } from '~/lib/api';
@@ -141,6 +142,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
             <Map size={18} aria-hidden /> {w.search.onMap}
           </Link>
         </div>
+        <RecentSearches q={s.q} base={to('/search')} city={city.slug} title={t.browse.recent} clear={t.common.clear} />
       </header>
 
       <div className={items.length ? 'split' : undefined}>
@@ -149,7 +151,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
           {s.near || s.cursor ? null : <Highlight city={city} cuisine={cuisine?.slug} i18n={i18n} />}
 
           {items.length ? (
-            <VenueGrid venues={items} i18n={i18n} />
+            <VenueGrid venues={items} i18n={i18n} heading="h2" />
           ) : (
             <div className="empty">
               <Stitch seed={s.q ?? cuisine?.slug ?? city.slug} />

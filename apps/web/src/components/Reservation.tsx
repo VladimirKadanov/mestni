@@ -9,7 +9,7 @@ export function Reservation({ reservation: r, title, details, i18n, children }: 
   return (
     <article className="card stack-sm">
       <div className="row between">
-        <h3>{title}</h3>
+        <h2 className="who">{title}</h2>
         <span className={reservationTone(r.status) === 'trust' ? 'badge' : 'badge warm'}>{t.reservations.status[r.status]}</span>
       </div>
       <p>

@@ -80,6 +80,7 @@ const bg = {
     morePhotos: 'Още снимки',
     photoAlt: 'Снимка от {venue}, от {name}',
     signInToSave: 'Влез, за да запазиш',
+    linkCopied: 'Връзката е копирана.',
     opensNew: 'отваря се в нов раздел',
   },
   review: {
@@ -292,6 +293,7 @@ const en: WebStrings = {
     morePhotos: 'More photos',
     photoAlt: 'Photo of {venue}, by {name}',
     signInToSave: 'Sign in to save',
+    linkCopied: 'Link copied.',
     opensNew: 'opens in a new tab',
   },
   review: {
