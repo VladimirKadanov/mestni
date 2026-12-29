@@ -75,7 +75,7 @@ export function OwnerPhotoStrip({ photos, onOpen }: { photos: Photo[]; onOpen: (
           <PhotoThumb
             key={p.id}
             photo={p}
-            size={104}
+            size={128}
             label={`${t.ownerPhotos.caption}. ${fill(t.photos.photoOf, { index: i + 1, total: photos.length })}`}
             onPress={() => onOpen(i)}
           />

@@ -1,48 +1,55 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Button, Card, Chip, RatingBars, ShevitsaMark, Text, colors, space } from '@mestni/ui';
 import { LegalLinks } from '@/components/LegalLinks';
+import { MenuList, MenuRow } from '@/components/MenuList';
 import { OsmAttribution } from '@/components/OsmAttribution';
-import { EntryCard, ProfileOwnerSection } from '@/components/owner/ProfileOwnerSection';
+import { ProfileOwnerSection } from '@/components/owner/ProfileOwnerSection';
 import { OwnerReply } from '@/components/reviews/OwnerReply';
 import { VerifiedVisitBadge } from '@/components/reviews/VerifiedVisitBadge';
 import { Screen } from '@/components/Screen';
+import { useToast } from '@/components/Toast';
 import { useI18n } from '@/i18n/I18nProvider';
 import { LOCALES } from '@/i18n/strings';
 import { api, call } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { confirmDestructive } from '@/lib/confirm';
 import { errorMessage } from '@/lib/errors';
 import { relativeDate, venueName } from '@/lib/format';
 import { useMyReviews } from '@/lib/queries';
 import { signInMethodsLabel } from '@/lib/socialAuth';
+import { usePullToRefresh } from '@/lib/usePullToRefresh';
 
 export default function ProfileScreen() {
   const { t, locale, setLocale, plural, fill } = useI18n();
   const router = useRouter();
   const { isSignedIn, me, signOut, forgetSession } = useAuth();
   const myReviews = useMyReviews(isSignedIn);
+  const pull = usePullToRefresh(myReviews.refetch);
+  const toast = useToast();
+  const [deleteError, setDeleteError] = useState<unknown>(null);
   const reviews = myReviews.data?.pages.flatMap((p) => p.items) ?? [];
 
-  const confirmDelete = () => {
-    Alert.alert(t.profile.deleteConfirmTitle, t.profile.deleteConfirmBody, [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.common.delete,
-        style: 'destructive',
-        onPress: () => {
-          // The server ends every session with the account; just forget ours.
-          call(api.DELETE('/v1/me'))
-            .then(() => forgetSession())
-            .catch((err: unknown) => Alert.alert(errorMessage(err, t)));
-        },
+  const confirmDelete = () =>
+    confirmDestructive({
+      title: t.profile.deleteConfirmTitle,
+      message: t.profile.deleteConfirmBody,
+      confirmLabel: t.common.delete,
+      cancelLabel: t.common.cancel,
+      onConfirm: () => {
+        setDeleteError(null);
+        // The server ends every session with the account; just forget ours.
+        call(api.DELETE('/v1/me')).then(() => forgetSession(), setDeleteError);
       },
-    ]);
-  };
+    });
 
   return (
-    <Screen scroll>
+    <Screen
+      scroll
+      refreshControl={isSignedIn ? <RefreshControl {...pull} tintColor={colors.primary} colors={[colors.primary]} /> : undefined}
+    >
       <Text variant="title" accessibilityRole="header">
         {t.profile.title}
       </Text>
@@ -58,45 +65,45 @@ export default function ProfileScreen() {
         </Card>
       ) : (
         <>
-          <Card style={styles.card}>
-            <Text variant="heading">{me?.displayName ?? me?.email ?? ''}</Text>
-            {me ? (
-              <Text variant="caption" tone="secondary">
-                {[me.displayName ? me.email : null, plural(t.profile.reviewCount, me.reviewCount)]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Text>
-            ) : null}
-            {me?.signInMethods?.length ? (
-              <Text variant="caption" tone="muted">
-                {fill(t.socialAuth.methodsLine, { methods: signInMethodsLabel(me.signInMethods, t) })}
-              </Text>
-            ) : null}
-            <Button label={t.profile.editName} variant="secondary" onPress={() => router.push('/display-name')} />
-          </Card>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${t.lists.title}: ${t.lists.profileEntry}`}
-            onPress={() => router.push('/lists')}
-          >
-            <Card style={styles.entry}>
-              <Ionicons name="bookmark-outline" size={24} color={colors.primary} />
-              <View style={styles.flex}>
-                <Text variant="bodyStrong">{t.lists.title}</Text>
-                <Text variant="caption" tone="secondary">
-                  {t.lists.profileEntry}
+          <View style={styles.identity}>
+            <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              {me ? (
+                <Text variant="title" tone="onPrimary">
+                  {(me.displayName ?? me.email).trim().charAt(0).toLocaleUpperCase(locale)}
                 </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
-            </Card>
-          </Pressable>
-          <EntryCard
-            icon="calendar-outline"
-            title={t.reservations.mine}
-            subtitle={t.reservations.mineEntry}
-            onPress={() => router.push('/reservations')}
-          />
+              ) : null}
+            </View>
+            <View style={styles.flex}>
+              <Text variant="heading">{me?.displayName ?? me?.email ?? ''}</Text>
+              {me ? (
+                <Text variant="caption" tone="secondary">
+                  {[me.displayName ? me.email : null, plural(t.profile.reviewCount, me.reviewCount)]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+              ) : null}
+              {me?.signInMethods?.length ? (
+                <Text variant="caption" tone="muted">
+                  {fill(t.socialAuth.methodsLine, { methods: signInMethodsLabel(me.signInMethods, t) })}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+
+          <MenuList>
+            <MenuRow
+              icon="bookmark-outline"
+              title={t.lists.title}
+              subtitle={t.lists.profileEntry}
+              onPress={() => router.push('/lists')}
+            />
+            <MenuRow
+              icon="calendar-outline"
+              title={t.reservations.mine}
+              subtitle={t.reservations.mineEntry}
+              onPress={() => router.push('/reservations')}
+            />
+          </MenuList>
           {me ? <ProfileOwnerSection me={me} /> : null}
 
           <Text variant="overline" tone="secondary">
@@ -145,20 +152,33 @@ export default function ProfileScreen() {
         </>
       )}
 
-      <Text variant="overline" tone="secondary">
-        {t.profile.language}
-      </Text>
-      <View style={styles.row}>
-        {LOCALES.map((l) => (
-          <Chip key={l} label={t.language[l]} selected={locale === l} onPress={() => setLocale(l)} />
-        ))}
+      <View style={styles.settings}>
+        <Text variant="overline" tone="secondary" accessibilityRole="header">
+          {t.profile.language}
+        </Text>
+        <View style={styles.row} accessibilityRole="radiogroup">
+          {LOCALES.map((l) => (
+            <Chip key={l} label={t.language[l]} selected={locale === l} onPress={() => setLocale(l)} />
+          ))}
+        </View>
       </View>
 
       {isSignedIn ? (
-        <View style={styles.footer}>
-          <Button label={t.profile.signOut} variant="secondary" onPress={() => void signOut()} />
-          <Button label={t.profile.deleteAccount} variant="ghost" onPress={confirmDelete} />
-        </View>
+        <MenuList title={t.browse.account}>
+          <MenuRow icon="create-outline" title={t.profile.editName} onPress={() => router.push('/display-name')} />
+          <MenuRow
+            icon="log-out-outline"
+            title={t.profile.signOut}
+            tone="quiet"
+            onPress={() => void signOut().then(() => toast(t.toast.signedOut))}
+          />
+          <MenuRow icon="trash-outline" title={t.profile.deleteAccount} tone="danger" onPress={confirmDelete} />
+        </MenuList>
+      ) : null}
+      {deleteError ? (
+        <Text variant="body" tone="primary" accessibilityLiveRegion="polite">
+          {errorMessage(deleteError, t)}
+        </Text>
       ) : null}
 
       <Text variant="overline" tone="secondary" style={styles.about}>
@@ -178,11 +198,19 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   card: { gap: space.sm },
-  entry: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  avatar: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+  },
+  settings: { gap: space.xs },
   review: { gap: space.xs },
   reviewHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   flex: { flex: 1 },
   row: { flexDirection: 'row', gap: space.xs },
-  footer: { gap: space.xs, marginTop: space.md },
   about: { marginTop: space.lg },
 });

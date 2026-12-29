@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ColorValue } from 'react-native';
+import { Platform, type ColorValue } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Tabs } from 'expo-router/js-tabs';
 import { colors, fontFamily } from '@mestni/ui';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -12,16 +13,23 @@ function icon(name: IconName, focusedName: IconName) {
   );
 }
 
+/** The default 49 cuts the bottom of the labels in Sofia Sans, which is taller than the system font. */
+const TAB_BAR = 58;
+
 export default function TabLayout() {
   const { t } = useI18n();
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-        tabBarLabelStyle: { fontFamily: fontFamily.semibold, fontSize: 12 },
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, height: TAB_BAR + insets.bottom },
+        tabBarItemStyle: { paddingTop: 6 },
+        tabBarLabelStyle: { fontFamily: fontFamily.semibold, fontSize: 12, lineHeight: 16 },
+        // Android moves the tab bar above the keyboard otherwise, over the search results.
+        tabBarHideOnKeyboard: Platform.OS === 'android',
         sceneStyle: { backgroundColor: colors.background },
       }}
     >

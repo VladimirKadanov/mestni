@@ -6,7 +6,7 @@ import { formatInteger } from '@/i18n/translate';
 import type { Photo } from '@/lib/types';
 import { PhotoThumb } from './PhotoThumb';
 
-const STRIP_SIZE = 104;
+const STRIP_SIZE = 128;
 const REVIEW_SIZE = 72;
 
 /**
@@ -34,7 +34,7 @@ export function PhotoStrip({
           <PhotoThumb
             key={p.id}
             photo={p}
-            size={i === 0 ? STRIP_SIZE * 1.5 : STRIP_SIZE}
+            size={STRIP_SIZE}
             label={fill(t.photos.photoOf, { index: i + 1, total })}
             onPress={() => onOpen(i)}
           />
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   wrap: { gap: space.xs },
   // Bleed to the screen edges like the chip rows.
   scroll: { marginHorizontal: -space.md, flexGrow: 0 },
-  row: { gap: space.xs, paddingHorizontal: space.md, alignItems: 'flex-end' },
+  row: { gap: space.xs, paddingHorizontal: space.md, },
   all: {
     width: STRIP_SIZE,
     height: STRIP_SIZE,

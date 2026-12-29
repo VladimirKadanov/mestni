@@ -47,6 +47,7 @@ export function Button({
           {leading}
           <Text
             variant="button"
+            style={styles.label}
             tone={variant === 'primary' ? 'onPrimary' : variant === 'ghost' ? 'primary' : 'default'}
           >
             {label}
@@ -60,7 +61,8 @@ export function Button({
 const styles = StyleSheet.create({
   base: {
     minHeight: touch.control,
-    paddingHorizontal: space.lg,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
     borderRadius: radius.control,
     alignItems: 'center',
     justifyContent: 'center',
@@ -69,5 +71,7 @@ const styles = StyleSheet.create({
   secondary: { borderWidth: 2, borderColor: colors.text, backgroundColor: 'transparent' },
   ghost: { minHeight: touch.min, paddingHorizontal: space.xs, backgroundColor: 'transparent' },
   disabled: { opacity: 0.45 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.xs, maxWidth: '100%' },
+  // Long labels and large text sizes wrap, centred, instead of leaving the button.
+  label: { textAlign: 'center', flexShrink: 1 },
 });

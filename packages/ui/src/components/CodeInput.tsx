@@ -12,13 +12,15 @@ export interface CodeInputProps {
   /** Spoken label, e.g. "Код от имейла". */
   accessibilityLabel: string;
   error?: boolean;
+  /** Raise the keyboard as the screen opens. */
+  autoFocus?: boolean;
 }
 
 /**
  * The 6-digit sign-in code. One real TextInput (so paste and the iOS/Android
  * one-time-code autofill work) drawn as separate boxes.
  */
-export function CodeInput({ value, onChange, onComplete, length = 6, accessibilityLabel, error }: CodeInputProps) {
+export function CodeInput({ value, onChange, onComplete, length = 6, accessibilityLabel, error, autoFocus }: CodeInputProps) {
   const ref = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
   const digits = value.split('');
@@ -47,6 +49,7 @@ export function CodeInput({ value, onChange, onComplete, length = 6, accessibili
       <TextInput
         ref={ref}
         value={value}
+        autoFocus={autoFocus}
         onChangeText={(t) => {
           const code = t.replace(/\D/g, '').slice(0, length);
           onChange(code);

@@ -1,10 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState, type ComponentProps } from 'react';
-import * as Linking from 'expo-linking';
-import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Badge, Button, Card, ReviewCard, ScoreTile, ShevitsaDivider, Text, colors, space, touch } from '@mestni/ui';
+import { Badge, Button, ReviewCard, ScoreTile, ShevitsaDivider, Text, colors, space } from '@mestni/ui';
 import { OsmAttribution } from '@/components/OsmAttribution';
 import { AdminVenueLink, ClaimLink, OwnerVenueActions, VenueReviewReply } from '@/components/owner/VenueOwnerParts';
 import { PhotoStrip, ReviewPhotos } from '@/components/photos/PhotoStrip';
@@ -12,25 +11,26 @@ import { PhotoViewer, type ViewerPhoto } from '@/components/photos/PhotoViewer';
 import { ConfirmVisit } from '@/components/reviews/ConfirmVisit';
 import { VerifiedVisitBadge } from '@/components/reviews/VerifiedVisitBadge';
 import { OwnerPhotoStrip, ReserveButton, VenueOffers } from '@/components/revenue/VenueRevenueParts';
+import { OpenStatus, venueOpenState } from '@/components/OpenStatus';
 import { ErrorState, Loading } from '@/components/StateView';
+import { QuickActions } from '@/components/venue/QuickActions';
+import { ShareButton } from '@/components/venue/ShareButton';
+import { VenueFacts } from '@/components/venue/VenueFacts';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useAuth } from '@/lib/auth';
 import {
   cuisineName,
   formatInteger,
-  phoneHref,
   priceLabel,
   relativeDate,
   reviewCountLabel,
   scoreLabel,
   venueAltName,
   venueName,
-  websiteHref,
-  websiteLabel,
 } from '@/lib/format';
-import { mapsUrl, mapsWebUrl, type MapsLinkMode } from '@/lib/maps';
 import { useVenue, useVenuePhotos, useVenueReviews } from '@/lib/queries';
 import type { Review, VenueDetail, VenuePhoto } from '@/lib/types';
+import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import { trackVenue } from '@/lib/venueEvents';
 
 /** Photos in the strip on the venue page; the rest are behind "all photos". */
@@ -45,6 +45,8 @@ export default function VenueScreen() {
   const router = useRouter();
   const photoCount = venue.data?.photoCount ?? 0;
   const photos = useVenuePhotos(id, photoCount > 0, STRIP_PHOTOS);
+  const pull = usePullToRefresh(venue.refetch, reviews.refetch);
+  const [scrolled, setScrolled] = useState(false);
   const [viewer, setViewer] = useState<{ photos: ViewerPhoto[]; index: number } | null>(null);
 
   const loadedId = venue.data?.id;
@@ -84,11 +86,18 @@ export default function VenueScreen() {
 
   return (
     <SafeAreaView edges={['bottom']} style={styles.root}>
-      <Stack.Screen options={{ title: venueName(v, locale) }} />
+      <Stack.Screen
+        options={{ title: scrolled ? venueName(v, locale) : '', headerRight: () => <ShareButton venue={v} /> }}
+      />
       <FlatList
         data={items}
         keyExtractor={(r) => r.id}
         contentContainerStyle={styles.content}
+        // The name moves to the header once the big one is off the screen.
+        onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > 56)}
+        scrollEventThrottle={32}
+        refreshing={pull.refreshing}
+        onRefresh={pull.onRefresh}
         ListHeaderComponent={
           <VenueHeader
             venue={v}
@@ -180,6 +189,7 @@ function VenueHeader({
   const alt = venueAltName(v, locale);
   const price = priceLabel(v.priceLevel);
   const unrated = v.score.value == null;
+  const open = v.status === 'active' ? venueOpenState(v.openingHours) : null;
   return (
     <View style={styles.header}>
       <View style={styles.titleRow}>
@@ -201,23 +211,27 @@ function VenueHeader({
         />
       </View>
 
-      <Text variant="label" tone="secondary">
-        {[
-          reviewCountLabel(v.score.reviewCount, t, locale),
-          ...v.cuisines.map((c) => cuisineName(c, locale)),
-          price,
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-      </Text>
-      {unrated ? (
-        <Text variant="caption" tone="secondary">
-          {t.venue.noScoreExplain}
+      <View style={styles.about}>
+        <Text variant="label" tone="secondary">
+          {[reviewCountLabel(v.score.reviewCount, t, locale), ...v.cuisines.map((c) => cuisineName(c, locale)), price]
+            .filter(Boolean)
+            .join(' · ')}
         </Text>
-      ) : null}
+        {open ? <OpenStatus state={open} /> : null}
+        {v.status === 'closed' || v.isClaimed ? (
+          <View style={styles.badges}>
+            {v.status === 'closed' ? <Badge label={t.venue.closed} tone="primary" /> : null}
+            {v.isClaimed ? <Badge label={t.venue.claimed} tone="trust" /> : null}
+          </View>
+        ) : null}
+        {unrated ? (
+          <Text variant="caption" tone="secondary">
+            {t.venue.noScoreExplain}
+          </Text>
+        ) : null}
+      </View>
 
-      {v.status === 'closed' ? <Badge label={t.venue.closed} tone="primary" /> : null}
-      {v.isClaimed ? <Badge label={t.venue.claimed} tone="trust" /> : null}
+      <QuickActions venue={v} />
 
       {photos}
 
@@ -236,55 +250,7 @@ function VenueHeader({
 
       {v.myReview ? <ConfirmVisit review={v.myReview} venueId={v.id} /> : null}
 
-      <Card style={styles.facts}>
-        {v.address ? <Fact icon="location-outline" label={t.venue.address} value={v.address} /> : null}
-        {v.openingHours ? <Fact icon="time-outline" label={t.venue.hours} value={v.openingHours} /> : null}
-        {v.phone ? (
-          <Fact
-            icon="call-outline"
-            label={t.venue.phone}
-            value={v.phone}
-            onPress={() => {
-              trackVenue(v.id, 'call');
-              void Linking.openURL(phoneHref(v.phone!));
-            }}
-          />
-        ) : null}
-        <Fact
-          icon="map-outline"
-          label={t.venue.location}
-          value={t.venue.showOnMap}
-          onPress={() => openInMaps(v, 'show')}
-        />
-        <Fact
-          icon="navigate-outline"
-          label={t.venue.directions}
-          value={t.venue.directionsValue}
-          onPress={() => openInMaps(v, 'directions')}
-        />
-        {v.website ? (
-          <Fact
-            icon="globe-outline"
-            label={t.venue.website}
-            value={websiteLabel(v.website)}
-            onPress={() => {
-              trackVenue(v.id, 'website');
-              void Linking.openURL(websiteHref(v.website!));
-            }}
-          />
-        ) : null}
-        {v.menuUrl ? (
-          <Fact
-            icon="restaurant-outline"
-            label={t.venueExtras.menu}
-            value={t.venueExtras.menuValue}
-            onPress={() => {
-              trackVenue(v.id, 'menu');
-              void Linking.openURL(v.menuUrl!);
-            }}
-          />
-        ) : null}
-      </Card>
+      <VenueFacts venue={v} />
       <ClaimLink venue={v} />
 
       <ShevitsaDivider />
@@ -313,64 +279,15 @@ function SaveButton({ saved, onPress, grow }: { saved: boolean; onPress: () => v
   );
 }
 
-/** Open the venue in the phone's maps app; fall back to Google Maps on the web if nothing takes the link. */
-function openInMaps(v: VenueDetail, mode: MapsLinkMode) {
-  const name = v.nameLatin && v.nameLatin !== v.name ? `${v.name} (${v.nameLatin})` : v.name;
-  Linking.openURL(mapsUrl(Platform.OS, v.location, name, mode)).catch(() => {
-    void Linking.openURL(mapsWebUrl(v.location, mode));
-  });
-}
-
-function Fact({
-  icon,
-  label,
-  value,
-  onPress,
-}: {
-  icon: ComponentProps<typeof Ionicons>['name'];
-  label: string;
-  value: string;
-  onPress?: () => void;
-}) {
-  const content = (
-    <>
-      <Ionicons name={icon} size={20} color={colors.textSecondary} style={styles.factIcon} />
-      <View style={styles.flex}>
-        <Text variant="caption" tone="secondary">
-          {label}
-        </Text>
-        <Text variant="body" tone={onPress ? 'primary' : 'default'}>
-          {value}
-        </Text>
-      </View>
-    </>
-  );
-  return onPress ? (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel={`${label}: ${value}`}
-      onPress={onPress}
-      style={({ pressed }) => [styles.fact, pressed && { opacity: 0.7 }]}
-    >
-      {content}
-    </Pressable>
-  ) : (
-    <View style={styles.fact} accessible accessibilityLabel={`${label}: ${value}`}>
-      {content}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.md, paddingBottom: space.xxl },
   header: { gap: space.md, paddingBottom: space.md },
   actions: { flexDirection: 'row', gap: space.sm, alignItems: 'center' },
+  about: { gap: space.xs },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
   flex: { flex: 1 },
-  facts: { gap: space.sm },
-  fact: { flexDirection: 'row', gap: space.sm, minHeight: touch.min, alignItems: 'center' },
-  factIcon: { width: 24 },
   spinner: { marginVertical: space.lg },
   footer: { marginTop: space.lg },
 });

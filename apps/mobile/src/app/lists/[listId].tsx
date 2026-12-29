@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, Text, colors, space, touch } from '@mestni/ui';
 import { ListNameForm } from '@/components/lists/ListNameForm';
 import { ErrorState, Loading } from '@/components/StateView';
+import { useToast } from '@/components/Toast';
 import { VenueList } from '@/components/VenueList';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useAuth } from '@/lib/auth';
@@ -25,6 +26,7 @@ export default function ListScreen() {
   const membership = useSetListMembership();
   const rename = useRenameList();
   const remove = useDeleteList();
+  const toast = useToast();
   const [renaming, setRenaming] = useState(false);
 
   if (lists.isPending) return <Loading />;
@@ -109,7 +111,17 @@ export default function ListScreen() {
             accessibilityLabel={fill(t.lists.removeLabel, { name: venueName(v, locale) })}
             onPress={() => {
               membership.reset();
-              membership.mutate({ venueId: v.id, listId: list.id, inList: false });
+              // A promise per tap: `mutate` callbacks only run for the last of several quick ones.
+              membership.mutateAsync({ venueId: v.id, listId: list.id, inList: false }).then(
+                () =>
+                  toast(fill(t.toast.removedFromList, { list: name }), {
+                    action: {
+                      label: t.common.undo,
+                      onPress: () => membership.mutate({ venueId: v.id, listId: list.id, inList: true }),
+                    },
+                  }),
+                () => {}, // Shown above the list.
+              );
             }}
             hitSlop={4}
             style={({ pressed }) => [styles.remove, pressed && { backgroundColor: colors.field }]}

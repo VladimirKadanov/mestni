@@ -154,13 +154,12 @@ export async function loadVenueDetail(db: Db, venueId: string, viewerId: string 
     VenueRow & {
       phone: string | null;
       website: string | null;
-      opening_hours: string | null;
       menu_url: string | null;
       status: 'active' | 'closed';
       photo_count: number;
     }
   >(
-    `select ${VENUE_SELECT}, r.phone, r.website, r.opening_hours, r.status,
+    `select ${VENUE_SELECT}, r.phone, r.website, r.status,
             (select m.menu_url from restaurants m where m.id = r.id) as menu_url,
             (select count(*)::int from review_photos ph join reviews prv on prv.id = ph.review_id
               where prv.restaurant_id = r.id and prv.status = 'published') as photo_count
@@ -204,7 +203,6 @@ export async function loadVenueDetail(db: Db, venueId: string, viewerId: string 
     ...serializeVenueSummary(v, photoUrls),
     phone: v.phone,
     website: v.website,
-    openingHours: v.opening_hours,
     menuUrl: v.menu_url,
     status: v.status,
     photoCount: v.photo_count,

@@ -19,7 +19,7 @@ export default function MyClaimsScreen() {
     return (
       <EmptyState
         message={t.myClaims.signedOut}
-        actions={[{ label: t.auth.signIn, onPress: () => router.push({ pathname: '/sign-in', params: { next: '/claims' } }) }]}
+        actions={[{ label: t.auth.signIn, onPress: () => router.push('/sign-in') }]}
       />
     );
   }

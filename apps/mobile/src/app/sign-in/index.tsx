@@ -1,7 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
-import { Button, ShevitsaMark, Text, TextField, colors } from '@mestni/ui';
+import { Button, ShevitsaMark, Text, TextField } from '@mestni/ui';
 import { SocialSignIn } from '@/components/auth/SocialSignIn';
 import { Screen } from '@/components/Screen';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -41,41 +40,35 @@ export default function SignInEmailScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen scroll edges={['bottom']}>
-        <ShevitsaMark size={42} />
-        <Text variant="title" accessibilityRole="header">
-          {t.auth.title}
-        </Text>
-        <SocialSignIn next={params.next} />
-        <Text variant="body" tone="secondary">
-          {t.auth.intro}
-        </Text>
-        <TextField
-          label={t.auth.emailLabel}
-          placeholder={t.auth.emailPlaceholder}
-          value={email}
-          onChangeText={(v) => {
-            setEmail(v);
-            setInvalid(false);
-          }}
-          autoFocus
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="email"
-          textContentType="emailAddress"
-          keyboardType="email-address"
-          returnKeyType="send"
-          onSubmitEditing={() => void send()}
-          maxLength={254}
-          error={invalid ? t.auth.emailInvalid : error ? errorMessage(error, t) : undefined}
-        />
-        <Button label={t.auth.sendCode} loading={sending} onPress={() => void send()} />
-      </Screen>
-    </KeyboardAvoidingView>
+    <Screen scroll edges={['bottom']}>
+      <ShevitsaMark size={42} />
+      <Text variant="title" accessibilityRole="header">
+        {t.auth.title}
+      </Text>
+      <SocialSignIn next={params.next} />
+      <Text variant="body" tone="secondary">
+        {t.auth.intro}
+      </Text>
+      <TextField
+        label={t.auth.emailLabel}
+        placeholder={t.auth.emailPlaceholder}
+        value={email}
+        onChangeText={(v) => {
+          setEmail(v);
+          setInvalid(false);
+        }}
+        autoFocus
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="email"
+        textContentType="emailAddress"
+        keyboardType="email-address"
+        returnKeyType="send"
+        onSubmitEditing={() => void send()}
+        maxLength={254}
+        error={invalid ? t.auth.emailInvalid : error ? errorMessage(error, t) : undefined}
+      />
+      <Button label={t.auth.sendCode} loading={sending} onPress={() => void send()} />
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.background },
-});

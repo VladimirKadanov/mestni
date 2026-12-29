@@ -1,10 +1,9 @@
-import { useRouter } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Badge, Text, VenueCard, colors, radius, space, touch } from '@mestni/ui';
-import { CoverThumb } from '@/components/photos/CoverThumb';
+import { Badge, Text, colors, radius, space, touch } from '@mestni/ui';
+import { VenueRow } from '@/components/VenueRow';
 import { useI18n } from '@/i18n/I18nProvider';
-import { reviewCountLabel, scoreLabel, venueMeta, venueName } from '@/lib/format';
 import { useHighlight } from '@/lib/revenueQueries';
 import { trackVenue } from '@/lib/venueEvents';
 
@@ -14,8 +13,7 @@ import { trackVenue } from '@/lib/venueEvents';
  * Services Act, Art. 26). Nothing at all when no venue pays.
  */
 export function HighlightCard({ city, cuisine, enabled = true }: { city: string; cuisine: string | null; enabled?: boolean }) {
-  const { t, locale } = useI18n();
-  const router = useRouter();
+  const { t } = useI18n();
   const [explain, setExplain] = useState(false);
   const { data } = useHighlight(city, cuisine, enabled);
   const venue = enabled ? data?.venue : undefined;
@@ -28,44 +26,34 @@ export function HighlightCard({ city, cuisine, enabled = true }: { city: string;
 
   return (
     <View style={styles.box}>
-      <View style={styles.head}>
-        <Badge label={t.ads.label} tone="primary" />
-        <Text variant="caption" tone="secondary" style={styles.flex}>
-          {t.ads.highlightedBy}
-        </Text>
-      </View>
-      <VenueCard
-        name={venueName(venue, locale)}
-        meta={venueMeta(venue, locale)}
-        reviewCountLabel={reviewCountLabel(venue.score.reviewCount, t, locale)}
-        score={venue.score.value}
-        scoreLabel={scoreLabel(venue.score, t, locale)}
-        locale={locale}
-        leading={<CoverThumb venue={venue} />}
-        onPress={() => {
-          trackVenue(venue.id, 'highlight_open');
-          router.push({ pathname: '/venue/[id]', params: { id: venue.id } });
-        }}
-      />
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: explain }}
+        accessibilityLabel={`${t.ads.label}. ${t.ads.highlightedBy}. ${t.ads.why}`}
         onPress={() => setExplain((v) => !v)}
-        style={styles.why}
+        style={styles.head}
       >
-        <Text variant="caption" tone="secondary" style={styles.underline}>
-          {t.ads.why}
+        <View>
+          <Badge label={t.ads.label} tone="primary" />
+        </View>
+        <Text variant="caption" tone="secondary" style={styles.flex}>
+          {t.ads.highlightedBy}
         </Text>
+        <Ionicons name={explain ? 'chevron-up' : 'information-circle-outline'} size={20} color={colors.textSecondary} />
       </Pressable>
-      {explain ? <Text variant="caption">{t.ads.explanation}</Text> : null}
+      {explain ? (
+        <Text variant="caption" style={styles.why}>
+          {t.ads.explanation}
+        </Text>
+      ) : null}
+      <VenueRow venue={venue} onOpen={() => trackVenue(venue.id, 'highlight_open')} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { gap: space.xs, padding: space.sm, paddingBottom: space.xxs, borderRadius: radius.card, backgroundColor: colors.primaryTint },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  box: { padding: space.xxs, paddingTop: 0, borderRadius: radius.card + space.xxs, backgroundColor: colors.primaryTint },
+  head: { flexDirection: 'row', alignItems: 'center', minHeight: touch.min, paddingLeft: space.xxs, paddingRight: space.sm },
   flex: { flex: 1 },
-  why: { alignSelf: 'flex-start', minHeight: touch.min, justifyContent: 'center' },
-  underline: { textDecorationLine: 'underline' },
+  why: { paddingHorizontal: space.md, paddingBottom: space.sm },
 });
