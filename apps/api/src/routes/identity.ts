@@ -24,6 +24,7 @@ const appleBody = z.strictObject({
   identityToken: token,
   nonce: nonce.optional(),
   authorizationCode: z.string().min(1).max(1024).optional(),
+  redirectUri: z.url({ protocol: /^https?$/ }).max(2048).optional(),
   // Only used if it passes the display name rules; a longer one is ignored, not an error.
   fullName: z.string().max(200).optional(),
 });
@@ -73,7 +74,7 @@ export function identityRoutes(app: FastifyInstance, deps: { db: Db; cfg: Config
       }
       throw err;
     }
-    const { subject, email } = verified;
+    const { subject, email, audience } = verified;
 
     return withTransaction(db, async (tx) => {
       const known = await tx.query<{ profile_id: string }>(
@@ -118,27 +119,27 @@ export function identityRoutes(app: FastifyInstance, deps: { db: Db; cfg: Config
       const { rows } = await tx.query<ProfileRow>(`select ${PROFILE_COLUMNS} from profiles where id = $1`, [
         profileId,
       ]);
-      return { session: await createSession(tx, cfg, req, rows[0]!, isNewUser), subject };
+      return { session: await createSession(tx, cfg, req, rows[0]!, isNewUser), subject, audience };
     });
   }
 
   app.post('/v1/auth/apple', { config: { rateLimit: { max: 20, timeWindow: '10 minutes' } } }, async (req) => {
     const body = parse(appleBody, req.body);
-    const { session, subject } = await signIn(req, 'apple', body.identityToken, {
+    const { session, subject, audience } = await signIn(req, 'apple', body.identityToken, {
       nonce: body.nonce,
       fullName: body.fullName,
     });
 
     // Keep a refresh token so the account's Apple authorisation can be revoked
     // when it is deleted. Never fails the sign-in.
-    const revocation = cfg.appleRevocation;
+    const revocation = cfg.appleRevocation && { ...cfg.appleRevocation, clientId: audience };
     if (revocation && body.authorizationCode) {
       try {
-        const refresh = await exchangeAppleCode(identity.fetch, revocation, body.authorizationCode, subject);
-        await db.query(`update auth_identities set refresh_token = $2 where provider = 'apple' and subject = $1`, [
-          subject,
-          encryptRefreshToken(cfg.AUTH_CODE_SECRET, `apple:${subject}`, refresh),
-        ]);
+        const refresh = await exchangeAppleCode(identity.fetch, revocation, body.authorizationCode, subject, body.redirectUri);
+        await db.query(
+          `update auth_identities set refresh_token = $2, refresh_client_id = $3 where provider = 'apple' and subject = $1`,
+          [subject, encryptRefreshToken(cfg.AUTH_CODE_SECRET, `apple:${subject}`, refresh), audience],
+        );
       } catch (err) {
         req.log.warn({ reason: (err as Error).message }, 'apple authorization code exchange failed');
       }

@@ -33,7 +33,7 @@ export async function CityHome({ city, i18n, heading }: { city: City; i18n: I18n
   return (
     <>
       <section className="hero">
-        <Stitch seed={city.slug} ground="paprika" className="hero-art" />
+        <Stitch seed={`${city.slug}5`} ground="paprika" className="hero-art" />
         <div className="wrap">
           <h1>{heading}</h1>
           <p className="hero-lead">{fill(w.home.intro, { city: name })}</p>

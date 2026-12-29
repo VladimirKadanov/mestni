@@ -4,10 +4,11 @@ import { fill } from '@/i18n/translate';
 import { cuisineChips } from '@/lib/cuisines';
 import { cityName, cuisineName } from '@/lib/format';
 import { Link } from '~/components/Link';
-import { VenueCard } from '~/components/VenueCard';
+import { Stitch } from '~/components/Stitch';
+import { VenueCard, VenueTile } from '~/components/VenueCard';
 import { publicCall } from '~/lib/api';
-import { findCity, getCities, getCuisines } from '~/lib/data';
-import { getI18n } from '~/lib/i18n';
+import { findCity, getCuisines } from '~/lib/data';
+import { getI18n, type I18n } from '~/lib/i18n';
 import { pageMeta } from '~/lib/meta';
 import { withQuery } from '~/lib/routes';
 
@@ -35,27 +36,18 @@ export default async function RankingPage({ params }: Props) {
   const { i18n, city, cuisines, cuisine, names } = await load(params);
   const { t, w, to, locale } = i18n;
   const base = `/${city.slug}/rankings`;
-  const [cities, { items }] = await Promise.all([
-    getCities(),
-    publicCall((api) =>
-      api.GET('/v1/rankings', { params: { query: { city: city.slug, limit: 50, ...(cuisine ? { cuisine: cuisine.slug } : {}) } } }),
-    ),
-  ]);
+  const { items } = await publicCall((api) =>
+    api.GET('/v1/rankings', { params: { query: { city: city.slug, limit: 50, ...(cuisine ? { cuisine: cuisine.slug } : {}) } } }),
+  );
+  // Three make a podium only when there is a list below it or all three are there.
+  const top = items.length >= 3 ? items.slice(0, 3) : [];
+  const rest = items.slice(top.length);
   return (
     <div className="wrap stack-lg">
       <header className="stack">
         <h1>{fill(cuisine ? t.rankings.headingCuisine : t.rankings.heading, names)}</h1>
         <p className="quiet">{t.rankings.explain}</p>
-        {cities.length > 1 ? (
-          <nav className="chips" aria-label={w.home.cities}>
-            {cities.map((c) => (
-              <Link key={c.slug} className="chip" href={to(`/${c.slug}/rankings`)} aria-current={c.slug === city.slug ? 'true' : undefined}>
-                {cityName(c, locale)}
-              </Link>
-            ))}
-          </nav>
-        ) : null}
-        <nav className="chips" aria-label={w.home.byCuisine}>
+        <nav className="chips scroll" aria-label={w.home.byCuisine}>
           <Link className="chip" href={to(base)} aria-current={cuisine ? undefined : 'page'}>
             {t.rankings.allCuisines}
           </Link>
@@ -67,18 +59,27 @@ export default async function RankingPage({ params }: Props) {
         </nav>
       </header>
       {items.length ? (
-        <ol className="ranked">
-          {items.map((v) => (
+        <ol className="stack">
+          {top.length ? (
+            <li>
+              <ol className="podium">
+                {top.map((v) => (
+                  <li key={v.id}>
+                    <VenueTile venue={v} i18n={i18n} rank={<Rank n={v.rank} i18n={i18n} />} />
+                  </li>
+                ))}
+              </ol>
+            </li>
+          ) : null}
+          {rest.map((v) => (
             <li key={v.id}>
-              <span className="n" aria-label={fill(t.rankings.rank, { rank: v.rank })}>
-                {v.rank}
-              </span>
-              <VenueCard venue={v} i18n={i18n} />
+              <VenueCard venue={v} i18n={i18n} rank={<Rank n={v.rank} i18n={i18n} />} />
             </li>
           ))}
         </ol>
       ) : (
-        <div className="stack reading">
+        <div className="empty">
+          <Stitch seed={cuisine?.slug ?? `${city.slug}5`} />
           <h2>{t.rankings.emptyTitle}</h2>
           <p>{fill(cuisine ? t.rankings.emptyCuisine : t.rankings.empty, names)}</p>
           <p>
@@ -89,5 +90,13 @@ export default async function RankingPage({ params }: Props) {
         </div>
       )}
     </div>
+  );
+}
+
+function Rank({ n, i18n }: { n: number; i18n: I18n }) {
+  return (
+    <span className="n" role="img" aria-label={fill(i18n.t.rankings.rank, { rank: n })}>
+      {n}
+    </span>
   );
 }

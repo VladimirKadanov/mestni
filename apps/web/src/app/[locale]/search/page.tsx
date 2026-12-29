@@ -2,9 +2,13 @@ import type { Metadata } from 'next';
 import { fill } from '@/i18n/translate';
 import { cuisineChips } from '@/lib/cuisines';
 import { cityName, cuisineName, radiusLabel } from '@/lib/format';
+import { Map } from 'lucide-react';
+import { AutoForm } from '~/components/AutoForm';
 import { Highlight } from '~/components/Highlight';
 import { Link } from '~/components/Link';
 import { NearMe } from '~/components/NearMe';
+import { PlacesMap } from '~/components/PlacesMap';
+import { Stitch } from '~/components/Stitch';
 import { VenueGrid } from '~/components/VenueCard';
 import { pageOr, publicCall } from '~/lib/api';
 import { defaultCity, findCity, getCities, getCuisines } from '~/lib/data';
@@ -58,13 +62,14 @@ export default async function SearchPage({ params, searchParams }: Props) {
     ),
   );
   const { items, nextCursor } = page;
+  const wider = s.near && RADII.find((r) => r > s.near!.radiusM);
   const names = { city: cityName(city, locale), cuisine: cuisine ? cuisineName(cuisine, locale) : '', q: s.q ?? '' };
 
   return (
     <div className="wrap stack-lg">
       <header className="stack">
         <h1>{fill(w.search.heading, names)}</h1>
-        <form className="filters" action={to('/search')} role="search" key={JSON.stringify(query)}>
+        <AutoForm className="filters" action={to('/search')} search key={JSON.stringify([query, near])}>
           <div className="field">
             <label htmlFor="q">{t.search.fieldLabel}</label>
             <input className="input" id="q" type="search" name="q" maxLength={100} defaultValue={s.q} placeholder={t.search.placeholder} />
@@ -102,13 +107,13 @@ export default async function SearchPage({ params, searchParams }: Props) {
           </div>
           {near ? (
             <>
-              <input type="hidden" name="lat" value={near.lat} />
-              <input type="hidden" name="lng" value={near.lng} />
-              <input type="hidden" name="radius" value={near.radius} />
+              <input type="hidden" data-near="" name="lat" value={near.lat} />
+              <input type="hidden" data-near="" name="lng" value={near.lng} />
+              <input type="hidden" data-near="" name="radius" value={near.radius} />
             </>
           ) : null}
           <button className="btn">{w.search.apply}</button>
-        </form>
+        </AutoForm>
         <div className="chips">
           {s.near ? (
             <>
@@ -133,41 +138,63 @@ export default async function SearchPage({ params, searchParams }: Props) {
             className="chip"
             href={to(withQuery('/map', { city: city.slug, cuisine: cuisine?.slug, ...(near ? { lat: near.lat, lng: near.lng } : {}) }))}
           >
-            {w.search.onMap}
+            <Map size={18} aria-hidden /> {w.search.onMap}
           </Link>
         </div>
       </header>
 
-      {/* The API picks one from the whole city: near a person it could be far away. */}
-      {s.near || s.cursor ? null : <Highlight city={city} cuisine={cuisine?.slug} i18n={i18n} />}
+      <div className={items.length ? 'split' : undefined}>
+        <div className="stack-lg">
+          {/* The API picks one from the whole city: near a person it could be far away. */}
+          {s.near || s.cursor ? null : <Highlight city={city} cuisine={cuisine?.slug} i18n={i18n} />}
 
-      {items.length ? (
-        <VenueGrid venues={items} i18n={i18n} />
-      ) : (
-        <div className="stack">
-          <p>
-            {s.q
-              ? fill(t.search.noResults, names)
-              : cuisine
-                ? fill(t.filters.cuisineEmpty, names)
-                : s.near
-                  ? fill(t.near.empty, { distance: radiusLabel(s.near.radiusM, locale) })
-                  : t.discover.empty}
-          </p>
-          <p className="quiet">{t.search.hint}</p>
-        </div>
-      )}
+          {items.length ? (
+            <VenueGrid venues={items} i18n={i18n} />
+          ) : (
+            <div className="empty">
+              <Stitch seed={s.q ?? cuisine?.slug ?? city.slug} />
+              <p>
+                <b>
+                  {s.q
+                    ? fill(t.search.noResults, names)
+                    : cuisine
+                      ? fill(t.filters.cuisineEmpty, names)
+                      : s.near
+                        ? fill(t.near.empty, { distance: radiusLabel(s.near.radiusM, locale) })
+                        : t.discover.empty}
+                </b>
+              </p>
+              {s.q ? <p className="quiet">{t.search.hint}</p> : null}
+              {cuisine ? (
+                <Link className="btn second" href={link({ cuisine: null })}>
+                  {t.filters.clearCuisine}
+                </Link>
+              ) : null}
+              {wider ? (
+                <Link className="btn second" href={link({ radius: wider })}>
+                  {fill(t.near.widen, { distance: radiusLabel(wider, locale) })}
+                </Link>
+              ) : null}
+            </div>
+          )}
 
-      {nextCursor || s.cursor ? (
-        <nav className="row">
-          {nextCursor ? (
-            <Link className="btn second" href={link({ cursor: nextCursor })}>
-              {w.search.next}
-            </Link>
+          {nextCursor || s.cursor ? (
+            <nav className="row">
+              {nextCursor ? (
+                <Link className="btn second" href={link({ cursor: nextCursor })}>
+                  {w.search.next}
+                </Link>
+              ) : null}
+              {s.cursor ? <Link href={link({})}>{w.search.first}</Link> : null}
+            </nav>
           ) : null}
-          {s.cursor ? <Link href={link({})}>{w.search.first}</Link> : null}
-        </nav>
-      ) : null}
+        </div>
+        {items.length ? (
+          <div className="split-map">
+            <PlacesMap venues={items} locale={locale} label={w.map.results} />
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

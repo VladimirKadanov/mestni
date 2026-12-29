@@ -26,11 +26,11 @@ export function Stitch({ seed, ground, band = false, className = '' }: { seed: s
   }
   const id = `stitch-${seed}`;
   return (
-    <svg className={cls} viewBox="0 0 160 16" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <pattern id={id} x="72" y="0" width="16" height="16" patternUnits="userSpaceOnUse">
+    <svg className={cls} viewBox="0 0 480 16" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <pattern id={id} x="232" y="0" width="16" height="16" patternUnits="userSpaceOnUse">
         <g transform="translate(.5 .5)">{threads}</g>
       </pattern>
-      <rect width="160" height="16" fill={`url(#${id})`} />
+      <rect width="480" height="16" fill={`url(#${id})`} />
     </svg>
   );
 }

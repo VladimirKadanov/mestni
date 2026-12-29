@@ -1,25 +1,25 @@
 'use client';
 
 import 'maplibre-gl/dist/maplibre-gl.css';
-import type { ExpressionSpecification, Map as LibreMap, Marker } from 'maplibre-gl';
+import { LocateFixed } from 'lucide-react';
+import type { Map as LibreMap, Marker } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
-import { formatScore, scoreBand } from '@mestni/ui/src/theme/tokens';
 import { strings, type Locale } from '@/i18n/strings';
 import { fill } from '@/i18n/translate';
-import { scoreLabel, venueName } from '@/lib/format';
 import type { VenueSummary } from '@/lib/types';
 import { bboxParam, type Start } from '~/lib/geo';
 import { locate, type LocateProblem } from '~/lib/locate';
+import { openMap, pinFor, press } from '~/lib/maplibre';
 import { href } from '~/lib/routes';
 import { webStrings } from '~/lib/strings';
 import { VenueCard } from './VenueCard';
 
-/** Free map tiles from OpenStreetMap data, no key and no cookies: https://openfreemap.org */
-const STYLE = 'https://tiles.openfreemap.org/styles/positron';
-
 type Note = 'loading' | 'tooLarge' | 'none' | 'zoomIn' | 'network' | null;
 
-/** The venues of the visible area as score markers; pressing one shows its card. */
+/** The list beside the map stops here: the API sends the best first. */
+const LISTED = 40;
+
+/** The venues of the visible area as score markers, and as a list beside them on a wide screen. */
 export function MapView({
   locale,
   start,
@@ -39,6 +39,7 @@ export function MapView({
   const map = useRef<LibreMap | null>(null);
   const [failed, setFailed] = useState(false);
   const [note, setNote] = useState<Note>('loading');
+  const [seen, setSeen] = useState<VenueSummary[]>([]);
   const [picked, setPicked] = useState<VenueSummary | null>(null);
   const [problem, setProblem] = useState<LocateProblem | null>(null);
   const [locating, setLocating] = useState(false);
@@ -47,50 +48,15 @@ export function MapView({
     let gone = false;
     let request: AbortController | null = null;
     const markers = new Map<string, Marker>();
+    setPicked(null);
+    setSeen([]);
 
     void (async () => {
-      const lib = await import('maplibre-gl');
-      if (gone || !box.current) return;
-      // The library looks for its worker next to its own file, which the bundler has moved.
-      lib.setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).href);
-      let m: LibreMap;
-      try {
-        m = new lib.Map({
-          container: box.current,
-          style: STYLE,
-          center: [start.lng, start.lat],
-          zoom: start.zoom,
-          attributionControl: {
-            compact: false,
-            customAttribution:
-              '<a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>',
-          },
-          dragRotate: false,
-          pitchWithRotate: false,
-        });
-      } catch {
-        // No WebGL in this browser.
-        setFailed(true);
-        return;
-      }
+      const opened = await openMap(box.current!, { locale, start, onFail: () => setFailed(true) });
+      if (!opened) return;
+      const { lib, map: m } = opened;
+      if (gone) return m.remove();
       map.current = m;
-      m.touchZoomRotate.disableRotation();
-      m.addControl(new lib.NavigationControl({ showCompass: false }), 'top-right');
-
-      let styled = false;
-      m.on('style.load', () => {
-        styled = true;
-        // Street and place names as written in Bulgaria, or in Latin letters in English.
-        const name: ExpressionSpecification = locale === 'bg' ? ['coalesce', ['get', 'name:bg'], ['get', 'name']] : ['coalesce', ['get', 'name:latin'], ['get', 'name']];
-        for (const layer of m.getStyle().layers) {
-          if (layer.type === 'symbol' && JSON.stringify(layer.layout?.['text-field'] ?? '').includes('name')) {
-            m.setLayoutProperty(layer.id, 'text-field', name);
-          }
-        }
-      });
-      m.on('error', () => {
-        if (!styled) setFailed(true);
-      });
 
       const load = async () => {
         const b = m.getBounds();
@@ -104,6 +70,7 @@ export function MapView({
           if (!res.ok) throw new Error(String(res.status));
           const { items, more } = (await res.json()) as { items: VenueSummary[]; more: boolean };
           show(items);
+          setSeen(items);
           setNote(more ? 'zoomIn' : items.length ? null : 'none');
         } catch (err) {
           if ((err as Error).name !== 'AbortError') setNote('network');
@@ -120,22 +87,21 @@ export function MapView({
         }
         for (const v of items) {
           if (markers.has(v.id)) continue;
-          const el = document.createElement('button');
-          el.type = 'button';
-          el.className = `pin ${scoreBand(v.score.value)}`;
-          el.textContent = v.score.value == null ? '' : formatScore(v.score.value, locale);
-          el.setAttribute('aria-label', `${venueName(v, locale)}. ${scoreLabel(v.score, strings[locale], locale)}`);
+          const el = pinFor(v, locale);
+          el.dataset.pin = v.id;
           el.addEventListener('click', (e) => {
             e.stopPropagation();
-            for (const other of box.current?.querySelectorAll('.pin[aria-pressed]') ?? []) other.removeAttribute('aria-pressed');
-            el.setAttribute('aria-pressed', 'true');
+            press(box.current, el);
             setPicked(v);
           });
           markers.set(v.id, new lib.Marker({ element: el }).setLngLat([v.location.lng, v.location.lat]).addTo(m));
         }
       };
 
-      m.on('click', () => setPicked(null));
+      m.on('click', () => {
+        press(box.current, null);
+        setPicked(null);
+      });
       m.on('moveend', () => void load());
       void load();
     })();
@@ -160,13 +126,11 @@ export function MapView({
 
   if (failed) {
     return (
-      <div className="wrap stack" style={{ paddingBlock: 24 }}>
+      <div className="map-failed">
         <p>{w.map.failed}</p>
-        <p>
-          <a className="btn" href={listHref}>
-            {w.map.asList}
-          </a>
-        </p>
+        <a className="btn" href={listHref}>
+          {w.map.asList}
+        </a>
       </div>
     );
   }
@@ -177,22 +141,33 @@ export function MapView({
     zoomIn: fill(t.map.zoomIn, { count: 200 }),
     network: t.errors.network,
   };
+  const i18n = { locale, t, w, to: (p: string) => href(locale, p) };
+  const light = (id: string, on: boolean) => box.current?.querySelector(`[data-pin="${id}"]`)?.classList.toggle('lit', on);
   return (
-    <div className="map-box">
-      <div ref={box} className="canvas" role="region" aria-label={w.map.label} />
-      <button className="chip map-locate" onClick={locateMe} disabled={locating}>
-        {locating ? t.near.locating : w.map.locate}
-      </button>
-      {problem || note ? (
-        <p className="map-note" role="status">
-          {problem ? problems[problem] : notes[note!]}
-        </p>
-      ) : null}
-      {picked ? (
-        <div className="map-picked">
-          <VenueCard venue={picked} i18n={{ locale, t, w, to: (p) => href(locale, p) }} />
-        </div>
-      ) : null}
+    <div className="map-area">
+      <ul className="map-list" aria-label={w.map.listed}>
+        {seen.slice(0, LISTED).map((v) => (
+          <li key={v.id} onMouseEnter={() => light(v.id, true)} onMouseLeave={() => light(v.id, false)}>
+            <VenueCard venue={v} i18n={i18n} />
+          </li>
+        ))}
+      </ul>
+      <div className="map-box">
+        <div ref={box} className="canvas" role="region" aria-label={w.map.label} />
+        <button className="chip map-locate" onClick={locateMe} disabled={locating}>
+          <LocateFixed size={18} aria-hidden /> {locating ? t.near.locating : w.map.locate}
+        </button>
+        {problem || note ? (
+          <p className="map-note" role="status">
+            {problem ? problems[problem] : notes[note!]}
+          </p>
+        ) : null}
+        {picked ? (
+          <div className="map-picked">
+            <VenueCard venue={picked} i18n={i18n} />
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

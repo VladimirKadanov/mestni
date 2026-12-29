@@ -2,9 +2,11 @@ import { fill, plural } from '@/i18n/translate';
 import { relativeDate, venueName } from '@/lib/format';
 import { claimStatusLabel, proofsLeft } from '@/lib/owner';
 import { withdrawClaim } from '~/actions/venue';
+import { AccountShell } from '~/components/AccountShell';
 import { ActionForm } from '~/components/ActionForm';
 import { Link } from '~/components/Link';
 import { ProofUploader } from '~/components/ProofUploader';
+import { Stitch } from '~/components/Stitch';
 import { authedCall, requireMe } from '~/lib/api';
 import { getI18n } from '~/lib/i18n';
 import { privateMeta } from '~/lib/meta';
@@ -14,13 +16,22 @@ type Props = PageProps<'/[locale]/profile/claims'>;
 export const generateMetadata = async ({ params }: Props) => privateMeta((await getI18n(params)).t.myClaims.title);
 
 export default async function Claims({ params }: Props) {
-  const { t, w, to, locale } = await getI18n(params);
-  await requireMe(locale, '/profile/claims');
+  const i18n = await getI18n(params);
+  const { t, w, to, locale } = i18n;
+  const me = await requireMe(locale, '/profile/claims');
   const { items } = await authedCall((api) => api.GET('/v1/me/claims'));
   return (
-    <div className="wrap reading stack-lg">
+    <AccountShell me={me} current="claims" i18n={i18n}>
       <h1>{t.myClaims.title}</h1>
-      {items.length ? null : <p>{t.myClaims.empty}</p>}
+      {items.length ? null : (
+        <div className="empty">
+          <Stitch seed="owners8" />
+          <p>{t.myClaims.empty}</p>
+          <Link className="btn second" href={to('/business')}>
+            {w.nav.business}
+          </Link>
+        </div>
+      )}
       {items.map((c) => {
         const left = proofsLeft(c);
         return (
@@ -67,6 +78,6 @@ export default async function Claims({ params }: Props) {
           </section>
         );
       })}
-    </div>
+    </AccountShell>
   );
 }

@@ -15,5 +15,5 @@ export async function loadManaged(i18n: I18n, id: string, page: ManagePage) {
   const venue = await getVenue(id);
   if (!venue.viewer.isOwner && me.role !== 'admin') redirect(i18n.to(`/venue/${id}`));
   const manage = await authedCall((api) => api.GET('/v1/venues/{venueId}/manage', { params: { path: { venueId: id } } }));
-  return { venue, manage, isOwner: venue.viewer.isOwner };
+  return { venue, manage, isOwner: venue.viewer.isOwner, isAdmin: me.role === 'admin' };
 }

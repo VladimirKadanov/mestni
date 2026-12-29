@@ -98,7 +98,7 @@ function venueNotice(event: VenueEvent, to: Recipient, r: ReservationRow): Notic
             greeting(to),
             `You have a new reservation request for ${name}.`,
             details.join('\n'),
-            'Confirm or decline it in the Mestni app: venue page → Reservations. The guest is waiting for your answer.',
+            'Confirm or decline it in the Mestni app or on our website: venue page → Reservations. The guest is waiting for your answer.',
             'Please use the name and phone number only for this reservation.',
             'Mestni',
           ].join('\n\n'),
@@ -115,7 +115,7 @@ function venueNotice(event: VenueEvent, to: Recipient, r: ReservationRow): Notic
           greeting(to),
           `Имате нова заявка за резервация в ${name}.`,
           details.join('\n'),
-          'Потвърдете я или я откажете в приложението Местни: страницата на заведението → Резервации. Гостът чака отговора ви.',
+          'Потвърдете я или я откажете в приложението или на сайта на Местни: страницата на заведението → Резервации. Гостът чака отговора ви.',
           'Моля, използвайте името и телефона само за тази резервация.',
           'Местни',
         ].join('\n\n'),
@@ -152,8 +152,8 @@ function guestNotice(event: GuestEvent, r: ReservationRow): Notice {
     if (contact) text.push(contact);
     text.push(
       en
-        ? "If your plans change, please cancel in the app (Profile → My reservations) so the venue can give the table to someone else."
-        : 'Ако плановете ви се променят, моля, отменете резервацията в приложението (Профил → Моите резервации), за да може заведението да даде масата на друг.',
+        ? "If your plans change, please cancel in the app or on our website (Profile → My reservations) so the venue can give the table to someone else."
+        : 'Ако плановете ви се променят, моля, отменете резервацията в приложението или на сайта (Профил → Моите резервации), за да може заведението да даде масата на друг.',
     );
   }
   text.push(en ? 'Mestni' : 'Местни');

@@ -34,7 +34,7 @@ export function VenueCard({ venue: v, i18n, extra, rank }: { venue: VenueSummary
         {meta ? <p>{meta}</p> : null}
         {/* Chains have many places of one name: the street tells them apart. */}
         {v.address && meta !== v.address ? <p>{v.address}</p> : null}
-        <p>{v.score.reviewCount ? reviewCountLabel(v.score.reviewCount, t, locale) : t.venue.noScore}</p>
+        {v.score.reviewCount ? <p>{reviewCountLabel(v.score.reviewCount, t, locale)}</p> : null}
         {extra ? <div className="on-top">{extra}</div> : null}
       </div>
       <Score score={v.score} i18n={i18n} />
@@ -43,12 +43,13 @@ export function VenueCard({ venue: v, i18n, extra, rank }: { venue: VenueSummary
 }
 
 /** A picture with the score on it, for the places we want to show off. */
-export function VenueTile({ venue: v, i18n }: { venue: VenueSummary; i18n: I18n }) {
+export function VenueTile({ venue: v, i18n, rank }: { venue: VenueSummary; i18n: I18n; rank?: ReactNode }) {
   const { t, locale, to } = i18n;
   return (
     <article className="tile">
       <div className="tile-cover">
         <Cover venue={v} large />
+        {rank}
         <Score score={v.score} i18n={i18n} />
       </div>
       <h3>

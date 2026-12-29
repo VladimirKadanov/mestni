@@ -21,12 +21,14 @@ export default async function Report({ params }: Props) {
       <ActionForm action={reportReview.bind(null, locale, reviewId)} submit={t.report.send}>
         <fieldset className="stack-sm">
           <legend>{t.report.question}</legend>
-          {Object.entries(t.report.reasons).map(([value, label]) => (
-            <label key={value} className="row" style={{ minHeight: 44 }}>
-              <input type="radio" name="reason" value={value} required />
-              {label}
-            </label>
-          ))}
+          <div className="options tight">
+            {Object.entries(t.report.reasons).map(([value, label]) => (
+              <label key={value}>
+                <input type="radio" name="reason" value={value} required />
+                {label}
+              </label>
+            ))}
+          </div>
         </fieldset>
         <div className="field">
           <label htmlFor="note">{t.report.noteLabel}</label>

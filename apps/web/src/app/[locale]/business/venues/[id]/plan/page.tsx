@@ -3,7 +3,7 @@ import { fill } from '@/i18n/translate';
 import { longDate, sofiaISODate } from '@/lib/format';
 import { askForInvoice, manageBilling, payByCard, withdrawInvoice } from '~/actions/billing';
 import { ActionForm } from '~/components/ActionForm';
-import { ManageHead } from '~/components/ManageHead';
+import { ManageShell } from '~/components/ManageShell';
 import { WaitForPlan } from '~/components/WaitForPlan';
 import { authedCall, publicCall, requireMe } from '~/lib/api';
 import { money } from '~/lib/billing';
@@ -38,7 +38,8 @@ export default async function Plan({ params, searchParams }: Props) {
   const day = (iso: string) => longDate(iso, t);
   // Both the subscription that pays for the plan and one with an unpaid renewal.
   const byCard = s.source === 'card' || s.status === 'past_due';
-  const canBuy = !!v && !s.plan && !byCard;
+  const later = s.upcomingPlan;
+  const canBuy = !!v && !s.plan && !later && !byCard;
 
   const choose = (
     <fieldset className="stack-sm">
@@ -56,9 +57,8 @@ export default async function Plan({ params, searchParams }: Props) {
   );
 
   return (
-    <div className="wrap reading stack-lg">
+    <ManageShell venue={venue} current="/plan" title={p.title} i18n={i18n} hidden={!v}>
       <div className="stack-sm">
-        <ManageHead venue={venue} current="/plan" title={p.title} i18n={i18n} hidden={!v} />
         {checkout === 'success' ? (
           s.source === 'card' ? (
             <p className="msg good" role="status">
@@ -88,6 +88,7 @@ export default async function Plan({ params, searchParams }: Props) {
         ) : (
           <p>{p.none}</p>
         )}
+        {later ? <p className="msg good">{fill(p.upcoming, { from: day(later.startsOn), to: day(later.endsOn) })}</p> : null}
         {s.canManageBilling ? (
           <ActionForm action={manageBilling.bind(null, locale, id)} submit={p.manage} tone="second" />
         ) : byCard ? (
@@ -110,7 +111,7 @@ export default async function Plan({ params, searchParams }: Props) {
         ) : null}
       </section>
 
-      <section className="stack-sm">
+      <section className="stack">
         <h2>{p.paidTitle}</h2>
         <ul className="ticks">
           {p.includes.map((x) => (
@@ -166,6 +167,6 @@ export default async function Plan({ params, searchParams }: Props) {
           )}
         </>
       ) : null}
-    </div>
+    </ManageShell>
   );
 }

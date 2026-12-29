@@ -6,8 +6,10 @@ import { ApiError, errorMessage } from '@/lib/errors';
 import { looksLikeEmail } from '@/lib/format';
 import { authedCall, publicCall } from '~/lib/api';
 import { text, type FormState } from '~/lib/form';
-import { href, safeNext, withQuery } from '~/lib/routes';
-import { clearSession, getPendingSignIn, setPendingSignIn, setSession } from '~/lib/session';
+import { isLocale } from '~/lib/i18n';
+import { href, safeNext } from '~/lib/routes';
+import { clearSession, getPendingSignIn, setPendingSignIn } from '~/lib/session';
+import { finishSignIn } from '~/lib/signIn';
 import { actionI18n, signInIfNeeded } from './shared';
 
 export async function sendCode(locale: Locale, next: string, _: FormState, form: FormData): Promise<FormState> {
@@ -49,13 +51,7 @@ export async function verifyCode(locale: Locale, _: FormState, form: FormData): 
   } catch (err) {
     return { error: errorMessage(err, t), fields: ['code'] };
   }
-  await setSession(session.token, session.expiresAt);
-  // New accounts start in Bulgarian: remember the language they signed up in, for later emails.
-  if (session.isNewUser && lang !== session.user.locale) {
-    await authedCall((api) => api.PATCH('/v1/me', { body: { locale: lang } })).catch(() => {});
-  }
-  const next = safeNext(pending.next);
-  redirect(session.user.displayName ? next : withQuery(to('/welcome'), { next }));
+  redirect(await finishSignIn(session, lang, pending.next));
 }
 
 export async function saveName(locale: Locale, next: string, _: FormState, form: FormData): Promise<FormState> {
@@ -69,6 +65,20 @@ export async function saveName(locale: Locale, next: string, _: FormState, form:
     return { error: errorMessage(err, i18n.t), fields: ['displayName'] };
   }
   redirect(safeNext(next));
+}
+
+/** The language of our emails. The page itself follows its address. */
+export async function saveLanguage(locale: Locale, _: FormState, form: FormData): Promise<FormState> {
+  const i18n = actionI18n(locale);
+  const chosen = text(form, 'locale');
+  if (!isLocale(chosen)) return { error: i18n.t.errors.generic };
+  try {
+    await authedCall((api) => api.PATCH('/v1/me', { body: { locale: chosen } }));
+  } catch (err) {
+    signInIfNeeded(err, i18n, '/profile');
+    return { error: errorMessage(err, i18n.t) };
+  }
+  return { ok: i18n.w.form.saved };
 }
 
 export async function signOut(locale: Locale): Promise<FormState> {

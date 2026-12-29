@@ -1,5 +1,6 @@
 import { saveName } from '~/actions/auth';
 import { ActionForm } from '~/components/ActionForm';
+import { AuthPage } from '~/components/AuthPage';
 import { requireMe } from '~/lib/api';
 import { getI18n } from '~/lib/i18n';
 import { privateMeta } from '~/lib/meta';
@@ -11,11 +12,11 @@ export const generateMetadata = async ({ params }: Props) => privateMeta((await 
 
 /** Pick (or change) the name shown next to reviews. */
 export default async function Welcome({ params, searchParams }: Props) {
-  const { t, to, locale } = await getI18n(params);
+  const { t, w, to, locale } = await getI18n(params);
   const me = await requireMe(locale, '/welcome');
   const asked = one((await searchParams).next);
   return (
-    <div className="wrap narrow stack">
+    <AuthPage side={w.auth.side}>
       <h1>{t.displayName.title}</h1>
       <p>{t.displayName.intro}</p>
       <ActionForm action={saveName.bind(null, locale, asked ? safeNext(asked) : to('/profile'))} submit={t.displayName.continue}>
@@ -33,6 +34,6 @@ export default async function Welcome({ params, searchParams }: Props) {
           />
         </div>
       </ActionForm>
-    </div>
+    </AuthPage>
   );
 }

@@ -37,7 +37,7 @@ const bg = {
     cities: 'Градове',
     places: { one: '{count} място', other: '{count} места' } as Plural,
     top: 'Най-добри в {city}',
-    intro: 'Търсиш място в {city}? Хората, които са яли там, са го оценили вместо рекламите.',
+    intro: 'Ресторанти, механи и кафета в {city}, оценени от хора, които са яли там.',
     allCuisines: 'Виж всички места',
     trustTitle: 'Защо да вярваш на оценката',
     trust: [
@@ -68,6 +68,9 @@ const bg = {
     failed: 'Картата не можа да се зареди. Същите места ги има и като списък.',
     asList: 'Виж като списък',
     locate: 'Къде съм',
+    listed: 'Местата на картата',
+    results: 'Резултатите на карта',
+    where: 'Мястото на картата',
   },
   venue: {
     breadcrumb: 'Път до страницата',
@@ -85,7 +88,13 @@ const bg = {
     chooseDate: 'Дата на посещението',
     futureDate: 'Датата не може да е в бъдещето.',
   },
+  profile: {
+    settings: 'Настройки',
+    emailLanguage: 'Език на имейлите',
+  },
   auth: {
+    side: 'Пази любимите си места, пиши ревюта и резервирай маса.',
+    with: { google: 'Продължи с Google', apple: 'Продължи с Apple' },
     codeSentAgain: 'Изпратихме нов код.',
     nextStep: 'Продължи',
     signedInAs: 'Влезе като {email}',
@@ -113,6 +122,8 @@ const bg = {
     yourVenues: 'Твоите заведения',
     openPage: 'Страница',
     claims: 'Заявки за собственост',
+    aMonth: 'на месец',
+    orYear: 'или {price} на година',
     signIn: 'Вход за собственици',
   },
   offers: {
@@ -146,6 +157,7 @@ const bg = {
     pastDue: 'Последното плащане с картата не мина. Обнови картата си, за да продължи планът.',
     manage: 'Карта, фактури и прекратяване',
     manageElsewhere: 'Абонамента управлява собственикът, който го е платил.',
+    upcoming: 'Следващият план е включен от {from} до {to}.',
     after: 'Нов план можеш да избереш, когато този изтече.',
     chooseTitle: 'Избери план',
     intervals: { month: 'Месечен', year: 'Годишен' },
@@ -183,6 +195,10 @@ const bg = {
     seePlan: 'Към плана',
     paid: 'Готово, планът е активен. Благодарим!',
     cancelled: 'Плащането не беше завършено и картата ти не е таксувана.',
+  },
+  admin: {
+    overview: 'Преглед',
+    howTo: 'Нов план се включва от страницата на мястото: „Управление“ → „Планове“.',
   },
   legal: {
     draft: 'Проект: текстът още не е в сила и предстои юридически преглед.',
@@ -233,7 +249,7 @@ const en: WebStrings = {
     cities: 'Cities',
     places: { one: '{count} place', other: '{count} places' },
     top: 'Best in {city}',
-    intro: 'Looking for a place in {city}? The people who ate there have scored it, not the ads.',
+    intro: 'Restaurants, taverns and cafés in {city}, scored by people who ate there.',
     allCuisines: 'See all places',
     trustTitle: 'Why you can trust the score',
     trust: [
@@ -264,6 +280,9 @@ const en: WebStrings = {
     failed: 'The map could not load. The same places are also in a list.',
     asList: 'See as a list',
     locate: 'Where am I',
+    listed: 'Places on the map',
+    results: 'The results on a map',
+    where: 'The place on the map',
   },
   venue: {
     breadcrumb: 'Breadcrumb',
@@ -281,7 +300,13 @@ const en: WebStrings = {
     chooseDate: 'Date of the visit',
     futureDate: 'The date can’t be in the future.',
   },
+  profile: {
+    settings: 'Settings',
+    emailLanguage: 'Language of our emails',
+  },
   auth: {
+    side: 'Keep your favourite places, write reviews and book a table.',
+    with: { google: 'Continue with Google', apple: 'Continue with Apple' },
     codeSentAgain: 'We sent a new code.',
     nextStep: 'Continue',
     signedInAs: 'Signed in as {email}',
@@ -309,6 +334,8 @@ const en: WebStrings = {
     yourVenues: 'Your venues',
     openPage: 'Page',
     claims: 'Ownership claims',
+    aMonth: 'a month',
+    orYear: 'or {price} a year',
     signIn: 'Sign in as an owner',
   },
   offers: {
@@ -342,6 +369,7 @@ const en: WebStrings = {
     pastDue: 'The last card payment failed. Update your card to keep the plan.',
     manage: 'Card, invoices and cancelling',
     manageElsewhere: 'The subscription is managed by the owner who paid for it.',
+    upcoming: 'Your next plan is set from {from} to {to}.',
     after: 'You can choose a new plan when this one ends.',
     chooseTitle: 'Choose a plan',
     intervals: { month: 'Monthly', year: 'Yearly' },
@@ -379,6 +407,10 @@ const en: WebStrings = {
     seePlan: 'Go to the plan',
     paid: 'Done, the plan is active. Thank you!',
     cancelled: 'You did not finish the payment and your card was not charged.',
+  },
+  admin: {
+    overview: 'Overview',
+    howTo: 'To add a plan, open the venue’s page, then “Manage” → “Plans”.',
   },
   legal: {
     draft: 'Draft: this text is not in effect yet and is pending legal review.',

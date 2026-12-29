@@ -318,6 +318,27 @@ describe('Apple token revocation', () => {
     expect(again.json().isNewUser).toBe(true);
   });
 
+  it('uses the website as the client for a sign-in on the website', async () => {
+    calls.length = 0;
+    answer = okExchange('apple-web');
+    const redirectUri = 'https://mestni.example/api/auth/callback';
+    const res = await apple({
+      identityToken: await token('apple', { sub: 'apple-web', email: 'web@example.com', aud: 'bg.mestni.web' }),
+      authorizationCode: 'code-w',
+      redirectUri,
+    });
+    expect(res.statusCode).toBe(200);
+    const exchange = calls[0]!.form;
+    expect(exchange.get('client_id')).toBe('bg.mestni.web');
+    expect(exchange.get('redirect_uri')).toBe(redirectUri);
+    await jwtVerify(exchange.get('client_secret')!, clientPublicKey, { subject: 'bg.mestni.web' });
+
+    calls.length = 0;
+    await ctx.app.inject({ method: 'DELETE', url: '/v1/me', headers: bearer(res.json().token) });
+    expect(calls[0]!.url).toBe('https://appleid.apple.com/auth/revoke');
+    expect(calls[0]!.form.get('client_id')).toBe('bg.mestni.web');
+  });
+
   it('signs in even when the code exchange fails or is for another account', async () => {
     answer = async () => new Response('{"error":"invalid_grant"}', { status: 400 });
     const failed = await apple({ identityToken: await token('apple', { sub: 'apple-x', email: 'x@example.com' }), authorizationCode: 'bad' });

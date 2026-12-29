@@ -84,8 +84,8 @@ export function meRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: Maile
         `delete from auth_email_codes where email = (select email from profiles where id = $1)`,
         [auth.profileId],
       );
-      const apple = await tx.query<{ subject: string; refresh_token: Buffer }>(
-        `select subject, refresh_token from auth_identities
+      const apple = await tx.query<{ subject: string; refresh_token: Buffer; refresh_client_id: string | null }>(
+        `select subject, refresh_token, refresh_client_id from auth_identities
           where profile_id = $1 and provider = 'apple' and refresh_token is not null`,
         [auth.profileId],
       );

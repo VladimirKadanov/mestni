@@ -2,8 +2,10 @@ import { notFound } from 'next/navigation';
 import { fill, plural } from '@/i18n/translate';
 import { listName, venueName } from '@/lib/format';
 import { deleteList, renameList, setInList } from '~/actions/lists';
+import { AccountShell } from '~/components/AccountShell';
 import { ActionForm } from '~/components/ActionForm';
 import { Link } from '~/components/Link';
+import { Stitch } from '~/components/Stitch';
 import { VenueCard } from '~/components/VenueCard';
 import { authedCall, pageOr, requireMe } from '~/lib/api';
 import { getI18n } from '~/lib/i18n';
@@ -19,7 +21,7 @@ export default async function ListPage({ params, searchParams }: Props) {
   const { t, w, to, locale } = i18n;
   const { listId } = await params;
   const path = `/lists/${listId}`;
-  await requireMe(locale, path);
+  const me = await requireMe(locale, path);
   const lists = await authedCall((api) => api.GET('/v1/me/lists', { params: { query: {} } }));
   const list = lists.items.find((l) => l.id === listId);
   if (!list) notFound();
@@ -33,7 +35,7 @@ export default async function ListPage({ params, searchParams }: Props) {
   );
   const name = listName(list, t);
   return (
-    <div className="wrap stack-lg">
+    <AccountShell me={me} current="lists" i18n={i18n}>
       <header className="stack-sm">
         <p className="crumbs">
           <Link href={to('/lists')}>{t.lists.title}</Link>
@@ -65,7 +67,13 @@ export default async function ListPage({ params, searchParams }: Props) {
           ))}
         </ul>
       ) : (
-        <p>{t.lists.empty}</p>
+        <div className="empty">
+          <Stitch seed={listId} />
+          <p>{t.lists.empty}</p>
+          <Link className="btn" href={to('/search')}>
+            {t.rankings.findPlaces}
+          </Link>
+        </div>
       )}
       {page.nextCursor ? (
         <p>
@@ -90,6 +98,6 @@ export default async function ListPage({ params, searchParams }: Props) {
           />
         </section>
       ) : null}
-    </div>
+    </AccountShell>
   );
 }

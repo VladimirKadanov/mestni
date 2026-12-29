@@ -37,6 +37,8 @@ export class EmailMissing extends Error {}
 export interface VerifiedIdentity {
   subject: string;
   email: string;
+  /** Which of our clients the token was issued to: the app, or the website. */
+  audience: string;
 }
 
 const sha256Hex = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -78,7 +80,8 @@ export async function verifyIdentityToken(
   const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '';
   const verified = payload.email_verified === true || payload.email_verified === 'true';
   if (!email || email.length > 254 || !verified) throw new EmailMissing();
-  return { subject: payload.sub, email };
+  const audience = opts.audiences.find((a) => (Array.isArray(payload.aud) ? payload.aud.includes(a) : payload.aud === a))!;
+  return { subject: payload.sub, email, audience };
 }
 
 // ---------------------------------------------------------------------------
@@ -135,7 +138,9 @@ async function postForm(http: typeof fetch, url: string, form: Record<string, st
 }
 
 /**
- * Exchanges the app's one-time authorization code for a refresh token.
+ * Exchanges the one-time authorization code for a refresh token. `cfg.clientId`
+ * must be the client the code was issued to; a code from the website also needs
+ * the return URL it was sent to.
  * Throws on any failure; the caller logs it and signs the user in anyway.
  */
 export async function exchangeAppleCode(
@@ -143,12 +148,14 @@ export async function exchangeAppleCode(
   cfg: AppleRevocationConfig,
   code: string,
   subject: string,
+  redirectUri?: string,
 ): Promise<string> {
   const res = await postForm(http, `${APPLE_ISSUER}/auth/token`, {
     client_id: cfg.clientId,
     client_secret: await appleClientSecret(cfg),
     code,
     grant_type: 'authorization_code',
+    ...(redirectUri ? { redirect_uri: redirectUri } : {}),
   });
   if (!res.ok) throw new Error(`Apple token endpoint answered ${res.status}`);
   const body = (await res.json()) as { refresh_token?: unknown; id_token?: unknown };
@@ -175,7 +182,7 @@ export async function revokeAppleToken(http: typeof fetch, cfg: AppleRevocationC
 export async function revokeAppleTokens(
   cfg: Config,
   identity: IdentityDeps,
-  tokens: { subject: string; refresh_token: Buffer }[],
+  tokens: { subject: string; refresh_token: Buffer; refresh_client_id: string | null }[],
   log: FastifyBaseLogger,
 ) {
   for (const t of tokens) {
@@ -185,7 +192,8 @@ export async function revokeAppleTokens(
     }
     try {
       const refresh = decryptRefreshToken(cfg.AUTH_CODE_SECRET, `apple:${t.subject}`, t.refresh_token);
-      await revokeAppleToken(identity.fetch, cfg.appleRevocation, refresh);
+      const clientId = t.refresh_client_id ?? cfg.appleRevocation.clientId;
+      await revokeAppleToken(identity.fetch, { ...cfg.appleRevocation, clientId }, refresh);
     } catch (err) {
       log.warn({ reason: (err as Error).message }, 'could not revoke Apple token');
     }

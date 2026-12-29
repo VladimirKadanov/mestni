@@ -111,7 +111,7 @@ export default async function Layout({ children, params }: Props) {
           </header>
           <main id="main">{children}</main>
           <footer className="site-foot">
-            <Stitch seed="mestni" ground="pine" band className="frieze" />
+            <Stitch seed="mestni3" ground="pine" band className="frieze" />
             <div className="wrap">
               <div className="stack-sm">
                 <p className="brand">

@@ -1,8 +1,10 @@
 import { fill } from '@/i18n/translate';
+import { MAX_DECISION_NOTE } from '@/lib/owner';
 import { MAX_OFFER_BODY, MAX_OFFER_TITLE, newOfferDraft, offerDates, offerTone, type OfferDraft } from '@/lib/revenue';
+import { hideOffer, restoreOffer } from '~/actions/admin';
 import { deleteOffer, saveOffer } from '~/actions/manage';
 import { ActionForm } from '~/components/ActionForm';
-import { ManageHead, NeedsPlan } from '~/components/ManageHead';
+import { ManageShell, NeedsPlan } from '~/components/ManageShell';
 import { getI18n, type I18n } from '~/lib/i18n';
 import { loadManaged } from '~/lib/manage';
 import { privateMeta } from '~/lib/meta';
@@ -13,13 +15,12 @@ export const generateMetadata = async ({ params }: Props) => privateMeta((await 
 
 export default async function ManageOffers({ params }: Props) {
   const i18n = await getI18n(params);
-  const { t, locale } = i18n;
-  const { venue, manage } = await loadManaged(i18n, (await params).id, '/offers');
+  const { t, w, locale } = i18n;
+  const { venue, manage, isAdmin } = await loadManaged(i18n, (await params).id, '/offers');
   const m = t.manageOffers;
   const hasPlan = manage.plan != null;
   return (
-    <div className="wrap reading stack-lg">
-      <ManageHead venue={venue} current="/offers" title={t.manage.offers} i18n={i18n} />
+    <ManageShell venue={venue} current="/offers" title={t.manage.offers} i18n={i18n} pending={manage.pendingReservations}>
       {hasPlan ? (
         <details className="card" open={!manage.offers.length}>
           <summary>
@@ -41,7 +42,10 @@ export default async function ManageOffers({ params }: Props) {
           <p className="quiet">{offerDates(o, t)}</p>
           {o.body ? <p className="lines">{o.body}</p> : null}
           {o.status === 'hidden' ? (
-            <p className="msg">{fill(m.hiddenBecause, { reason: o.hiddenReason ?? '' })}</p>
+            <>
+              <p className="msg">{fill(m.hiddenBecause, { reason: o.hiddenReason ?? '' })}</p>
+              {isAdmin ? <ActionForm action={restoreOffer.bind(null, locale, venue.id, o.id)} submit={m.restore} tone="second" /> : null}
+            </>
           ) : (
             <>
               {!hasPlan && o.status !== 'ended' ? <p className="small quiet">{m.notShown}</p> : null}
@@ -57,11 +61,27 @@ export default async function ManageOffers({ params }: Props) {
                 tone="link"
                 confirm={`${m.deleteTitle}\n\n${m.deleteBody}`}
               />
+              {isAdmin && o.status !== 'ended' ? (
+                <details>
+                  <summary>{m.hide}</summary>
+                  <div className="under">
+                    <ActionForm action={hideOffer.bind(null, locale, venue.id, o.id)} submit={m.hide} busy={w.form.working} tone="second">
+                      <div className="field">
+                        <label htmlFor={`why-${o.id}`}>{m.hideExplain}</label>
+                        <textarea className="input short" id={`why-${o.id}`} name="explanation" maxLength={MAX_DECISION_NOTE} required aria-describedby={`why-hint-${o.id}`} />
+                        <p className="small quiet" id={`why-hint-${o.id}`}>
+                          {m.hideHint}
+                        </p>
+                      </div>
+                    </ActionForm>
+                  </div>
+                </details>
+              ) : null}
             </>
           )}
         </article>
       ))}
-    </div>
+    </ManageShell>
   );
 }
 

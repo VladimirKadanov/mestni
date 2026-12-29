@@ -61,7 +61,7 @@ export function claimApprovedNotice(c: ClaimNoticeContext): Notice {
       text: [
         `Hello${c.displayName ? ` ${c.displayName}` : ''},`,
         `We have approved your claim: the profile of ${c.venueName} on Mestni is now linked to your account, and the venue page shows that it is confirmed by the owner.`,
-        'In the app you can now update the phone number, website, opening hours, price level and menu link, and reply publicly to reviews. Replies are shown as the venue\'s answer, without your name.',
+        'In the app or on our website you can now update the phone number, website, opening hours, price level and menu link, and reply publicly to reviews. Replies are shown as the venue\'s answer, without your name.',
         `As an owner you may not review your own venue (terms of use, section 3, rule 3): ${terms}`,
         ...(c.note ? [`Note from our team: ${c.note}`] : []),
         `Questions? Reply to this email or write to ${c.contactEmail}.`,
@@ -74,7 +74,7 @@ export function claimApprovedNotice(c: ClaimNoticeContext): Notice {
     text: [
       `Здравейте${c.displayName ? `, ${c.displayName}` : ''},`,
       `Одобрихме заявката ви: профилът на ${c.venueName} в Местни вече е свързан с вашия профил, а на страницата на заведението пише, че е потвърдено от собственика.`,
-      'От приложението вече можете да променяте телефона, уебсайта, работното време, ценовото ниво и линка към менюто, както и да отговаряте публично на ревютата. Отговорите се показват от името на заведението, без вашето име.',
+      'От приложението или сайта вече можете да променяте телефона, уебсайта, работното време, ценовото ниво и линка към менюто, както и да отговаряте публично на ревютата. Отговорите се показват от името на заведението, без вашето име.',
       `Като собственик не можете да пишете ревюта за своето заведение (условия за ползване, раздел 3, правило 3): ${terms}`,
       ...(c.note ? [`Бележка от нашия екип: ${c.note}`] : []),
       `Имате въпроси? Отговорете на този имейл или пишете на ${c.contactEmail}.`,
