@@ -328,7 +328,7 @@ function ReviewForm({ venue }: { venue: VenueDetail }) {
           onPress={() => submit()}
         />
       )}
-      {existing && phase === 'idle' ? (
+      {existing && (phase === 'idle' || (phase === 'failed' && !failedCount && !deleteError)) ? (
         <Button label={t.review.delete} variant="ghost" loading={remove.isPending} onPress={confirmDelete} />
       ) : null}
       {remove.error ? (

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { DEFAULT_NEAR_RADIUS_M, NEAR_RADII_M, roundCoord } from './geo';
 import { useLocation } from './location';
 import { usePrefs } from './prefs';
@@ -27,6 +27,8 @@ export function useNearMe(): NearMe {
   const { city } = usePrefs();
   const [onIn, setOnIn] = useState<string | null>(null);
   const on = onIn === city;
+  // Coming back to the first city later doesn't bring it back.
+  useEffect(() => setOnIn((prev) => (prev === city ? prev : null)), [city]);
   const [radiusM, setRadiusM] = useState<number>(DEFAULT_NEAR_RADIUS_M);
 
   const turnOn = useCallback(() => {

@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useIsFocused } from 'expo-router/react-navigation';
 import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import MapView, { Marker, PROVIDER_DEFAULT, PROVIDER_GOOGLE, type Details, type Region } from 'react-native-maps';
@@ -37,6 +38,7 @@ function NativeVenueMap({ cuisine, onClearCuisine }: VenueMapProps) {
   const { center: cityCenter, slug: city } = useCityCenter();
   const mapRef = useRef<MapView>(null);
   const userMoved = useRef(false);
+  const focused = useIsFocused();
   const shownCity = useRef(city);
   const center = useRef(cityCenter);
   center.current = cityCenter;
@@ -60,6 +62,8 @@ function NativeVenueMap({ cuisine, onClearCuisine }: VenueMapProps) {
   useEffect(() => {
     // Another city was chosen, here or on another tab: go there, wherever the map is now.
     if (shownCity.current !== city) {
+      // A map that is off screen may ignore the move: do it when it is back.
+      if (!focused) return;
       shownCity.current = city;
       userMoved.current = true;
       setSelected(null);
@@ -70,7 +74,7 @@ function NativeVenueMap({ cuisine, onClearCuisine }: VenueMapProps) {
     // once, unless the person has moved the map or is in that city themselves.
     const here = location.coords != null && isAroundCity(location.coords, cityCenter);
     if (!userMoved.current && !here) moveTo(cityCenter, START_RADIUS_M, 0);
-  }, [city, cityCenter.lat, cityCenter.lng]);
+  }, [city, focused, cityCenter.lat, cityCenter.lng]);
 
   // Permission given earlier: start where the person is, without asking
   // anything. Not when they chose a city they are not in.

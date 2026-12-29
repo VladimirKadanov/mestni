@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { Button, Card, Text, colors, space } from '@mestni/ui';
 import { LocationNotice } from '@/components/LocationNotice';
@@ -25,6 +25,7 @@ export function MapListFallback({ cuisine, onClearCuisine, note }: VenueMapProps
   // Ends with a change of city, like Near me.
   const [aroundMeIn, setAroundMeIn] = useState<string | null>(null);
   const aroundMe = aroundMeIn === slug;
+  useEffect(() => setAroundMeIn((prev) => (prev === slug ? prev : null)), [slug]);
 
   const mine = aroundMe && location.coords ? location.coords : null;
   const area = areaAround(mine ?? cityCenter, DEFAULT_NEAR_RADIUS_M);
