@@ -254,6 +254,22 @@ describe('paying by card', () => {
     await call('POST', '/v1/admin/venues/{venueId}/plans', admin, 201, { body: { ...body, startsOn: inDays(31) } });
   });
 
+  it('shows a plan that starts on a later day', async () => {
+    const plan = (startsOn: string, endsOn: string) =>
+      call('POST', '/v1/admin/venues/{venueId}/plans', admin, 201, { body: { startsOn, endsOn, source: 'invoice' } });
+    expect((await state()).upcomingPlan).toBeNull();
+    await plan(inDays(10), inDays(20));
+    expect(await state()).toMatchObject({ plan: null, status: 'none', upcomingPlan: { startsOn: inDays(10), endsOn: inDays(20) } });
+    // Its renewal, added early, is part of it.
+    await plan(inDays(21), inDays(30));
+    expect(await state()).toMatchObject({ upcomingPlan: { startsOn: inDays(10), endsOn: inDays(30) } });
+    await plan(inDays(0), inDays(5));
+    expect(await state()).toMatchObject({ plan: { endsOn: inDays(5) }, upcomingPlan: { startsOn: inDays(10) } });
+    // Without a gap they are one plan.
+    await plan(inDays(6), inDays(9));
+    expect(await state()).toMatchObject({ plan: { endsOn: inDays(30) }, upcomingPlan: null });
+  });
+
   it('follows failed renewals, cancellation and a new start', async () => {
     const id = await subscribe();
     const sub = stripe.subscriptions.get(id)!;

@@ -59,6 +59,26 @@ export async function loadActivePlan(db: Queryable, venueId: string): Promise<Ac
   return p ? { startsOn: p.starts_on, endsOn: p.ends_on, includesHighlight: p.includes_highlight, source: p.source } : null;
 }
 
+/** The next plan switched on for a later day than `after` (the last day of today's plan), back-to-back periods as one. */
+export async function loadUpcomingPlan(db: Queryable, venueId: string, after: string | null): Promise<Omit<ActivePlan, 'source'> | null> {
+  const { rows } = await db.query<{ starts_on: string; ends_on: string; includes_highlight: boolean }>(
+    `with recursive next as (
+       select starts_on, ends_on, includes_highlight from venue_plans
+        where restaurant_id = $1 and ended_at is null and starts_on > greatest(today_sofia(), $2::date)
+        order by starts_on limit 1
+     ), chain as (
+       select ends_on from next
+       union all
+       select n.ends_on from chain c join venue_plans n
+         on n.restaurant_id = $1 and n.ended_at is null and n.starts_on = c.ends_on + 1
+     )
+     select starts_on, (select max(ends_on) from chain) as ends_on, includes_highlight from next`,
+    [venueId, after],
+  );
+  const p = rows[0];
+  return p ? { startsOn: p.starts_on, endsOn: p.ends_on, includesHighlight: p.includes_highlight } : null;
+}
+
 export interface Recipient {
   email: string;
   display_name: string | null;
@@ -117,7 +137,7 @@ export function planStartedNotice(
       text: [
         greeting(r),
         `${name} has a paid plan on Mestni from ${from} to ${to}, both days included.`,
-        `${later ? 'From then on' : 'From now on'} you can publish offers and accept reservation requests on the venue page in the app.${plan.includesHighlight ? ' The venue is also shown in the highlighted position in its city, labeled as advertising.' : ''}`,
+        `${later ? 'From then on' : 'From now on'} you can publish offers and accept reservation requests: in the app or on our website, from the venue page.${plan.includesHighlight ? ' The venue is also shown in the highlighted position in its city, labeled as advertising.' : ''}`,
         "The plan never changes the venue's score, its reviews or its place in the rankings.",
         `The plan does not renew by itself. Questions? Reply to this email or write to ${cfg.CONTACT_EMAIL}.`,
         'Mestni',
@@ -129,7 +149,7 @@ export function planStartedNotice(
     text: [
       greeting(r),
       `${name} има платен план в Местни от ${from} до ${to} включително.`,
-      `${later ? 'От тази дата' : 'Вече'} можете да публикувате оферти и да приемате заявки за резервации от страницата на заведението в приложението.${plan.includesHighlight ? ' Заведението се показва и на откроена позиция в своя град, обозначена като реклама.' : ''}`,
+      `${later ? 'От тази дата' : 'Вече'} можете да публикувате оферти и да приемате заявки за резервации от страницата на заведението, в приложението или на сайта ни.${plan.includesHighlight ? ' Заведението се показва и на откроена позиция в своя град, обозначена като реклама.' : ''}`,
       'Планът никога не променя оценката на заведението, ревютата му или мястото му в класациите.',
       `Планът не се подновява автоматично. Имате въпроси? Отговорете на този имейл или пишете на ${cfg.CONTACT_EMAIL}.`,
       'Местни',
@@ -198,7 +218,7 @@ export function invoiceRequestedNotice(
         `Адрес: ${q.address}`,
         `Имейл за фактурата: ${q.email}`,
       ].join('\n'),
-      'Изпратете фактурата, а след като бъде платена, включете плана от приложението: Профил → Администрация → Платени планове.',
+      'Изпратете фактурата, а след като бъде платена, включете плана от приложението или сайта: Профил → Администрация → Платени планове.',
     ].join('\n\n'),
   };
 }

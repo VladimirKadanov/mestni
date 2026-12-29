@@ -1,14 +1,16 @@
 import { notFound } from 'next/navigation';
 import { fill, plural } from '@/i18n/translate';
 import { listName, venueName } from '@/lib/format';
-import { deleteList, renameList, setInList } from '~/actions/lists';
+import { deleteList, putBack, renameList, takeOut } from '~/actions/lists';
+import { AccountShell } from '~/components/AccountShell';
 import { ActionForm } from '~/components/ActionForm';
 import { Link } from '~/components/Link';
+import { Stitch } from '~/components/Stitch';
 import { VenueCard } from '~/components/VenueCard';
 import { authedCall, pageOr, requireMe } from '~/lib/api';
 import { getI18n } from '~/lib/i18n';
 import { privateMeta } from '~/lib/meta';
-import { one, withQuery } from '~/lib/routes';
+import { isUuid, one, withQuery } from '~/lib/routes';
 
 type Props = PageProps<'/[locale]/lists/[listId]'>;
 
@@ -19,11 +21,13 @@ export default async function ListPage({ params, searchParams }: Props) {
   const { t, w, to, locale } = i18n;
   const { listId } = await params;
   const path = `/lists/${listId}`;
-  await requireMe(locale, path);
+  const me = await requireMe(locale, path);
   const lists = await authedCall((api) => api.GET('/v1/me/lists', { params: { query: {} } }));
   const list = lists.items.find((l) => l.id === listId);
   if (!list) notFound();
-  const cursor = one((await searchParams).cursor);
+  const query = await searchParams;
+  const cursor = one(query.cursor);
+  const removed = one(query.removed);
   const page = await pageOr(
     cursor,
     to(path),
@@ -33,7 +37,7 @@ export default async function ListPage({ params, searchParams }: Props) {
   );
   const name = listName(list, t);
   return (
-    <div className="wrap stack-lg">
+    <AccountShell me={me} current="lists" i18n={i18n}>
       <header className="stack-sm">
         <p className="crumbs">
           <Link href={to('/lists')}>{t.lists.title}</Link>
@@ -41,6 +45,12 @@ export default async function ListPage({ params, searchParams }: Props) {
         <h1>{name}</h1>
         <p className="quiet">{plural(t.lists.count, list.itemCount, locale)}</p>
       </header>
+      {removed && isUuid(removed) && !page.items.some((v) => v.id === removed) ? (
+        <div className="msg good undo" role="status">
+          {fill(t.toast.removedFromList, { list: name })}
+          <ActionForm action={putBack.bind(null, locale, removed, listId)} submit={t.common.undo} tone="link" />
+        </div>
+      ) : null}
       {page.items.length ? (
         <ul className="venues">
           {page.items.map((v) => (
@@ -48,9 +58,10 @@ export default async function ListPage({ params, searchParams }: Props) {
               <VenueCard
                 venue={v}
                 i18n={i18n}
+                heading="h2"
                 extra={
                   <ActionForm
-                    action={setInList.bind(null, locale, v.id, listId, false, path)}
+                    action={takeOut.bind(null, locale, v.id, listId)}
                     submit={
                       <>
                         <span aria-hidden="true">{t.lists.remove}</span>
@@ -65,7 +76,13 @@ export default async function ListPage({ params, searchParams }: Props) {
           ))}
         </ul>
       ) : (
-        <p>{t.lists.empty}</p>
+        <div className="empty">
+          <Stitch seed={listId} />
+          <p>{t.lists.empty}</p>
+          <Link className="btn" href={to('/search')}>
+            {t.rankings.findPlaces}
+          </Link>
+        </div>
       )}
       {page.nextCursor ? (
         <p>
@@ -90,6 +107,6 @@ export default async function ListPage({ params, searchParams }: Props) {
           />
         </section>
       ) : null}
-    </div>
+    </AccountShell>
   );
 }

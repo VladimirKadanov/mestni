@@ -1,9 +1,11 @@
 import 'server-only';
+import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { ApiError } from '@/lib/errors';
 import type { City, CuisineWithCount, VenueDetail } from '@/lib/types';
 import { publicCall, viewerCall } from './api';
+import { CITY_COOKIE } from './city';
 import { isUuid } from './routes';
 
 /** Small answers that rarely change, kept in memory so every page doesn't ask again. */
@@ -34,10 +36,11 @@ export async function findCity(slug: string | undefined): Promise<City | null> {
   return (await getCities()).find((c) => c.slug === slug) ?? null;
 }
 
-/** The city for pages without one in the address: the first the API lists as Sofia, else the first. */
+/** The city for pages without one in the address: the one the visitor chose last, else Sofia, else the first. */
 export async function defaultCity(): Promise<City> {
   const all = await getCities();
-  const city = all.find((c) => c.slug === 'sofia') ?? all[0];
+  const chosen = (await cookies()).get(CITY_COOKIE)?.value;
+  const city = all.find((c) => c.slug === chosen) ?? all.find((c) => c.slug === 'sofia') ?? all[0];
   if (!city) notFound();
   return city;
 }

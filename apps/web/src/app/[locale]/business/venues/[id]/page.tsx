@@ -3,7 +3,7 @@ import { formatInteger, shortDay } from '@/lib/format';
 import { STATS_PERIODS, statRows } from '@/lib/revenue';
 import type { VenueStats } from '@/lib/types';
 import { Link } from '~/components/Link';
-import { ManageHead } from '~/components/ManageHead';
+import { ManageShell } from '~/components/ManageShell';
 import { authedCall } from '~/lib/api';
 import { getI18n, type I18n } from '~/lib/i18n';
 import { loadManaged, manageHref } from '~/lib/manage';
@@ -22,8 +22,7 @@ export default async function Statistics({ params, searchParams }: Props) {
   const days = STATS_PERIODS.find((d) => d === asked) ?? 30;
   const stats = await authedCall((api) => api.GET('/v1/venues/{venueId}/stats', { params: { path: { venueId: venue.id }, query: { days } } }));
   return (
-    <div className="wrap reading stack-lg">
-      <ManageHead venue={venue} current="" title={t.manage.stats} i18n={i18n} />
+    <ManageShell venue={venue} current="" title={t.manage.stats} i18n={i18n} pending={manage.pendingReservations}>
       {manage.pendingReservations ? (
         <p className="msg">
           <Link href={to(manageHref(venue.id, '/reservations'))}>{plural(t.manage.pending, manage.pendingReservations, locale)}</Link>
@@ -36,8 +35,7 @@ export default async function Statistics({ params, searchParams }: Props) {
           </Link>
         ))}
       </nav>
-      <Daily daily={stats.daily} i18n={i18n} />
-      <dl className="card stats">
+      <dl className="kpis">
         {statRows(stats.totals, stats.previousTotals).map((key) => (
           <div key={key}>
             <dt>{t.stats[key]}</dt>
@@ -48,9 +46,10 @@ export default async function Statistics({ params, searchParams }: Props) {
           </div>
         ))}
       </dl>
+      <Daily daily={stats.daily} i18n={i18n} />
       <p>{plural(t.stats.savedBy, stats.savedByTotal, locale)}</p>
       <p className="small quiet">{t.stats.note}</p>
-    </div>
+    </ManageShell>
   );
 }
 

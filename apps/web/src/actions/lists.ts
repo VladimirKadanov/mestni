@@ -26,6 +26,19 @@ export async function setInList(locale: Locale, venueId: string, listId: string,
   return {};
 }
 
+/** From the list's own page, which then offers to undo it. */
+export async function takeOut(locale: Locale, venueId: string, listId: string): Promise<FormState> {
+  const failed = await setInList(locale, venueId, listId, false, `/lists/${listId}`);
+  if (failed.error) return failed;
+  redirect(actionI18n(locale).to(`/lists/${listId}?removed=${venueId}`));
+}
+
+export async function putBack(locale: Locale, venueId: string, listId: string): Promise<FormState> {
+  const failed = await setInList(locale, venueId, listId, true, `/lists/${listId}`);
+  if (failed.error) return failed;
+  redirect(actionI18n(locale).to(`/lists/${listId}`));
+}
+
 export async function createList(locale: Locale, venueId: string | null, _: FormState, form: FormData): Promise<FormState> {
   const i18n = actionI18n(locale);
   const name = text(form, 'name');

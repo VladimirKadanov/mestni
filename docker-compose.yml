@@ -93,6 +93,9 @@ services:
     environment:
       API_URL: http://api:3000
       SITE_URL: ${SITE_URL:-http://localhost:3001}
+      # Buttons for Google and Apple sign-in; empty hides them.
+      GOOGLE_WEB_CLIENT_ID: ${GOOGLE_WEB_CLIENT_ID:-}
+      APPLE_WEB_CLIENT_ID: ${APPLE_WEB_CLIENT_ID:-}
     ports:
       - "127.0.0.1:${WEB_PORT:-3001}:3001"
 

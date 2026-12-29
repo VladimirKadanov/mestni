@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { fill } from '@/i18n/translate';
 import { resendCode, verifyCode } from '~/actions/auth';
 import { ActionForm } from '~/components/ActionForm';
+import { AuthPage } from '~/components/AuthPage';
 import { Link } from '~/components/Link';
 import { getI18n } from '~/lib/i18n';
 import { privateMeta } from '~/lib/meta';
@@ -17,7 +18,7 @@ export default async function Code({ params }: Props) {
   const pending = await getPendingSignIn();
   if (!pending) redirect(to('/sign-in'));
   return (
-    <div className="wrap narrow stack">
+    <AuthPage side={w.auth.side}>
       <h1>{t.auth.codeTitle}</h1>
       <p>{fill(t.auth.codeIntro, { email: pending.email })}</p>
       <ActionForm action={verifyCode.bind(null, locale)} submit={t.auth.verify} busy={w.form.working}>
@@ -26,10 +27,12 @@ export default async function Code({ params }: Props) {
           <input className="input code" id="code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} required autoFocus />
         </div>
       </ActionForm>
-      <ActionForm action={resendCode.bind(null, locale)} submit={t.auth.resend} tone="link" />
-      <p>
-        <Link href={withQuery(to('/sign-in'), { next: pending.next })}>{t.auth.changeEmail}</Link>
-      </p>
-    </div>
+      <div className="row between">
+        <ActionForm action={resendCode.bind(null, locale)} submit={t.auth.resend} tone="link" />
+        <Link className="link-btn" href={withQuery(to('/sign-in'), { next: pending.next })}>
+          {t.auth.changeEmail}
+        </Link>
+      </div>
+    </AuthPage>
   );
 }

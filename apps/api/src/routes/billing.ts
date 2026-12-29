@@ -11,6 +11,7 @@ import {
   invoiceRequestedNotice,
   invoiceWithdrawnNotice,
   loadActivePlan,
+  loadUpcomingPlan,
   requireVenueManager,
   sendNotices,
   type Recipient,
@@ -136,11 +137,13 @@ export function billingRoutes(app: FastifyInstance, deps: RouteDeps & { mailer: 
         [venueId],
       ),
     ]);
+    const upcoming = await loadUpcomingPlan(db, venueId, plan?.endsOn ?? null);
     const s = sub.rows[0];
     // Live in our books or not, an unpaid subscription still needs a new card.
     const pastDue = s?.status === 'past_due' || s?.status === 'unpaid';
     return {
       plan: plan && { startsOn: plan.startsOn, endsOn: plan.endsOn, includesHighlight: plan.includesHighlight },
+      upcomingPlan: upcoming,
       source: plan?.source ?? null,
       status: pastDue ? 'past_due' : plan ? 'active' : s && s.status !== 'incomplete' ? 'canceled' : 'none',
       interval: s?.billing_interval ?? null,

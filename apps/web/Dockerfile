@@ -18,6 +18,8 @@ RUN pnpm --filter @mestni/web build
 
 FROM node:24-alpine
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3001 HOSTNAME=0.0.0.0
+# "Today" and "yesterday" are said by the clock in Bulgaria.
+ENV TZ=Europe/Sofia
 WORKDIR /repo
 COPY --from=build /repo/apps/web/.next/standalone ./
 COPY --from=build /repo/apps/web/.next/static apps/web/.next/static

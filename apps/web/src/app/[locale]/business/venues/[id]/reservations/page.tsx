@@ -6,7 +6,7 @@ import type { VenueReservation } from '@/lib/types';
 import { answerReservation, saveReservationSettings } from '~/actions/manage';
 import { ActionForm } from '~/components/ActionForm';
 import { Link } from '~/components/Link';
-import { ManageHead, NeedsPlan } from '~/components/ManageHead';
+import { ManageShell, NeedsPlan } from '~/components/ManageShell';
 import { Reservation, scopeOf } from '~/components/Reservation';
 import { authedCall } from '~/lib/api';
 import { getI18n, type I18n } from '~/lib/i18n';
@@ -39,8 +39,7 @@ export default async function ManageReservations({ params, searchParams }: Props
   const toCall = list?.items.find((r) => r.id === one(query.call));
 
   return (
-    <div className="wrap reading stack-lg">
-      <ManageHead venue={venue} current="/reservations" title={t.manage.reservations} i18n={i18n} />
+    <ManageShell venue={venue} current="/reservations" title={t.manage.reservations} i18n={i18n} pending={manage.pendingReservations}>
       {toCall ? (
         <p className="msg" role="alert">
           {m.emailFailed} {toCall.guestName}, <a href={phoneHref(toCall.guestPhone)}>{toCall.guestPhone}</a>
@@ -94,7 +93,7 @@ export default async function ManageReservations({ params, searchParams }: Props
           ) : null}
         </section>
       ) : null}
-    </div>
+    </ManageShell>
   );
 }
 
@@ -120,7 +119,7 @@ function Answer({ reservation: r, venueId, i18n }: { reservation: VenueReservati
   const m = t.manageReservations;
   const pending = r.status === 'pending';
   const form = (answer: 'confirm' | 'decline', label: string, submit: string) => (
-    <details>
+    <details className={answer === 'confirm' ? 'main' : undefined}>
       <summary>{answer === 'confirm' ? m.confirm : pending ? m.decline : m.cancelConfirmed}</summary>
       <div className="under">
         <ActionForm action={answerReservation.bind(null, locale, venueId, r.id, answer)} submit={submit} tone={answer === 'confirm' ? 'primary' : 'second'}>
@@ -136,9 +135,9 @@ function Answer({ reservation: r, venueId, i18n }: { reservation: VenueReservati
     </details>
   );
   return (
-    <>
+    <div className="acts">
       {pending ? form('confirm', m.noteConfirm, m.sendConfirm) : null}
       {form('decline', m.noteDecline, pending ? m.sendDecline : t.reservations.cancel)}
-    </>
+    </div>
   );
 }

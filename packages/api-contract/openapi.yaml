@@ -180,7 +180,7 @@ paths:
       summary: Sign in with an Apple identity token
       description: |
         The app gets `identityToken` (and `authorizationCode`) from Sign in
-        with Apple on the device. The answer is the same as
+        with Apple on the device; the website from Apple's sign-in page. The answer is the same as
         `POST /v1/auth/email/verify`.
 
         Account: the Apple account already linked, else the account with the
@@ -215,6 +215,13 @@ paths:
                     Send it on every sign-in. The server exchanges it for a
                     token it uses to revoke the app's access when the account
                     is deleted (Apple requires this).
+                redirectUri:
+                  type: string
+                  format: uri
+                  maxLength: 2048
+                  description: |
+                    Website only: the return URL Apple sent the code to. Apple
+                    asks for it again when the code is exchanged.
                 fullName:
                   type: string
                   maxLength: 200
@@ -241,8 +248,8 @@ paths:
       tags: [auth]
       summary: Sign in with a Google ID token
       description: |
-        The app gets `idToken` from the native Google sign-in. The answer is
-        the same as `POST /v1/auth/email/verify`, and the account is found the
+        The app gets `idToken` from the native Google sign-in, the website
+        from Google's sign-in page. The answer is the same as `POST /v1/auth/email/verify`, and the account is found the
         same way as for Apple. Google's name is not used; the app asks for a
         display name when `isNewUser` is true.
 
@@ -2701,6 +2708,7 @@ components:
           description: |
             OpenStreetMap `opening_hours` syntax, e.g. `Mo-Fr 11:00-23:00; Sa,Su 12:00-23:00`,
             so lists can show "open now". Always sent by the server (optional here only for older clients).
+            Null in lists for a venue that closed for good.
         distanceM:
           type: number
           description: Only present when `lat` and `lng` were sent
@@ -3132,9 +3140,16 @@ components:
               amountCents: { type: integer }
     VenueSubscription:
       type: object
-      required: [plan, source, status, interval, currentPeriodEnd, cancelAtPeriodEnd, canManageBilling, invoiceRequest]
+      required: [plan, upcomingPlan, source, status, interval, currentPeriodEnd, cancelAtPeriodEnd, canManageBilling, invoiceRequest]
       properties:
         plan:
+          oneOf:
+            - $ref: '#/components/schemas/VenuePlan'
+            - type: 'null'
+        upcomingPlan:
+          description: |
+            The next plan by invoice or trial that starts on a later day. Null
+            when it follows `plan` without a gap: then `plan.endsOn` covers it.
           oneOf:
             - $ref: '#/components/schemas/VenuePlan'
             - type: 'null'

@@ -21,7 +21,7 @@ export function ActionForm({
   submit: ReactNode;
   /** Shown on the button while the answer is on its way. */
   busy?: string;
-  tone?: 'primary' | 'second' | 'link';
+  tone?: 'primary' | 'second' | 'link' | 'item';
   /** Asked first, for what can't be undone. */
   confirm?: string;
   className?: string;
@@ -76,7 +76,7 @@ export function ActionForm({
         </p>
       ) : null}
       <div>
-        <button className={tone === 'link' ? 'link-btn' : tone === 'second' ? 'btn second' : 'btn'} disabled={pending}>
+        <button className={tone === 'link' ? 'link-btn' : tone === 'item' ? 'menu-item' : tone === 'second' ? 'btn second' : 'btn'} disabled={pending}>
           {pending && busy ? busy : submit}
         </button>
       </div>

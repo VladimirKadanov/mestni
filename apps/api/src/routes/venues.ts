@@ -159,7 +159,7 @@ export async function loadVenueDetail(db: Db, venueId: string, viewerId: string 
       photo_count: number;
     }
   >(
-    `select ${VENUE_SELECT}, r.phone, r.website, r.status,
+    `select ${VENUE_SELECT}, r.opening_hours, r.phone, r.website, r.status,
             (select m.menu_url from restaurants m where m.id = r.id) as menu_url,
             (select count(*)::int from review_photos ph join reviews prv on prv.id = ph.review_id
               where prv.restaurant_id = r.id and prv.status = 'published') as photo_count

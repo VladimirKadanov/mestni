@@ -1,9 +1,10 @@
 import { redirect } from 'next/navigation';
-import { priceLabel, venueName } from '@/lib/format';
+import { priceLabel } from '@/lib/format';
 import { venueDraft } from '@/lib/owner';
 import { saveVenue } from '~/actions/venue';
 import { ActionForm } from '~/components/ActionForm';
-import { Link } from '~/components/Link';
+import { HoursEditor } from '~/components/HoursEditor';
+import { ManageShell } from '~/components/ManageShell';
 import { requireMe } from '~/lib/api';
 import { getVenue } from '~/lib/data';
 import { getI18n } from '~/lib/i18n';
@@ -14,7 +15,8 @@ type Props = PageProps<'/[locale]/venue/[id]/edit'>;
 export const generateMetadata = async ({ params }: Props) => privateMeta((await getI18n(params)).t.venueEdit.title);
 
 export default async function EditVenue({ params }: Props) {
-  const { t, to, locale } = await getI18n(params);
+  const i18n = await getI18n(params);
+  const { t, to, locale } = i18n;
   const { id } = await params;
   const me = await requireMe(locale, `/venue/${id}/edit`);
   const v = await getVenue(id);
@@ -22,11 +24,8 @@ export default async function EditVenue({ params }: Props) {
   const d = venueDraft(v);
   const e = t.venueEdit;
   return (
-    <div className="wrap narrow stack">
-      <p className="crumbs">
-        <Link href={to(`/venue/${v.id}`)}>{venueName(v, locale)}</Link>
-      </p>
-      <h1>{e.title}</h1>
+    <ManageShell venue={v} current="/edit" title={e.title} i18n={i18n}>
+      <div className="narrow stack">
       <p>{e.intro}</p>
       <ActionForm action={saveVenue.bind(null, locale, v.id)} submit={e.save}>
         <div className="field">
@@ -37,13 +36,7 @@ export default async function EditVenue({ params }: Props) {
           <label htmlFor="website">{e.website}</label>
           <input className="input" id="website" name="website" inputMode="url" maxLength={2048} defaultValue={d.website} placeholder={e.websitePlaceholder} />
         </div>
-        <div className="field">
-          <label htmlFor="openingHours">{e.hours}</label>
-          <input className="input" id="openingHours" name="openingHours" maxLength={255} defaultValue={d.openingHours} aria-describedby="hours-hint" />
-          <p className="small quiet" id="hours-hint">
-            {e.hoursHint}
-          </p>
-        </div>
+        <HoursEditor name="openingHours" initial={d.openingHours} label={e.hours} hint={e.hoursHint} t={t.hours} dates={t.dates} />
         <div className="field">
           <label htmlFor="priceLevel">{e.price}</label>
           <select className="input" id="priceLevel" name="priceLevel" defaultValue={d.priceLevel ?? ''}>
@@ -60,6 +53,7 @@ export default async function EditVenue({ params }: Props) {
           <input className="input" id="menuUrl" name="menuUrl" inputMode="url" maxLength={2048} defaultValue={d.menuUrl} placeholder={e.menuPlaceholder} />
         </div>
       </ActionForm>
-    </div>
+      </div>
+    </ManageShell>
   );
 }

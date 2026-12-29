@@ -193,7 +193,9 @@ export interface VenueRow {
 
 /** Select list for a venue summary (`r` = restaurants_with_scores, `c` = cities). */
 export const VENUE_SELECT = `
-  r.id, r.name, r.name_latin, c.slug as city_slug, r.address, r.price_level, r.opening_hours,
+  r.id, r.name, r.name_latin, c.slug as city_slug, r.address, r.price_level,
+  -- A place that closed for good is never "open now".
+  case when r.status = 'closed' then null else r.opening_hours end as opening_hours,
   st_y(r.location::geometry) as lat, st_x(r.location::geometry) as lng,
   r.score, r.review_count, r.is_claimed,
   coalesce((

@@ -1,4 +1,3 @@
-// Copied unchanged from apps/web/src/lib/stitch.ts, so a venue has the same pattern on the site and here.
 /**
  * An embroidery motif for every venue: most have no photo yet, so each gets
  * its own stitches instead of an empty box. Plain data (no React), drawn by

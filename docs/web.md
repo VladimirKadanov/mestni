@@ -2,7 +2,8 @@
 
 `apps/web` is the guide in the browser (Next.js, rendered on the server so
 search engines see every venue) and the pages where owners claim and manage
-their venue. Administration stays in the app.
+their venue, with everything the app does: accounts, reviews, lists,
+reservations, owners' tools and administration.
 
 ## Run it
 
@@ -17,7 +18,9 @@ Settings (`apps/web/.env.example`), read when the server starts:
 | Name | What |
 | --- | --- |
 | `API_URL` | Where the web server reaches the API. In Docker Compose it is `http://api:3000` |
-| `SITE_URL` | The site's public address: canonical links, sitemap, share cards, and the only origin photo uploads are accepted from |
+| `SITE_URL` | The site's public address: canonical links, sitemap, share cards, the return address for Apple and Google, and the only origin photo uploads are accepted from |
+| `GOOGLE_WEB_CLIENT_ID` | Shows "Continue with Google"; empty hides it. See below |
+| `APPLE_WEB_CLIENT_ID` | Shows "Continue with Apple"; empty hides it. See below |
 
 ## On the server
 
@@ -33,6 +36,41 @@ one rate limit. If you use your own proxy instead of the `caddy` service, make
 it replace `X-Forwarded-For` rather than add to it (nginx:
 `proxy_set_header X-Forwarded-For $remote_addr;`), or visitors can fake their
 address and dodge the limits.
+
+## Sign in with Apple and Google
+
+A button shows when its client id is set here **and** the API accepts that
+provider (`docs/operations.md`). Both providers send the person back with a
+form post to `/api/auth/{google|apple}` on the site, carrying an identity
+token that the API checks. No secret is needed on the site, and none of their
+scripts run on our pages.
+
+**Google**: in the Google Cloud console open the *web* client and add
+
+- Authorized redirect URI: `https://SITE_DOMAIN/api/auth/google`
+  (and `http://localhost:3001/api/auth/google` to try it locally).
+
+Set `GOOGLE_WEB_CLIENT_ID` to that client's id, and keep the same id in the
+API's `GOOGLE_CLIENT_IDS`.
+
+**Apple** (needs the developer membership and the real domain; Apple accepts
+neither `http` nor `localhost`): under *Identifiers* add a *Services ID*, for
+example `bg.mestni.web`, turn on Sign in with Apple with `bg.mestni.app` as the
+primary App ID, and enter
+
+- Domain: `SITE_DOMAIN`
+- Return URL: `https://SITE_DOMAIN/api/auth/apple`
+
+Set `APPLE_WEB_CLIENT_ID` to the Services ID and add it to the API's
+`APPLE_AUDIENCES`, after the app's bundle id.
+
+## Administration
+
+`/admin` shows people with the role `admin` what waits for a decision: reports
+about reviews, ownership claims with their proofs, and requests for an invoice.
+Everyone else gets "no such page". A plan is switched on from the invoice
+request, or from *Plans* in a venue's manage pages; an offer is hidden from the
+venue's *Offers*. How to make someone an administrator: `docs/operations.md`.
 
 ## How it is put together
 
@@ -51,11 +89,14 @@ address and dodge the limits.
   draws the "no such page" and error pages in the browser, so those need it.)
 - **Photos** are served at `/photos/{id}/{size}` and uploaded through
   `/api/uploads`, both passed on to the API.
+- **Embroidery**: every venue without a photo, every city and cuisine gets its
+  own motif, computed from its id (`apps/mobile/src/lib/stitch.ts`, shared with the app).
+- **The chosen city** is remembered in the cookie `mestni_city` (`src/lib/city.ts`).
 - **Look**: colors and sizes in `globals.css` are those of `packages/ui`; a
   test compares them.
 - **Map**: MapLibre with tiles from [OpenFreeMap](https://openfreemap.org)
   (free, no key, no cookies). The tile address is `STYLE` in
-  `src/components/MapView.tsx` and `TILES` in `src/proxy.ts`.
+  `src/lib/maplibre.ts` and `TILES` in `src/proxy.ts`.
 - **Privacy policy and terms** are the files in `site/src`, also published to
   GitHub Pages.
 
@@ -79,3 +120,11 @@ webhook has switched the plan on. Setting Stripe up: `docs/paid-features.md`.
   `/api/events/{id}` once the page or the ad is really on the screen, so
   prefetching doesn't count, and known bots are left out. No cookie, nothing
   about the person is kept.
+
+## Opening hours and dates
+
+Opening hours are read with the app's `lib/openingHours.ts`: "open now" on
+cards and venue pages, the week, the owners' editor, and which reservation
+times are offered first. The image sets `TZ=Europe/Sofia`, so "today" and
+"yesterday" follow Bulgaria; set it too when running the site without Docker
+on a server in another time zone.

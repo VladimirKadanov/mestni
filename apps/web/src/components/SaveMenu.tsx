@@ -1,3 +1,4 @@
+import { Heart } from 'lucide-react';
 import { createList, setInList } from '~/actions/lists';
 import { listName } from '@/lib/format';
 import type { VenueDetail } from '@/lib/types';
@@ -13,7 +14,8 @@ export async function SaveMenu({ venue, i18n }: { venue: VenueDetail; i18n: I18n
   const saved = items.some((l) => l.containsVenue);
   return (
     <details className="menu">
-      <summary className="btn second">{saved ? t.lists.saved : t.lists.save}</summary>
+      <summary className="btn second">
+        <Heart size={19} fill={saved ? 'currentColor' : 'none'} aria-hidden /> {saved ? t.lists.saved : t.lists.save}</summary>
       <div>
         <p className="small quiet">{t.lists.saveHint}</p>
         {items.map((l) => (

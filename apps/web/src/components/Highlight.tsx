@@ -26,7 +26,7 @@ export async function Highlight({ city, cuisine, i18n }: { city: City; cuisine?:
             <span className="badge warm">{ads.label}</span> {ads.highlightedBy}
           </p>
           <CountTap venueId={venue.id} type="highlight_open">
-            <VenueCard venue={venue} i18n={i18n} />
+            <VenueCard venue={venue} i18n={i18n} heading="h2" />
           </CountTap>
           <details className="small">
             <summary>{ads.why}</summary>

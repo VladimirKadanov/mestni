@@ -2,8 +2,10 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { fill } from '@/i18n/translate';
 import { cityName, venueName } from '@/lib/format';
+import { CityChips } from '~/components/City';
 import { Link } from '~/components/Link';
 import { Offer } from '~/components/Offer';
+import { Stitch } from '~/components/Stitch';
 import { pageOr, publicCall } from '~/lib/api';
 import { findCity } from '~/lib/data';
 import { getI18n } from '~/lib/i18n';
@@ -42,16 +44,20 @@ export default async function Offers({ params, searchParams }: Props) {
         <h1>{title}</h1>
         <p className="quiet">{t.offers.intro}</p>
       </header>
+      <CityChips label={w.home.cities} />
       {items.length ? (
-        <ul className="venues">
+        <ul className="offers">
           {items.map((o) => (
             <li key={o.id}>
-              <Offer offer={o} i18n={i18n} venue={<Link href={to(`/venue/${o.venue.id}`)}>{venueName(o.venue, locale)}</Link>} />
+              <Offer offer={o} i18n={i18n} heading="h2" venue={<Link href={to(`/venue/${o.venue.id}`)}>{venueName(o.venue, locale)}</Link>} />
             </li>
           ))}
         </ul>
       ) : (
-        <p>{t.offers.empty}</p>
+        <div className="empty">
+          <Stitch seed={`${city.slug}5`} />
+          <p>{t.offers.empty}</p>
+        </div>
       )}
       {nextCursor || cursor ? (
         <nav className="row">

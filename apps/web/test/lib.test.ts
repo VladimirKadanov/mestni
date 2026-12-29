@@ -4,23 +4,10 @@ import { palette, radius } from '@mestni/ui/src/theme/tokens';
 import type { VenueDetail } from '@/lib/types';
 import { isStripeUrl, money, tidyInvoice, validateInvoice } from '~/lib/billing';
 import { bboxParam, mapStart } from '~/lib/geo';
-import { hoursLines } from '~/lib/hours';
 import { venueJsonLd } from '~/lib/jsonld';
 import { photoSrc } from '~/lib/photos';
 import { effectiveSort, readSearch, sortsFor } from '~/lib/search';
 import { webStrings } from '~/lib/strings';
-
-describe('opening hours', () => {
-  it('puts the days in Bulgarian and English', () => {
-    expect(hoursLines('Mo-Fr 11:00-23:00; Sa,Su 12:00-23:00', 'bg')).toEqual(['пн–пт 11:00–23:00', 'сб, нд 12:00–23:00']);
-    expect(hoursLines('Mo-Fr 11:00-23:00; PH off', 'en')).toEqual(['Mon–Fri 11:00–23:00', 'holidays closed']);
-    expect(hoursLines('24/7', 'bg')).toEqual(['Денонощно']);
-  });
-  it('leaves what it does not know as written', () => {
-    expect(hoursLines('Mo-Su 10:00+ "по заявка"', 'bg')).toEqual(['пн–нд 10:00+ "по заявка"']);
-    expect(hoursLines('sunrise-sunset', 'bg')).toEqual(['sunrise–sunset']);
-  });
-});
 
 describe('search address', () => {
   it('reads what makes sense and drops the rest', () => {
@@ -69,6 +56,14 @@ describe('structured data', () => {
   } as unknown as VenueDetail;
   it('cannot end the script tag', () => {
     expect(venueJsonLd(venue, 'u', 's', 'София')).not.toContain('<');
+  });
+  it('tells the opening hours day by day', () => {
+    const hours = (openingHours: string, status: 'active' | 'closed' = 'active') =>
+      JSON.parse(venueJsonLd({ ...venue, status, openingHours }, 'u', 's', 'София')).openingHoursSpecification;
+    expect(hours('Sa 18:00-02:00; Su off')).toEqual([{ '@type': 'OpeningHoursSpecification', dayOfWeek: 'Saturday', opens: '18:00', closes: '02:00' }]);
+    expect(hours('24/7')).toHaveLength(7);
+    expect(hours('sunrise-sunset')).toBeUndefined();
+    expect(hours('24/7', 'closed')).toBeUndefined();
   });
   it('has a rating only once the score is shown', () => {
     expect(venueJsonLd(venue, 'u', 's', 'София')).not.toContain('aggregateRating');

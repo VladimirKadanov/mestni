@@ -98,7 +98,7 @@ export interface paths {
         /**
          * Sign in with an Apple identity token
          * @description The app gets `identityToken` (and `authorizationCode`) from Sign in
-         *     with Apple on the device. The answer is the same as
+         *     with Apple on the device; the website from Apple's sign-in page. The answer is the same as
          *     `POST /v1/auth/email/verify`.
          *
          *     Account: the Apple account already linked, else the account with the
@@ -128,8 +128,8 @@ export interface paths {
         put?: never;
         /**
          * Sign in with a Google ID token
-         * @description The app gets `idToken` from the native Google sign-in. The answer is
-         *     the same as `POST /v1/auth/email/verify`, and the account is found the
+         * @description The app gets `idToken` from the native Google sign-in, the website
+         *     from Google's sign-in page. The answer is the same as `POST /v1/auth/email/verify`, and the account is found the
          *     same way as for Apple. Google's name is not used; the app asks for a
          *     display name when `isNewUser` is true.
          *
@@ -1760,6 +1760,7 @@ export interface components {
             /**
              * @description OpenStreetMap `opening_hours` syntax, e.g. `Mo-Fr 11:00-23:00; Sa,Su 12:00-23:00`,
              *     so lists can show "open now". Always sent by the server (optional here only for older clients).
+             *     Null in lists for a venue that closed for good.
              */
             openingHours?: string | null;
             /** @description Only present when `lat` and `lng` were sent */
@@ -2090,6 +2091,11 @@ export interface components {
         };
         VenueSubscription: {
             plan: components["schemas"]["VenuePlan"] | null;
+            /**
+             * @description The next plan by invoice or trial that starts on a later day. Null
+             *     when it follows `plan` without a gap: then `plan.endsOn` covers it.
+             */
+            upcomingPlan: components["schemas"]["VenuePlan"] | null;
             /** @description How the current plan is paid; null without a plan */
             source: ("invoice" | "trial" | "card") | null;
             /**
@@ -2546,6 +2552,12 @@ export interface operations {
                      *     is deleted (Apple requires this).
                      */
                     authorizationCode?: string;
+                    /**
+                     * Format: uri
+                     * @description Website only: the return URL Apple sent the code to. Apple
+                     *     asks for it again when the code is exchanged.
+                     */
+                    redirectUri?: string;
                     /**
                      * @description The name Apple shared (only on the first authorisation),
                      *     e.g. given and family name joined with a space. Fills an

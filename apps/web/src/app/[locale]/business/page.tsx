@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { fill } from '@/i18n/translate';
 import { venueName } from '@/lib/format';
 import { Link } from '~/components/Link';
+import { Stitch } from '~/components/Stitch';
 import { getMe, publicCall, signInHref } from '~/lib/api';
 import { money } from '~/lib/billing';
 import { getI18n } from '~/lib/i18n';
@@ -28,65 +29,93 @@ export default async function Business({ params }: Props) {
   };
   const [month, year] = [price('month'), price('year')];
   return (
-    <div className="wrap reading stack-lg">
-      <header className="stack">
-        <h1>{b.title}</h1>
-        <p>{b.intro}</p>
-      </header>
-      {me?.ownedVenues.length ? (
-        <section className="card stack-sm">
-          <h2>{b.yourVenues}</h2>
-          <ul className="items">
-            {me.ownedVenues.map((v) => (
-              <li key={v.id} className="row between">
-                <h3>{venueName(v, locale)}</h3>
-                <span className="row">
-                  <Link href={to(`/venue/${v.id}`)}>{b.openPage}</Link>
-                  <Link href={to(`/business/venues/${v.id}`)}>{t.manage.open}</Link>
-                  <Link href={to(`/business/venues/${v.id}/plan`)}>{w.plan.link}</Link>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-      <section className="stack-sm">
-        <h2>{b.freeTitle}</h2>
-        <ul className="ticks">
-          {b.free.map((x) => (
-            <li key={x}>{x}</li>
-          ))}
-        </ul>
-      </section>
-      <section className="stack-sm">
-        <h2>{w.plan.paidTitle}</h2>
-        <ul className="ticks">
-          {w.plan.includes.map((x) => (
-            <li key={x}>{x}</li>
-          ))}
-        </ul>
-        {month && year ? <p>{fill(w.plan.prices, { month, year })}</p> : null}
-      </section>
-      <section className="stack-sm">
-        <h2>{b.howTitle}</h2>
-        <ol className="steps">
-          {b.how.map((x) => (
-            <li key={x}>{x}</li>
-          ))}
-        </ol>
-        <p className="row">
-          <Link className="btn" href={to('/search')}>
-            {b.find}
-          </Link>
-          {me ? <Link href={to('/profile/claims')}>{b.claims}</Link> : <Link href={signInHref(locale, '/business')}>{b.signIn}</Link>}
-        </p>
-      </section>
-      <section className="owner-strip">
-        <div className="stack-sm">
-          <h2>{b.scoreTitle}</h2>
-          <p>{b.scoreBody}</p>
+    <>
+      <section className="band">
+        <Stitch seed="owners8" ground="pine" className="hero-art" />
+        <div className="wrap">
+          <h1>{b.title}</h1>
+          <p>{b.intro}</p>
+          <div className="row">
+            <Link className="btn" href={to('/search')}>
+              {b.find}
+            </Link>
+            {me ? null : <Link href={signInHref(locale, '/business')}>{b.signIn}</Link>}
+          </div>
         </div>
       </section>
-    </div>
+      <div className="wrap stack-xl">
+        {me?.ownedVenues.length ? (
+          <section className="stack">
+            <div className="head-row">
+              <h2>{b.yourVenues}</h2>
+              <Link className="more" href={to('/profile/claims')}>
+                {b.claims}
+              </Link>
+            </div>
+            <ul className="entries">
+              {me.ownedVenues.map((v) => (
+                <li key={v.id} className="entry">
+                  <Stitch seed={v.id} band />
+                  <b>{venueName(v, locale)}</b>
+                  <Link className="btn slim" href={to(`/business/venues/${v.id}`)}>
+                    {t.manage.open}
+                  </Link>
+                  <p className="row small">
+                    <Link href={to(`/venue/${v.id}`)}>{b.openPage}</Link>
+                    <Link href={to(`/business/venues/${v.id}/plan`)}>{w.plan.link}</Link>
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        <section className="stack">
+          <h2>{b.howTitle}</h2>
+          <ol className="steps">
+            {b.how.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ol>
+          {me && !me.ownedVenues.length ? (
+            <p>
+              <Link href={to('/profile/claims')}>{b.claims}</Link>
+            </p>
+          ) : null}
+        </section>
+        <div className="plans">
+          <section>
+            <h2>{b.freeTitle}</h2>
+            <p className="price">{money(0, plans?.currency ?? 'EUR', locale)}</p>
+            <ul className="ticks">
+              {b.free.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          </section>
+          <section className="paid">
+            <h2>{w.plan.paidTitle}</h2>
+            {month && year ? (
+              <div className="stack-sm">
+                <p className="price">
+                  {month} <small>{b.aMonth}</small>
+                </p>
+                <p className="quiet">{fill(b.orYear, { price: year })}</p>
+              </div>
+            ) : null}
+            <ul className="ticks">
+              {w.plan.includes.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          </section>
+        </div>
+        <section className="needs">
+          <div className="stack-sm">
+            <h2>{b.scoreTitle}</h2>
+            <p>{b.scoreBody}</p>
+          </div>
+        </section>
+      </div>
+    </>
   );
 }
