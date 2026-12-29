@@ -34,8 +34,8 @@ const LAST_SLOT = 23 * 60 + 30;
 
 /**
  * Half-hour times on `date` that respect the venue's notice, by the clock in
- * Sofia. Opening hours are free text from OpenStreetMap, so they are only
- * shown beside the times, not applied.
+ * Sofia. Opening hours are not applied here: the app's form hides times
+ * outside them (openForVisit) until the guest asks for all.
  */
 export function timeSlots(date: string, rules: Pick<ReservationRules, 'minNoticeHours'>, now: Date = new Date()): string[] {
   // One minute of slack, so a slot doesn't expire while the form is sent.

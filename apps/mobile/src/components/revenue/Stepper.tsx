@@ -45,7 +45,7 @@ export function Stepper({
             style={({ pressed }) => [styles.pick, pressed && { backgroundColor: colors.border }]}
           >
             <Ionicons name="calendar-outline" size={18} color={colors.primary} />
-            <Text variant="bodyStrong" style={styles.pickText}>
+            <Text variant="bodyStrong" style={styles.pickText} accessibilityLiveRegion="polite">
               {value}
             </Text>
           </Pressable>

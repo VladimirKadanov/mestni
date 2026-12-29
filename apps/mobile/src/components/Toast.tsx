@@ -101,5 +101,5 @@ const styles = StyleSheet.create({
   },
   text: { color: palette.linen, flexShrink: 1, paddingVertical: space.sm },
   action: { minHeight: touch.min, justifyContent: 'center' },
-  actionText: { color: palette.honey },
+  actionText: { color: palette.linen, textDecorationLine: 'underline' },
 });

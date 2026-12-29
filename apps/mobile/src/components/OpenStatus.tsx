@@ -18,7 +18,7 @@ export function shortOpenLabel(state: OpenState, t: Strings): string {
   return t.hours.open;
 }
 
-/** A dot and the words: green when open, honey when closing soon, grey when closed. Never colour alone. */
+/** A dot and the words: green when open, dark grey when closing soon, light grey when closed. Never colour alone. */
 export function OpenStatus({ state, short = false }: { state: OpenState; short?: boolean }) {
   const { t } = useI18n();
   const closed = state.kind === 'closed';
@@ -26,7 +26,7 @@ export function OpenStatus({ state, short = false }: { state: OpenState; short?:
   return (
     <View style={styles.row}>
       <View
-        style={[styles.dot, { backgroundColor: closed ? palette.dashed : soon ? palette.honey : colors.trust }]}
+        style={[styles.dot, { backgroundColor: closed ? palette.dashed : soon ? colors.textSecondary : colors.trust }]}
       />
       <Text
         variant={short ? 'caption' : 'label'}

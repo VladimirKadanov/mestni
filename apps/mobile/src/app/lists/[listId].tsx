@@ -111,17 +111,16 @@ export default function ListScreen() {
             accessibilityLabel={fill(t.lists.removeLabel, { name: venueName(v, locale) })}
             onPress={() => {
               membership.reset();
-              membership.mutate(
-                { venueId: v.id, listId: list.id, inList: false },
-                {
-                  onSuccess: () =>
-                    toast(fill(t.toast.removedFromList, { list: name }), {
-                      action: {
-                        label: t.common.undo,
-                        onPress: () => membership.mutate({ venueId: v.id, listId: list.id, inList: true }),
-                      },
-                    }),
-                },
+              // A promise per tap: `mutate` callbacks only run for the last of several quick ones.
+              membership.mutateAsync({ venueId: v.id, listId: list.id, inList: false }).then(
+                () =>
+                  toast(fill(t.toast.removedFromList, { list: name }), {
+                    action: {
+                      label: t.common.undo,
+                      onPress: () => membership.mutate({ venueId: v.id, listId: list.id, inList: true }),
+                    },
+                  }),
+                () => {}, // Shown above the list.
               );
             }}
             hitSlop={4}

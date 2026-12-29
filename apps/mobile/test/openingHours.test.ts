@@ -116,7 +116,18 @@ describe('editing a week', () => {
     expect(withBreak([{ from: 480, to: 720 }])).toEqual([{ from: 480, to: 570 }, { from: 630, to: 720 }]);
     expect(withBreak(split)).toBeNull();
   });
-  it('keeps "closed on public holidays"', () => {
+  it('never moves an opening past midnight, which would read as another morning', () => {
+    expect(moveEnd([{ from: 1410, to: 1740 }], 0, 'from', 30)).toBeNull();
+    const night = [{ from: 1200, to: 1680 }];
+    const split = withBreak(night)!;
+    expect(split).toEqual([{ from: 1200, to: 1350 }, { from: 1410, to: 1680 }]);
+    const week = [split, [], [], [], [], [], []];
+    expect(parseHours(formatWeek(week))).toEqual(week);
+    expect(withBreak([{ from: 1380, to: 1740 }])).toBeNull();
+  });
+  it('keeps what was said about public holidays', () => {
+    const special = 'Mo-Sa 10:00-22:00; PH 10:00-16:00';
+    expect(rewriteHours(parseHours(special)!, special)).toBe('Mo-Sa 10:00-22:00; Su off; PH 10:00-16:00');
     const before = 'Mo-Fr 10:00-22:00; PH off';
     expect(closedOnHolidays(before)).toBe(true);
     expect(rewriteHours(parseHours(before)!, before)).toBe('Mo-Fr 10:00-22:00; Sa-Su off; PH off');

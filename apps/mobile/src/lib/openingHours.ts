@@ -37,7 +37,8 @@ export function parseHours(raw: string | null | undefined): Week | null {
   const week: Week = DAYS.map(() => []);
   let said = false;
   // "Mo-Fr 08:00-17:00, Sa 09:00-14:00": a comma before a day, after a time, starts a new rule too.
-  const rules = text.split(/;|(?<=\d\+?|off|closed)\s*,\s*(?=Mo|Tu|We|Th|Fr|Sa|Su|PH)/);
+  // (No lookbehind: older Safari can't even load a file with one.)
+  const rules = text.replace(/(\d\+?|off|closed)\s*,\s*(?=Mo|Tu|We|Th|Fr|Sa|Su|PH)/g, '$1;').split(';');
   for (const part of rules) {
     const rule = part.trim();
     if (!rule) continue;
@@ -115,10 +116,11 @@ export function formatWeek(week: Week): string {
     .join('; ');
 }
 
-/** The week as text, keeping "closed on public holidays" when the text before it said so. */
+/** The week as text, keeping what the text before it said about public holidays: that isn't edited. */
 export function rewriteHours(week: Week, before: string): string {
   const text = formatWeek(week);
-  return text && closedOnHolidays(before) ? `${text}; PH off` : text;
+  const holidays = /(?:^|[;,])\s*(PH\s+[^;]+)/.exec(before)?.[1]?.trim();
+  return text && holidays ? `${text}; ${holidays}` : text;
 }
 
 /* Editing a week: whole half-hours, spans in order, never overlapping. */
@@ -134,6 +136,8 @@ export function moveEnd(spans: Span[], index: number, end: 'from' | 'to', by: nu
   const min = end === 'from' ? (spans[index - 1]?.to ?? -STEP) + STEP : span.from + STEP;
   const max = end === 'from' ? span.to - STEP : (spans[index + 1]?.from ?? spans[0]!.from + DAY + STEP) - STEP;
   if (value < min || value > max) return null;
+  // Only the last closing may be past midnight: written as text, any other time would land on the wrong morning.
+  if ((end === 'from' || index < spans.length - 1) && value > DAY - STEP) return null;
   const next = spans.map((s, i) => (i === index ? { ...s, [end]: value } : s));
   // An earlier opening shortens how late the last closing can be.
   if (next.at(-1)!.to > next[0]!.from + DAY) return null;
@@ -146,8 +150,10 @@ export function withBreak(spans: Span[]): Span[] | null {
   if (spans.length !== 1 || !day || day.to - day.from < 120) return null;
   let [a, b] = [900, 1080];
   if (day.from > a - 60 || day.to < b + 60) {
-    a = Math.round((day.from + day.to) / 2 / STEP) * STEP - STEP;
+    // Before midnight, for the same reason as in moveEnd.
+    a = Math.min(Math.round((day.from + day.to) / 2 / STEP) * STEP - STEP, DAY - STEP - 60);
     b = a + 60;
+    if (a - day.from < STEP) return null;
   }
   return [
     { from: day.from, to: a },

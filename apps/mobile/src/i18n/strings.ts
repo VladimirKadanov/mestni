@@ -139,7 +139,7 @@ const bg = {
     venueSaved: 'Данните са обновени',
     replySaved: 'Отговорът е публикуван',
     offerSaved: 'Офертата е запазена',
-    signedOut: 'Излезе от профила си',
+    signedOut: 'Вече не си в профила си',
   },
 
   // Stage 5: easier ways around the app.
@@ -184,7 +184,7 @@ const bg = {
     today: 'днес',
     check: 'Часовете може да са се променили. Обади се, ако идваш отдалеч.',
     // The owners' editor.
-    editHint: 'Отметни дните, в които работите, и задай часовете.',
+    editHint: 'Отметни дните, в които заведението работи, и задай часовете.',
     opensAt: 'Отваря',
     closesAt: 'Затваря',
     earlier: 'половин час по-рано',
@@ -197,7 +197,8 @@ const bg = {
     startOver: 'Въведи ги наново',
     reserveDay: 'Работно време: {hours}',
     holidaysOff: 'Затворено на официални празници',
-    reserveClosed: 'Заведението не работи в този ден. Избери друг.',
+    reserveClosed: 'Според работното време този ден е почивен.',
+    otherTimes: 'Покажи и други часове',
   },
 
   rating: {
@@ -206,6 +207,7 @@ const bg = {
   },
 
   review: {
+    replaces: 'Вече имаш ревю за това място. Ако запазиш, това ще го замени.',
     titleNew: 'Ново ревю',
     titleEdit: 'Редактирай ревюто',
     ratingQuestion: 'Как беше?',
@@ -1052,7 +1054,8 @@ const en: Strings = {
     startOver: 'Enter them again',
     reserveDay: 'Opening hours: {hours}',
     holidaysOff: 'Closed on public holidays',
-    reserveClosed: 'The venue is closed on this day. Pick another one.',
+    reserveClosed: 'By its opening hours, the venue is closed on this day.',
+    otherTimes: 'Show other times too',
   },
 
   rating: {
@@ -1061,6 +1064,7 @@ const en: Strings = {
   },
 
   review: {
+    replaces: 'You already reviewed this place. Saving will replace that review.',
     titleNew: 'New review',
     titleEdit: 'Edit review',
     ratingQuestion: 'How was it?',

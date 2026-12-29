@@ -72,12 +72,7 @@ export function VenueList<V extends VenueSummary>({
         query.isFetchingNextPage ? <ActivityIndicator color={colors.primary} style={styles.footer} /> : undefined
       }
       refreshControl={
-        <RefreshControl
-          {...pull}
-          enabled={!idle}
-          tintColor={colors.primary}
-          colors={[colors.primary]}
-        />
+        idle ? undefined : <RefreshControl {...pull} tintColor={colors.primary} colors={[colors.primary]} />
       }
     />
   );

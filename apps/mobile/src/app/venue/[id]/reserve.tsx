@@ -65,10 +65,11 @@ function ReserveForm({ venue, rules }: { venue: VenueDetail; rules: ReservationR
     note: '',
   });
   const [bad, setBad] = useState<ReservationField[]>([]);
+  const [allTimes, setAllTimes] = useState(false);
   const create = useCreateReservation(venue.id);
   const date = days.includes(entered.date) ? entered.date : firstDay;
-  // Only times the venue is open, when its hours can be read. Otherwise all of them, with the hours as a note.
-  const slotsOn = (day: string) => timeSlots(day, rules).filter((s) => !week || openForVisit(week, day, s));
+  // Times the venue is open, when its hours can be read; the rest on request, as the hours may be out of date.
+  const slotsOn = (day: string) => timeSlots(day, rules).filter((s) => allTimes || !week || openForVisit(week, day, s));
   const slots = date ? slotsOn(date) : [];
   const closed = week != null && date !== '' && !slots.length && !week[weekdayOf(date)]!.length;
   // What was entered, within the rules and the times that still stand.
@@ -189,6 +190,9 @@ function ReserveForm({ venue, rules }: { venue: VenueDetail; rules: ReservationR
         ) : (
           <Text variant="body">{closed ? t.hours.reserveClosed : t.reserve.noTimes}</Text>
         )}
+        {!allTimes && date && slots.length < timeSlots(date, rules).length ? (
+          <Button label={t.hours.otherTimes} variant="ghost" fullWidth={false} onPress={() => setAllTimes(true)} />
+        ) : null}
         {bad.includes('time') ? (
           <Text variant="caption" tone="primary" accessibilityLiveRegion="polite">
             {t.reserve.timeRequired}

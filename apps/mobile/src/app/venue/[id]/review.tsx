@@ -53,8 +53,9 @@ function ReviewForm({ venue }: { venue: VenueDetail }) {
   const { t, locale, fill, plural } = useI18n();
   const router = useRouter();
   const toast = useToast();
-  // For the message at the end: saving makes `existing` true.
-  const [isNew] = useState(!venue.myReview);
+  const [startedNew] = useState(!venue.myReview);
+  // Set by the first save, for the message at the end: after it there always is a review.
+  const wasNew = useRef<boolean | null>(null);
   // Once saved here, later saves (after a failed upload) edit that review.
   const [saved, setSaved] = useState<Review | null>(null);
   // The review as last saved, for `finish` (state is a render behind there).
@@ -93,7 +94,7 @@ function ReviewForm({ venue }: { venue: VenueDetail }) {
     invalidate(venue.id);
     if (canConfirmVisit(lastSaved.current, today)) setPhase('confirmVisit');
     else {
-      toast(isNew ? t.toast.reviewPublished : t.toast.reviewUpdated);
+      toast(wasNew.current ? t.toast.reviewPublished : t.toast.reviewUpdated);
       leave();
     }
   };
@@ -146,6 +147,7 @@ function ReviewForm({ venue }: { venue: VenueDetail }) {
       setRatingError(true);
       return;
     }
+    wasNew.current ??= !existing;
     setPhase('saving');
     save.mutate(
       { rating, body: body.trim(), visitedOn },
@@ -226,6 +228,12 @@ function ReviewForm({ venue }: { venue: VenueDetail }) {
     <Screen scroll edges={['bottom']} contentStyle={styles.content}>
       <Stack.Screen options={{ title: existing ? t.review.titleEdit : t.review.titleNew }} />
       <Text variant="heading">{venueName(venue, locale)}</Text>
+      {/* Signed in from this form, and it turns out there is an earlier review. */}
+      {startedNew && venue.myReview && !saved ? (
+        <Text variant="body" accessibilityLiveRegion="polite" style={styles.failed}>
+          {t.review.replaces}
+        </Text>
+      ) : null}
 
       <View style={styles.block}>
         <Text variant="label" tone="secondary">
